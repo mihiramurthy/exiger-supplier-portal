@@ -1,7 +1,10 @@
 package com.exiger.supplierportal.controller;
 
+import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.VerifyEmailRequest;
+import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.VerifyEmailResponse;
+import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import org.springframework.security.core.Authentication;
 import com.exiger.supplierportal.util.AuthenticationUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +47,7 @@ public class VerifyEmailController {
     private final VerifyEmailService verifyEmailService;
     private final RegistrationService registrationService;
     private final ClientSupplierService clientSupplierService;
+    private final ApiTokenValidator apiTokenValidator;
 
     /** Redirect target for the frontend dashboard after linking a user. */
     @Value("${app.frontend.dashboard.url}")
@@ -66,6 +70,11 @@ public class VerifyEmailController {
                      content = @Content(schema = @Schema(implementation = VerifyEmailResponse.class))),
         @ApiResponse(responseCode = "400", description = "Invalid or expired registration token",
                      content = @Content),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Invalid or missing API token",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class))),
         @ApiResponse(responseCode = "500", description = "Internal server error",
                      content = @Content)
     })
@@ -74,10 +83,17 @@ public class VerifyEmailController {
             @RequestParam("token") 
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000") 
             String token,
-            
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @Valid @RequestBody 
             @Parameter(description = "User email to verify", required = true) 
             VerifyEmailRequest request) {
+
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+
+        apiTokenValidator.validateApiToken(authHeader);
         
         // Convert the token to UUID and verify it's valid and not expired
         UUID registrationToken = UUID.fromString(token);

@@ -21,7 +21,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = { "app.frontend.dashboard.url=https://frontend.test/dashboard" })
+@SpringBootTest(properties = { "app.frontend.dashboard.url=https://frontend.test/dashboard", "api.token=test-token-123"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class VerifyEmailControllerTest {
@@ -51,6 +51,7 @@ class VerifyEmailControllerTest {
 
         // When & Then
         mockMvc.perform(post("/api/verify-email")
+                .header("Authorization", "Bearer test-token-123")
                 .param("token", token.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
@@ -72,6 +73,7 @@ class VerifyEmailControllerTest {
         doNothing().when(verifyEmailService).validateRegistrationToken(token);
 
         mockMvc.perform(post("/api/verify-email")
+                .header("Authorization", "Bearer test-token-123")
                 .param("token", token.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
@@ -85,6 +87,7 @@ class VerifyEmailControllerTest {
         request.setUserEmail("marriot+wgraham1@terpmail.umd.edu");
 
         mockMvc.perform(post("/api/verify-email")
+                .header("Authorization", "Bearer test-token-123")
                 .param("token", "not-a-uuid")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
@@ -98,9 +101,23 @@ class VerifyEmailControllerTest {
         request.setUserEmail(""); // invalid
 
         mockMvc.perform(post("/api/verify-email")
+                .header("Authorization", "Bearer test-token-123")
                 .param("token", token.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void verifyEmail_WithMissingAuthHeader_ShouldReturnUnauthorized() throws Exception {
+        UUID token = UUID.randomUUID();
+        VerifyEmailRequest request = new VerifyEmailRequest();
+        request.setUserEmail("hello@test.com");
+
+        mockMvc.perform(post("/api/verify-email")
+                .param("token", token.toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isUnauthorized());
     }
 }
