@@ -36,6 +36,6 @@ public class ClientSupplier {
     @Column(name = "supplier_status", nullable = false)
     private SupplierStatus status;
 
-    @Column(name = "supplier_name", nullable = false)
+    @Column(name = "supplier_name")
     private String supplierName;
 }
