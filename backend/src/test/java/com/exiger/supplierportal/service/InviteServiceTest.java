@@ -47,7 +47,6 @@ public class InviteServiceTest {
     private Registration validRegistration;
     private final String baseURL = "https://portal.exiger.com";
 
-    // TODO: update tests according to new registration flow
    @BeforeEach
    void setUp() {
        client = new Client();

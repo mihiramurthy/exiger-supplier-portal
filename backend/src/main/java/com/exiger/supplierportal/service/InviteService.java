@@ -43,10 +43,10 @@ public class InviteService {
     public InviteResponse createInvite(InviteRequest request) {
        // Validate client exists
        Client client = clientRepository.findById(request.getClientId())
-               .orElseThrow(() -> new IllegalArgumentException("Client not found"));
+               .orElseThrow(() -> new IllegalArgumentException("Client not found with ID: " + request.getClientId()));
 
         // Check whether relationship exists between given supplier and client
-        Boolean relationshipExists = clientSupplierRepository.existsByClient_ClientIdAndSupplierId(request.getClientId(), request.getSupplierId());
+        boolean relationshipExists = clientSupplierRepository.existsByClient_ClientIdAndSupplierId(request.getClientId(), request.getSupplierId());
         // if it doesn't exist, then create a new relationship row
         // has original status of enum: INVITED 
         if (!relationshipExists) {
@@ -55,12 +55,12 @@ public class InviteService {
             newClientSupplier.setClient(client);
             newClientSupplier.setSupplierId(request.getSupplierId());
             newClientSupplier.setStatus(initial);
-            newClientSupplier.setSupplierName(request.getSupplierId());
+            newClientSupplier.setSupplierName(null);
             clientSupplierRepository.save(newClientSupplier);
         }
         // Generate registration token
         UUID token = UUID.randomUUID();
-        Instant expiration = Instant.now().plus(Duration.ofHours(24)); // 24 hours expiry
+        Instant expiration = Instant.now().plus(Duration.ofHours(48)); // 48 hours expiry
 
         Registration registration = new Registration();
         registration.setClient(client);
