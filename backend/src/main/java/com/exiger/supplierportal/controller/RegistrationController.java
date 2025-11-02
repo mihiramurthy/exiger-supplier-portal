@@ -1,8 +1,10 @@
 package com.exiger.supplierportal.controller;
 
+import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.RegistrationRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.RegistrationResponse;
+import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.service.RegistrationService;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,6 +34,7 @@ import java.util.UUID;
 public class RegistrationController {
 
     private final RegistrationService registrationService;
+    private final ApiTokenValidator apiTokenValidator;
 
     /**
      * Process supplier registration with token validation and Okta account creation.
@@ -50,13 +53,26 @@ public class RegistrationController {
             responseCode = "400",
             description = "Invalid token or request data",
             content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class))),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Invalid or missing API token",
+            content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @PostMapping("/register")
     public ResponseEntity<RegistrationResponse> registerSupplier(
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestParam("token") String token,
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @Valid @RequestBody RegistrationRequest request) {
+
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+
+        apiTokenValidator.validateApiToken(authHeader);
 
         UUID registrationToken = UUID.fromString(token);
         RegistrationResponse response = registrationService.processRegistration(registrationToken, request);

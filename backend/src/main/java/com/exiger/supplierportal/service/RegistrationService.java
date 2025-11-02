@@ -45,8 +45,6 @@ public class RegistrationService {
     @Autowired
     private UserAccountService userAccountService;
 
-    // Removed unused ClientSupplierService dependency
-
     @Autowired
     private UserAccessService userAccessService;
 
@@ -114,7 +112,7 @@ public class RegistrationService {
         response.setUserEmail(userEmail);
         return response;
     }
-    
+
 
     /**
      * Create an Okta user for the given email and name, then trigger activation email.
@@ -155,21 +153,21 @@ public class RegistrationService {
             ResponseEntity<java.util.Map<String, Object>> response;
             try {
                 response = restTemplate.exchange(
-                    oktaApiUrl, 
-                    HttpMethod.POST, 
-                    request, 
+                    oktaApiUrl,
+                    HttpMethod.POST,
+                    request,
                     (Class<java.util.Map<String, Object>>)(Class<?>)java.util.Map.class
                 );
             } catch (HttpClientErrorException | HttpServerErrorException e) {
                 String errorDetails = extractOktaError(e.getResponseBodyAsString());
                 throw new RegistrationException(
-                    String.format("Failed to create Okta account: %d %s - %s", 
+                    String.format("Failed to create Okta account: %d %s - %s",
                         e.getStatusCode().value(), e.getStatusText(), errorDetails), e);
             }
-            
+
             if (!response.getStatusCode().is2xxSuccessful()) {
                 throw new RegistrationException(
-                    String.format("Failed to create Okta account: Unexpected status %s", 
+                    String.format("Failed to create Okta account: Unexpected status %s",
                         response.getStatusCode()));
             }
             
@@ -177,16 +175,16 @@ public class RegistrationService {
             if (responseBody == null) {
                 throw new RegistrationException("Failed to create Okta account: Empty response body");
             }
-            
+
             String oktaUserId = (String) responseBody.get("id");
             if (oktaUserId == null) {
                 throw new RegistrationException("Failed to create Okta account: Missing user ID in response");
             }
-            
+
             // Trigger activation email after user creation
             String activateUrl = oktaOrgUrl + "/api/v1/users/" + oktaUserId + "/lifecycle/activate?sendEmail=true";
             HttpEntity<Void> activateRequest = new HttpEntity<>(headers);
-            
+
             try {
                 ResponseEntity<java.util.Map<String, Object>> activateResponse = restTemplate.exchange(
                     activateUrl,
@@ -194,16 +192,16 @@ public class RegistrationService {
                     activateRequest,
                     (Class<java.util.Map<String, Object>>)(Class<?>)java.util.Map.class
                 );
-                
+
                 if (!activateResponse.getStatusCode().is2xxSuccessful()) {
                     throw new RegistrationException(
-                        String.format("Failed to activate Okta user: Unexpected status %s", 
+                        String.format("Failed to activate Okta user: Unexpected status %s",
                             activateResponse.getStatusCode()));
                 }
             } catch (HttpClientErrorException | HttpServerErrorException e) {
                 String errorDetails = extractOktaError(e.getResponseBodyAsString());
                 throw new RegistrationException(
-                    String.format("Failed to activate Okta user: %d %s - %s", 
+                    String.format("Failed to activate Okta user: %d %s - %s",
                         e.getStatusCode().value(), e.getStatusText(), errorDetails), e);
             }
             
@@ -213,10 +211,26 @@ public class RegistrationService {
             throw new RegistrationException("Failed to create Okta account: " + e.getMessage(), e);
         }
     }
-    
+
+    /**
+     * Retrieve a registration record by its unique token.
+     *
+     * @param token The registration token
+     * @return The Registration entity if found
+     * @throws RegistrationException if token is invalid or not found
+     */
+    public Registration getRegistrationByToken(UUID token) {
+        return registrationRepository.findByToken(token)
+                .orElseThrow(() -> new RegistrationException("Registration not found for token: " + token));
+    }
+
+    public void deleteRegistration(UUID token) {
+        registrationRepository.deleteByToken(token);
+    }
+
     /**
      * Extract error message from Okta API error response.
-     * 
+     *
      * @param errorResponseBody JSON error response from Okta
      * @return formatted error message
      */
@@ -224,7 +238,7 @@ public class RegistrationService {
         if (errorResponseBody == null || errorResponseBody.isEmpty()) {
             return "Unknown error";
         }
-        
+
         try {
             // Try to extract errorSummary from Okta error response
             if (errorResponseBody.contains("\"errorSummary\"")) {
@@ -235,12 +249,11 @@ public class RegistrationService {
                 }
             }
             // Fallback to full error message (truncated if too long)
-            return errorResponseBody.length() > 200 
-                ? errorResponseBody.substring(0, 200) + "..." 
+            return errorResponseBody.length() > 200
+                ? errorResponseBody.substring(0, 200) + "..."
                 : errorResponseBody;
         } catch (Exception e) {
             return errorResponseBody;
         }
     }
-
 }
