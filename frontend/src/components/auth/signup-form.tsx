@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { Spinner } from "../ui/spinner";
 import SignInButton from "./SignInButton";
 import { fetchWithAuthClient } from "@/lib/fetch.client";
+import { z } from "zod";
+import ZodForm from "@/components/auth/ZodForm";
 
 // no need for form libraries here, just 2 states
 export function SignupForm({
@@ -17,6 +19,15 @@ export function SignupForm({
   token,
   ...props
 }: React.ComponentProps<"div"> & { token: string }) {
+
+  const emailSchema = z.object({
+    email: z.email("Please enter a valid email"),
+  });
+
+  const additionalInfoSchema = z.object({
+    name: z.string().regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces"),
+  })
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);

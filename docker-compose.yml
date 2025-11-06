@@ -27,7 +27,8 @@ services:
       - backend
     networks:
       - app-network
-
+    volumes:
+      - ./frontend:/app
   db:
     build:
       context: .

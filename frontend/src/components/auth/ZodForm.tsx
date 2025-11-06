@@ -1,21 +1,35 @@
-"use client"
+"use client";
+
 import React from "react";
 import { z, ZodObject, ZodString, ZodNumber } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { Spinner } from "../ui/spinner";
+import { cn } from "@/lib/utils";
 
 type Props<T extends ZodObject<any>> = {
   validationSchema: T;
-  onSubmit: (data: z.infer<T>) => void;
+  formSubmit: (data: z.infer<T>) => Promise<void> | void;
   buttonText?: string;
-};
+  formTitle?: string;
+  formDescription?: string;
+  className?: string;
+} & React.ComponentProps<"div">;
 
 export default function ZodForm<T extends ZodObject<any>>({
   validationSchema,
-  onSubmit,
-  buttonText = "continue"
-}: Props<T>,
-) {
+  formSubmit,
+  buttonText = "Continue",
+  formTitle = "",
+  formDescription = "",
+  className,
+  ...props
+}: Props<T>) {
   const shape = validationSchema.shape;
 
   const {
@@ -26,6 +40,8 @@ export default function ZodForm<T extends ZodObject<any>>({
     resolver: zodResolver(validationSchema),
   });
 
+  const [isLoading, setIsLoading] = useState(false);
+
   const getInputType = (field: z.ZodType<any>): string => {
     if (field instanceof ZodNumber) return "number";
     if (field instanceof ZodString) {
@@ -35,30 +51,56 @@ export default function ZodForm<T extends ZodObject<any>>({
     return "text";
   };
 
+  const formatFieldName = (key: string): string => {
+    return key
+      .replace(/([A-Z])/g, " $1")
+      .replace(/^./, (str) => str.toUpperCase())
+      .trim();
+  };
+
+  const handleFormSubmit = async (data: z.infer<T>) => {
+    setIsLoading(true);
+    try {
+      await formSubmit(data);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-      {Object.entries(shape).map(([key, field]) => {
-        const inputType = getInputType(field as z.ZodType<any>);
-        
-        return (
-          <div key={key}>
-            <label className="block font-medium capitalize">{key}</label>
-            <input
-              {...register(key as any)}
-              type={inputType}
-              className="border rounded px-2 py-1 w-full"
-            />
-            {errors[key] && (
-              <p className="text-red-500 text-sm">
-                {(errors[key]?.message as string) || "Invalid input"}
-              </p>
-            )}
-          </div>
-        );
-      })}
-      <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded cursor-pointer">
-        {buttonText}
-      </button>
-    </form>
+    <div className={cn("flex flex-col gap-6", className)} {...props}>
+      <Card>
+        <CardHeader className="text-center">
+          <CardTitle className="text-xl">{formTitle}</CardTitle>
+          {formDescription && <CardDescription>{formDescription}</CardDescription>}
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit(handleFormSubmit)}>
+            <FieldGroup>
+              {Object.entries(shape).map(([key, field]) => {
+                const inputType = getInputType(field as z.ZodType<any>);
+                return (
+                  <Field key={key}>
+                    <FieldLabel htmlFor={key}>{formatFieldName(key)}</FieldLabel>
+                    <Input id={key} type={inputType} {...register(key as any)} />
+                    {errors[key] && (
+                      <FieldDescription className="text-red-500">
+                        {(errors[key]?.message as string) || "Invalid input"}
+                      </FieldDescription>
+                    )}
+                  </Field>
+                );
+              })}
+
+              <Field>
+                <Button type="submit" disabled={isLoading} className="w-full">
+                  {isLoading ? <Spinner /> : buttonText}
+                </Button>
+              </Field>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
