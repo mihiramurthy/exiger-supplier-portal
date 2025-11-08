@@ -13,10 +13,10 @@ type VerifyEmailResponse = {
 };
 
 type RegistrationResponse = {
-  success: boolean; 
-  message: string; 
+  success: boolean;
+  message: string;
   userEmail: string;
-}
+};
 
 export default function RegistrationForm({ token }: { token: string }) {
   const [newUser, setNewUser] = useState<string>("");
@@ -53,24 +53,7 @@ export default function RegistrationForm({ token }: { token: string }) {
       }
 
       if (exists.data.emailExists) {
-        try {
-          const res = await fetchWithAuthClient<{ connectionSuccess: boolean }>({
-            path: `/api/verify-email/connect?token=${token}`,
-            method: "GET",
-          });
-
-          if (!res.ok || !res.data) {
-            throw new Error("Failed to connect user");
-          }
-
-          if (res.data.connectionSuccess) {
-            console.log("User connected successfully!");
-          } else {
-            console.warn("Connection failed");
-          }
-        } catch (err) {
-          console.error("Error connecting user:", err);
-        }
+        window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`;
       } else {
         setNewUser(data.email);
       }
@@ -80,31 +63,51 @@ export default function RegistrationForm({ token }: { token: string }) {
   };
 
   const handleSecondSubmit = async (data: z.infer<typeof newUserSchema>) => {
-    try {
-      // Handle name submission for new user
-      console.log("Name submitted:", data.firstName, data.lastName, newUser, token);
-      
-      const registration = await fetchWithAuthClient<RegistrationResponse>({
-        path: `/api/register?token=${token}`,
-        method: "POST",
-        body: {
-          userEmail: newUser,
-          firstName: data.firstName,
-          lastName: data.lastName,
-        },
-      });
+    window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`;
 
-      
-      // window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL}/oauth2/authorization/okta`;
-      
-      // const res = await fetchWithAuthClient<{ connectionSuccess: boolean }>({
-      //   path: `/api/verify-email/connect?token=${token}`,
-      //   method: "POST",
-      // });
+    // try {
+    //   const registration = await fetchWithAuthClient<RegistrationResponse>({
+    //     path: `/api/register?token=${token}`,
+    //     method: "POST",
+    //     body: {
+    //       userEmail: newUser,
+    //       firstName: data.firstName,
+    //       lastName: data.lastName,
+    //     },
+    //   });
 
-    } catch (e) {
-      console.error("Error submitting name:", e);
-    }
+    //   if (!registration.ok) {
+    //     const errorMsg = registration.error || "Registration failed";
+
+    //     try {
+    //       const errorData = JSON.parse(errorMsg);
+
+    //       // Handle Okta user limit error
+    //       if (errorData.message?.includes("maximum allowed active users")) {
+    //         alert(
+    //           "Unable to complete registration: The authentication service has reached its user limit. Please contact support."
+    //         );
+    //         return;
+    //       }
+
+    //       // Handle other errors
+    //       if (errorData.message?.includes("already exists")) {
+    //         alert("An account with this email already exists. Redirecting to login...");
+    //         window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`;
+    //         return;
+    //       }
+    //     } catch {}
+
+    //     alert(`Registration failed: ${errorMsg}`);
+    //     return;
+    //   }
+
+    //   console.log("Registration successful:", registration.data);
+    //   window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`;
+    // } catch (e) {
+    //   console.error("Error submitting name:", e);
+    //   alert("An error occurred during registration. Please try again.");
+    // }
   };
 
   return newUser == "" ? (

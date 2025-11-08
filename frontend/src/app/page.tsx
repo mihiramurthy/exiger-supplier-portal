@@ -19,9 +19,9 @@ export default function Home() {
           Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_TOKEN}`,
         },
         body: JSON.stringify({
-          clientId: "test-client",
+          clientId: "test",
           supplierId: "test-supplier",
-          supplierEmail: "testers@gmail.com",
+          supplierEmail: "test@gmail.com",
         }),
       });
 
