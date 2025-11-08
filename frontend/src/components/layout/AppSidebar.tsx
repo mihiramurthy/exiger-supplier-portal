@@ -18,6 +18,15 @@ import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  Home,
+  icons,
+  LayoutGrid,
+  ListCheck,
+  PackageSearch,
+  Send,
+  TriangleAlert,
+} from "lucide-react";
 
 // This is sample data.
 const data = {
@@ -25,28 +34,27 @@ const data = {
     {
       title: "Dashboard",
       url: "#",
+      icon: <LayoutGrid />,
     },
     {
       title: "Orders",
       url: "#",
+      icon: <PackageSearch />,
     },
     {
       title: "Risk Analysis",
       url: "#",
-      items: [
-        {
-          title: "Accessibility",
-          url: "#",
-        },
-      ],
+      icon: <TriangleAlert />,
     },
     {
       title: "Tasks",
       url: "#",
+      icon: <ListCheck />,
     },
     {
       title: "Chat",
       url: "#",
+      icon: <Send />,
     },
   ],
 };
@@ -70,7 +78,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarMenu className="gap-1">
+          <SidebarMenu className="gap-2">
             {data.navMain.map((item) => (
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton
@@ -79,20 +87,21 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   isActive={pathname === item.title.toLowerCase()}
                 >
                   <Link href={item.url} className="font-medium">
+                    {item.icon}
                     {item.title}
                   </Link>
                 </SidebarMenuButton>
-                {item.items?.length ? (
+                {/* {item.items?.length ? (
                   <SidebarMenuSub className="ml-0 border-l-0 px-1.5">
-                    {/* {item.items.map((item) => (
+                    {item.items.map((item) => (
                       <SidebarMenuSubItem key={item.title}>
                         <SidebarMenuSubButton asChild isActive={item.isActive}>
                           <a href={item.url}>{item.title}</a>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
-                    ))} */}
+                    ))}
                   </SidebarMenuSub>
-                ) : null}
+                ) : null} */}
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
