@@ -1,5 +1,5 @@
 import { CompanyProvider } from "@/components/context/CompanyContext";
-import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppSidebar } from "@/components/layout/AppSidebar";
 import Header from "@/components/layout/Header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { fetchWithAuthServer } from "@/lib/fetch.server";

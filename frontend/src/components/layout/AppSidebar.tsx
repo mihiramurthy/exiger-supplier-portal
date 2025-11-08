@@ -13,6 +13,7 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import CustomerDropdown from "../auth/CustomerDropdown";
+import ThemeButton from "./ThemeButton";
 
 // This is sample data.
 const data = {
@@ -85,6 +86,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
+        </SidebarGroup>
+
+        <SidebarGroup className="flex flex-row items-center justify-center gap-2">
+          <ThemeButton mode="light" />
+          <ThemeButton mode="dark" />
+          <ThemeButton mode="system" />
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>
