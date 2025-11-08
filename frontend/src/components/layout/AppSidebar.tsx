@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sidebar";
 import CustomerDropdown from "../auth/CustomerDropdown";
 import ThemeButton from "./ThemeButton";
+import SignOutButton from "../auth/SignOutButton";
 
 // This is sample data.
 const data = {
@@ -88,10 +89,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenu>
         </SidebarGroup>
 
-        <SidebarGroup className="flex flex-row items-center justify-center gap-2">
-          <ThemeButton mode="light" />
-          <ThemeButton mode="dark" />
-          <ThemeButton mode="system" />
+        <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
+          <div className="flex flex-row items-center justify-center gap-2">
+            <ThemeButton mode="light" />
+            <ThemeButton mode="dark" />
+            <ThemeButton mode="system" />
+          </div>
+          <SignOutButton className="w-fit" />
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>
