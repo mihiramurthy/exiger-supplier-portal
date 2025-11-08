@@ -32,11 +32,11 @@ export default async function AuthedLayout({
       initialRelationships={relationships}
     >
       <SidebarProvider>
-        <div className="w-full flex flex-col min-h-screen overflow-hidden">
-          <Header />
-          <div className="flex flex-1 relative">
-            <AppSidebar className="pl-6 absolute" />
-            <main className="flex-1">{children}</main>
+        <div className="w-full flex flex-row min-h-screen overflow-hidden relative p-2">
+          <AppSidebar className="fixed top-2 left-2 max-h-[calc(100vh-1rem)]" />
+          <div className="flex flex-col flex-1">
+            <Header />
+            <main className="flex-1 ml-2">{children}</main>
           </div>
         </div>
       </SidebarProvider>

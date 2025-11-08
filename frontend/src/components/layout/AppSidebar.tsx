@@ -1,5 +1,5 @@
+"use client";
 import * as React from "react";
-import { GalleryVerticalEnd } from "lucide-react";
 
 import {
   Sidebar,
@@ -11,10 +11,13 @@ import {
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarSeparator,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
 import CustomerDropdown from "../auth/CustomerDropdown";
 import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 // This is sample data.
 const data = {
@@ -49,6 +52,8 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const pathname = usePathname().toLowerCase().substring(1);
+
   return (
     <Sidebar variant="floating" {...props}>
       <SidebarHeader>
@@ -65,13 +70,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarMenu className="gap-2">
+          <SidebarMenu className="gap-1">
             {data.navMain.map((item) => (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton asChild>
-                  <a href={item.url} className="font-medium">
+                <SidebarMenuButton
+                  asChild
+                  className="h-full"
+                  isActive={pathname === item.title.toLowerCase()}
+                >
+                  <Link href={item.url} className="font-medium">
                     {item.title}
-                  </a>
+                  </Link>
                 </SidebarMenuButton>
                 {item.items?.length ? (
                   <SidebarMenuSub className="ml-0 border-l-0 px-1.5">
