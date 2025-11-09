@@ -88,7 +88,7 @@ export default function DashboardPage() {
         return sortOrder === "ascending" ? -1 : 1;
       }
 
-      if (task1Value > task1Value) {
+      if (task1Value > task2Value) {
         // if ascending, task2 comes first, otherwise task1 comes first
         return sortOrder === "ascending" ? 1 : -1;
       }
