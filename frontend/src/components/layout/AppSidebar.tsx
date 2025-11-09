@@ -10,8 +10,10 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
+  SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import CustomerDropdown from "../auth/CustomerDropdown";
 import ThemeButton from "./ThemeButton";
@@ -27,6 +29,7 @@ import {
   Send,
   TriangleAlert,
 } from "lucide-react";
+import Image from "next/image";
 
 // This is sample data.
 const data = {
@@ -60,62 +63,76 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
 
   return (
-    <Sidebar variant="floating" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem className="my-1">
-            <SidebarMenuButton size="lg" asChild>
-              <CustomerDropdown />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
+    <>
+      {!open && (
+        <SidebarTrigger className="fixed top-3 left-3 z-50 rounded-xl bg-background/80 backdrop-blur-sm border shadow-sm" />
+      )}
 
-      <SidebarSeparator />
-
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarMenu className="gap-2">
-            {data.navMain.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  asChild
-                  className="h-full"
-                  isActive={pathname === item.title.toLowerCase()}
-                >
-                  <Link href={item.url} className="font-medium">
-                    {item.icon}
-                    {item.title}
-                  </Link>
-                </SidebarMenuButton>
-                {/* {item.items?.length ? (
-                  <SidebarMenuSub className="ml-0 border-l-0 px-1.5">
-                    {item.items.map((item) => (
-                      <SidebarMenuSubItem key={item.title}>
-                        <SidebarMenuSubButton asChild isActive={item.isActive}>
-                          <a href={item.url}>{item.title}</a>
-                        </SidebarMenuSubButton>
-                      </SidebarMenuSubItem>
-                    ))}
-                  </SidebarMenuSub>
-                ) : null} */}
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
-
-        <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
-          <div className="flex flex-row items-center justify-center gap-2">
-            <ThemeButton mode="light" />
-            <ThemeButton mode="dark" />
-            <ThemeButton mode="system" />
+      <Sidebar variant="floating" {...props}>
+        <SidebarHeader>
+          <div className="flex flex-row justify-between items-center w-full mb-1">
+            <span className="flex items-center gap-2">
+              <Image src="/favicon.png" alt="Exiger" width={20} height={20} unoptimized />
+              <p className="text-xs font-semibold">Supplier Portal</p>
+            </span>
+            <SidebarTrigger />
           </div>
-          <SignOutButton className="w-fit" />
-        </SidebarGroup>
-      </SidebarContent>
-    </Sidebar>
+          <SidebarMenu>
+            <SidebarMenuItem className="my-1">
+              <SidebarMenuButton size="lg" asChild>
+                <CustomerDropdown />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+
+        <SidebarSeparator />
+
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarMenu className="gap-2">
+              {data.navMain.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    className="h-full"
+                    isActive={pathname === item.title.toLowerCase()}
+                  >
+                    <Link href={item.url} className="font-medium">
+                      {item.icon}
+                      {item.title}
+                    </Link>
+                  </SidebarMenuButton>
+                  {/* {item.items?.length ? (
+                    <SidebarMenuSub className="ml-0 border-l-0 px-1.5">
+                      {item.items.map((item) => (
+                        <SidebarMenuSubItem key={item.title}>
+                          <SidebarMenuSubButton asChild isActive={item.isActive}>
+                            <a href={item.url}>{item.title}</a>
+                          </SidebarMenuSubButton>
+                        </SidebarMenuSubItem>
+                      ))}
+                    </SidebarMenuSub>
+                  ) : null} */}
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+
+          <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
+            <div className="flex flex-row items-center justify-center gap-2">
+              <ThemeButton mode="light" />
+              <ThemeButton mode="dark" />
+              <ThemeButton mode="system" />
+            </div>
+            <SignOutButton className="w-fit" />
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+    </>
   );
 }
