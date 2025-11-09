@@ -25,7 +25,11 @@ export default async function AuthedLayout({
   const relationships = res.data;
 
   return (
-    <CompanyProvider initialData={{}} defaultCompanyId={null} initialRelationships={relationships}>
+    <CompanyProvider
+      initialData={{}}
+      defaultCompanyId={"DEFAULT"}
+      initialRelationships={relationships}
+    >
       <SidebarProvider>
         <div className="w-full flex flex-row min-h-screen overflow-hidden relative p-2">
           <AppSidebar className="fixed top-2 left-2 max-h-[calc(100vh-1rem)]" />

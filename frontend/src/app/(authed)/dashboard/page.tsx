@@ -101,15 +101,17 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col w-full h-full gap-4">
+      {selectedCompanyId === "DEFAULT" && (
+        <TasksTable
+          tasks={sortedTasks}
+          sortField={sortField}
+          sortOrder={sortOrder}
+          onSort={handleSort}
+        />
+      )}
+
       {/* Row 1: My Tasks */}
       <Tasks />
-
-      <TasksTable
-        tasks={sortedTasks}
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={handleSort}
-      />
 
       {/* Row 2 */}
       <div className="flex flex-row space-x-4">
