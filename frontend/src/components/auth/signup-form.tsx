@@ -19,14 +19,13 @@ export function SignupForm({
   token,
   ...props
 }: React.ComponentProps<"div"> & { token: string }) {
-
   const emailSchema = z.object({
     email: z.email("Please enter a valid email"),
   });
 
   const additionalInfoSchema = z.object({
     name: z.string().regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces"),
-  })
+  });
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
