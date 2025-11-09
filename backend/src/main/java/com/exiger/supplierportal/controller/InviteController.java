@@ -14,7 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,52 +26,50 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Invite Management", description = "Operations for inviting suppliers to register for the dashboard")
 @RestController
 @RequestMapping("/api/invite")
+@RequiredArgsConstructor
 public class InviteController {
 
-    @Autowired
-    private InviteService inviteService;
+    private final InviteService inviteService;
+    private final ApiTokenValidator apiTokenValidator;
 
-    @Autowired
-    private ApiTokenValidator apiTokenValidator;
+   /**
+    * Creates a new supplier invite.
+    *
+    * @param request    The invite request containing clientId, supplierId, and supplierEmail
+    * @param authHeader The Authorization header containing API token (Bearer format)
+    * @return ResponseEntity with registration URL and expiration
+    * @throws InvalidApiTokenException if API token validation fails
+    */
+   @Operation(
+       summary = "Create a one-time, temporary invite link for a supplier",
+       description = "Generates unique token and adds row to Registration entity. Requires valid API token in Authorization header."
+   )
+   @ApiResponses(value = {
+       @ApiResponse(responseCode = "201", description = "Invite link created successfully"),
+       @ApiResponse(
+           responseCode = "401",
+           description = "Invalid or missing API token",
+           content = @Content(mediaType = "application/json",
+               schema = @Schema(implementation = ApiErrorResponse.class))),
+       @ApiResponse(
+           responseCode = "400",
+           description = "Invalid request data",
+           content = @Content(mediaType = "application/json",
+               schema = @Schema(implementation = ApiErrorResponse.class)))
+   })
+   @PostMapping
+   public ResponseEntity<InviteResponse> createInvite(
+           @Valid @RequestBody InviteRequest request,
+           @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+           @RequestHeader(value = "Authorization", required = false) String authHeader) {
 
-    /**
-     * Creates a new supplier invite.
-     *
-     * @param request    The invite request containing clientId and supplierEmail
-     * @param authHeader The Authorization header containing API token (Bearer format)
-     * @return ResponseEntity with registration URL and expiration
-     * @throws InvalidApiTokenException if API token validation fails
-     */
-    @Operation(
-        summary = "Create a one-time, temporary invite link for a supplier",
-        description = "Generates unique token and adds row to Registration entity. Requires valid API token in Authorization header."
-    )
-    @ApiResponses(value = {
-        @ApiResponse(responseCode = "201", description = "Invite link created successfully"),
-        @ApiResponse(
-            responseCode = "401",
-            description = "Invalid or missing API token",
-            content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = ApiErrorResponse.class))),
-        @ApiResponse(
-            responseCode = "400",
-            description = "Invalid request data",
-            content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = ApiErrorResponse.class)))
-    })
-    @PostMapping
-    public ResponseEntity<InviteResponse> createInvite(
-            @Valid @RequestBody InviteRequest request,
-            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+       // Validate API token
+       if (authHeader == null) {
+           throw new InvalidApiTokenException("Missing Authorization header");
+       }
+       apiTokenValidator.validateApiToken(authHeader);
 
-        // Validate API token
-        if (authHeader == null) {
-            throw new InvalidApiTokenException("Missing Authorization header");
-        }
-        apiTokenValidator.validateApiToken(authHeader);
-
-        InviteResponse response = inviteService.createInvite(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
-    }
+       InviteResponse response = inviteService.createInvite(request);
+       return ResponseEntity.status(HttpStatus.CREATED).body(response);
+   }
 }
