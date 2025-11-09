@@ -36,27 +36,27 @@ const data = {
   navMain: [
     {
       title: "Dashboard",
-      url: "#",
+      url: "/dashboard",
       icon: <LayoutGrid />,
     },
     {
       title: "Orders",
-      url: "#",
+      url: "/orders",
       icon: <PackageSearch />,
     },
     {
       title: "Risk Analysis",
-      url: "#",
+      url: "/risk-analysis",
       icon: <TriangleAlert />,
     },
     {
       title: "Tasks",
-      url: "#",
+      url: "/tasks",
       icon: <ListCheck />,
     },
     {
       title: "Chat",
-      url: "#",
+      url: "/chat",
       icon: <Send />,
     },
   ],
