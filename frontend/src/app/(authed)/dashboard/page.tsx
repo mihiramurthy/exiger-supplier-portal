@@ -3,18 +3,10 @@ import CustomerDropdown from "@/components/auth/CustomerDropdown";
 import { useCompany } from "@/components/context/CompanyContext";
 import MetricsCard from "@/components/dashboard/MetricsCard";
 import Tasks from "@/components/dashboard/TasksCard";
+import TasksTable from "@/components/dashboard/TasksTable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 import { useMemo, useState } from "react";
-
-type SortField = "task" | "company" | "dueDate" | "status";
-type SortOrder = "ascending" | "descending" | null;
-type TaskData = {
-  id: string;
-  task: string;
-  company: string;
-  dueDate: string;
-  status: "pending" | "in-progress" | "completed";
-};
 
 const mockTaskData: TaskData[] = [
   {
@@ -110,6 +102,13 @@ export default function DashboardPage() {
     <div className="flex flex-col w-full h-full gap-6">
       {/* Row 1: My Tasks */}
       <Tasks />
+
+      <TasksTable
+        tasks={sortedTasks}
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={handleSort}
+      />
 
       {/* Row 2 */}
       <div className="flex flex-row space-x-10">
