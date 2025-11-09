@@ -4,17 +4,15 @@ import { Input } from "../ui/input";
 
 function Header() {
   return (
-    <header className="flex flex-row justify-between px-6 pt-4 pb-6 w-full z-10">
-      <h1 className="text-4xl">Supplier Name/Logo</h1>
+    <header className="flex flex-row items-center justify-center w-full z-10 pb-2">
       <div className="flex flex-row justify-evenly max-w-xl w-full">
         <div className="relative flex items-center grow-2">
-          <Search className="absolute left-3 text-purple-600 text-xl"></Search>
+          <Search size={16} className="absolute left-3 text-primary"></Search>
           <Input
             placeholder="Search"
-            className="pl-10 border w-full rounded-2xl font-semibold"
+            className="pl-8 border w-full rounded-full font-semibold bg-card"
           ></Input>
         </div>
-        <div className="flex items-center ml-4">Account icon here</div>
       </div>
     </header>
   );
