@@ -1,11 +1,11 @@
-version: '3.8'
+version: "3.8"
 
 services:
   backend:
     build: ./backend
     container_name: exiger-backend
     ports:
-      - '8080:8080'
+      - "8080:8080"
     env_file:
       - ./backend/.env
     depends_on:
@@ -20,15 +20,13 @@ services:
     build: ./frontend
     container_name: exiger-frontend
     ports:
-      - '3000:3000'
+      - "3000:3000"
     env_file:
       - ./frontend/.env
     depends_on:
       - backend
     networks:
       - app-network
-    volumes:
-      - ./frontend:/app
   db:
     build:
       context: .
@@ -38,7 +36,7 @@ services:
     env_file:
       - ./backend/.env
     ports:
-      - '5432:5432'
+      - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
