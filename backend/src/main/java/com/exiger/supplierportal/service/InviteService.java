@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.Registration;
@@ -58,6 +59,12 @@ public class InviteService {
             newClientSupplier.setSupplierName(null);
             clientSupplierRepository.save(newClientSupplier);
         }
+
+        // Set default user role if not provided
+        if (request.getUserRole() == null) {
+            request.setUserRole(UserRole.ADMIN);
+        }
+
         // Generate registration token
         UUID token = UUID.randomUUID();
         Instant expiration = Instant.now().plus(Duration.ofHours(48)); // 48 hours expiry

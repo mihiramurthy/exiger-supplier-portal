@@ -70,11 +70,6 @@ public class InviteController {
        }
        apiTokenValidator.validateApiToken(authHeader);
 
-       // Calls made by Exiger will not provide the user role, so by default, the user will be an admin
-       if (request.getUserRole() == null) {
-           request.setUserRole(UserRole.ADMIN);
-       }
-
        InviteResponse response = inviteService.createInvite(request);
        return ResponseEntity.status(HttpStatus.CREATED).body(response);
    }
