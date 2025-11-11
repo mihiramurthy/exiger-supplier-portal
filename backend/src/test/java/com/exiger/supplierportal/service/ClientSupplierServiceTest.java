@@ -7,6 +7,7 @@ import com.exiger.supplierportal.dto.clientsupplier.response.ClientSupplierRespo
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccountResponse;
 import com.exiger.supplierportal.enums.SupplierStatus;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.ClientSupplier;
@@ -279,6 +280,7 @@ class ClientSupplierServiceTest {
         UserAccessRequest request2 = new UserAccessRequest();
         request2.setClientSupplierId(clientSupplier.getId());
         request2.setUserEmail(response.getUserEmail());
+        request2.setUserRole(UserRole.ADMIN);
 
         UserAccessResponse response2 = userAccessService.createUserAccess(request2);
         assertThat(response2).isNotNull();
