@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.clientsupplier.request;
 
+import com.exiger.supplierportal.enums.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -24,4 +25,7 @@ public class InviteRequest {
    @NotBlank(message = "Supplier email is required")
    @Email(message = "Invalid email format")
    private String supplierEmail;
+
+    @Schema(description = "Permission level of user")
+    private UserRole userRole;
 }

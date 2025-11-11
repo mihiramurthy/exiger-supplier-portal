@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.clientsupplier.response;
 
+import com.exiger.supplierportal.enums.UserRole;
 import lombok.Data;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -17,4 +18,7 @@ public class UserAccessResponse {
 
     @Schema(description = "Email address of the user", example = "test@client.com")
     private String userEmail;
+
+    @Schema(description = "Permission level of user")
+    private UserRole userRole;
 }

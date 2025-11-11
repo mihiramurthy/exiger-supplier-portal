@@ -58,6 +58,7 @@ public class UserAccessService {
         UserAccess access = new UserAccess();
         access.setClientSupplier(relationship);
         access.setUserAccount(user);
+        access.setUserRole(request.getUserRole());
 
         UserAccess savedAccess = userAccessRepository.save(access);
         return convertToResponse(savedAccess);
@@ -118,6 +119,7 @@ public class UserAccessService {
         response.setId(access.getId());
         response.setClientSupplierId(access.getClientSupplier().getId());
         response.setUserEmail(access.getUserAccount().getUserEmail());
+        response.setUserRole(access.getUserRole());
         return response;
     }
 }

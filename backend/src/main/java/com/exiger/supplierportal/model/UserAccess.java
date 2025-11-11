@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.model;
 
+import com.exiger.supplierportal.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -28,4 +29,8 @@ public class UserAccess {
     @ManyToOne(optional = false)
     @JoinColumn(name = "user_email", referencedColumnName = "user_email", nullable = false)
     private UserAccount userAccount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "user_role", nullable = false)
+    private UserRole userRole;
 }
