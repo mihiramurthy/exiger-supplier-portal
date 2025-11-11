@@ -6,7 +6,7 @@ import lombok.Data;
 /**
  * Represents a client.
  * Primary key is clientID.
- * clientName and clientEmail represents the client's company name and contact email, respectively.
+ * clientName represents the client's company name.
  */
 @Entity
 @Data
@@ -18,7 +18,4 @@ public class Client {
 
     @Column(name = "client_name", nullable = false)
     private String clientName;
-
-    @Column(name = "client_email", unique = true, nullable = false)
-    private String clientEmail;
 }

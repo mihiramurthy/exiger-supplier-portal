@@ -39,12 +39,10 @@ class ClientControllerTest {
         ClientRequest request = new ClientRequest();
         request.setClientId("C111");
         request.setClientName("Test Client");
-        request.setClientEmail("test@client.com");
 
         ClientResponse response = new ClientResponse();
         response.setClientID("C111");
         response.setClientName("Test Client");
-        response.setClientEmail("test@client.com");
 
         when(clientService.createClient(any(ClientRequest.class)))
                 .thenReturn(response);
@@ -56,8 +54,7 @@ class ClientControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.clientID").value("C111"))
-                .andExpect(jsonPath("$.clientName").value("Test Client"))
-                .andExpect(jsonPath("$.clientEmail").value("test@client.com"));
+                .andExpect(jsonPath("$.clientName").value("Test Client"));
     }
 
     @Test
@@ -66,7 +63,6 @@ class ClientControllerTest {
         ClientRequest request = new ClientRequest();
         request.setClientId("C111");
         request.setClientName("Test Client");
-        request.setClientEmail("test@client.com");
 
         // When & Then
         mockMvc.perform(post("/api/clients")
@@ -81,7 +77,6 @@ class ClientControllerTest {
         ClientRequest request = new ClientRequest();
         request.setClientId("C111");
         request.setClientName("Test Client");
-        request.setClientEmail("test@client.com");
 
         // When & Then
         mockMvc.perform(post("/api/clients")
@@ -97,7 +92,6 @@ class ClientControllerTest {
         ClientRequest request = new ClientRequest();
         request.setClientId("C111");
         request.setClientName("Test Client");
-        request.setClientEmail("test@client.com");
 
         // Mock service to throw exception for duplicate client
         when(clientService.createClient(any(ClientRequest.class)))
@@ -112,21 +106,21 @@ class ClientControllerTest {
                 .andExpect(content().string(containsString("Client already exists")));
     }
 
-    @Test
-    void createClient_WithInvalidEmail_ShouldReturnBadRequest() throws Exception {
-        // Given
-        ClientRequest request = new ClientRequest();
-        request.setClientId("C111");
-        request.setClientName("Test Client");
-        request.setClientEmail("invalid-email"); // Invalid email format
+//     @Test
+//     void createClient_WithInvalidEmail_ShouldReturnBadRequest() throws Exception {
+//         // Given
+//         ClientRequest request = new ClientRequest();
+//         request.setClientId("C111");
+//         request.setClientName("Test Client");
+//         request.setClientEmail("invalid-email"); // Invalid email format
 
-        // When & Then
-        mockMvc.perform(post("/api/clients")
-                .header("Authorization", "Bearer test-token-123")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest());
-    }
+//         // When & Then
+//         mockMvc.perform(post("/api/clients")
+//                 .header("Authorization", "Bearer test-token-123")
+//                 .contentType(MediaType.APPLICATION_JSON)
+//                 .content(objectMapper.writeValueAsString(request)))
+//                 .andExpect(status().isBadRequest());
+//     }
 
     @Test
     void createClient_WithBlankFields_ShouldReturnBadRequest() throws Exception {
@@ -134,7 +128,6 @@ class ClientControllerTest {
         ClientRequest request = new ClientRequest();
         request.setClientId(""); // Blank ID
         request.setClientName("Test Client");
-        request.setClientEmail("test@client.com");
 
         // When & Then
         mockMvc.perform(post("/api/clients")
