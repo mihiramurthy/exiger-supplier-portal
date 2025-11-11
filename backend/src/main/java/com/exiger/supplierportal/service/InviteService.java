@@ -68,6 +68,7 @@ public class InviteService {
         registration.setInviteEmail(request.getSupplierEmail());
         registration.setToken(token);
         registration.setExpiration(expiration);
+        registration.setUserRole(request.getUserRole());
 
         registrationRepository.save(registration);
 

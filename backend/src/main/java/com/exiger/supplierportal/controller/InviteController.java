@@ -3,6 +3,7 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.config.ApiTokenValidator;
@@ -68,6 +69,11 @@ public class InviteController {
            throw new InvalidApiTokenException("Missing Authorization header");
        }
        apiTokenValidator.validateApiToken(authHeader);
+
+       // Calls made by Exiger will not provide the user role, so by default, the user will be an admin
+       if (request.getUserRole() == null) {
+           request.setUserRole(UserRole.ADMIN);
+       }
 
        InviteResponse response = inviteService.createInvite(request);
        return ResponseEntity.status(HttpStatus.CREATED).body(response);

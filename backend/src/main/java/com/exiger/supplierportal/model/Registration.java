@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.model;
 
+import com.exiger.supplierportal.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.time.Instant;
@@ -37,4 +38,8 @@ public class Registration {
 
     @Column(name = "expiration", nullable = false)
     private Instant expiration;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "user_role", nullable = false)
+    private UserRole userRole;
 }

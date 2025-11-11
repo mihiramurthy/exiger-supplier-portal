@@ -4,6 +4,7 @@ import com.exiger.supplierportal.dto.clientsupplier.request.RegistrationRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccountRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.RegistrationResponse;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RegistrationException;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.ClientSupplier;
@@ -82,6 +83,7 @@ public class RegistrationService {
         String userEmail = request.getUserEmail();
         String clientId = registration.getClient().getClientId();
         String supplierId = registration.getSupplierId();
+        UserRole userRole = registration.getUserRole();
 
         // 2) Create UserAccount
         UserAccountRequest userReq = new UserAccountRequest();
@@ -98,6 +100,7 @@ public class RegistrationService {
         UserAccessRequest accessReq = new UserAccessRequest();
         accessReq.setClientSupplierId(clientSupplier.getId());
         accessReq.setUserEmail(userEmail);
+        accessReq.setUserRole(userRole);
         userAccessService.createUserAccess(accessReq);
 
         // 4) Create Okta account (triggers activation email)
