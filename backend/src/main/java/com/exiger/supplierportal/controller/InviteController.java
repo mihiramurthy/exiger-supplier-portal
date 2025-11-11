@@ -3,7 +3,6 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
-import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.config.ApiTokenValidator;
