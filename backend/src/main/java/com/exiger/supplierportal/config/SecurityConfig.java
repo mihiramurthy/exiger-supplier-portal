@@ -3,7 +3,6 @@ package com.exiger.supplierportal.config;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
@@ -27,7 +26,6 @@ import java.util.List;
  * We allow one endpoint, /api/hello, to be accessible to anonymous users
  */
 @Configuration
-@EnableMethodSecurity(prePostEnabled = true)
 public class SecurityConfig {
     
     @Value("${cors.allowed.origins}")
@@ -45,7 +43,7 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/hello", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register", "/api/invite", "/api/verify-email", "/api/admin").permitAll()
+                .requestMatchers("/", "/api/hello", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register", "/api/invite", "/api/verify-email").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
