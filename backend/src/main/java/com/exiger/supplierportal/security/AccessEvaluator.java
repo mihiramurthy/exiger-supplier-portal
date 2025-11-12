@@ -17,7 +17,11 @@ public class AccessEvaluator {
     private final UserAccessRepository userAccessRepository;
     
     /**
-     * Check if user has ADMIN role for a relationship
+     * Checks if user has ADMIN role for a specific supplier-client relationship
+     * 
+     * @param clientSupplierId The id used to identify the supplier-client relationship
+     * @return boolean true if user has ADMIN role;
+     *         boolean false if user does not have ADMIN role, or the user's email or clientSupplierId does not exist
      */
     public boolean isAdmin(Long clientSupplierId) {
         String userEmail = AuthenticationUtils.getUserEmail(SecurityContextHolder.getContext().getAuthentication());
