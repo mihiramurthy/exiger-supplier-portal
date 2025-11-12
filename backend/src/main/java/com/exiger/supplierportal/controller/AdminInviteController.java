@@ -7,6 +7,8 @@ import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.service.AdminInviteService;
 import com.exiger.supplierportal.config.ApiTokenValidator;
+import com.exiger.supplierportal.config.RoleValidator;
+import com.exiger.supplierportal.enums.UserRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -32,14 +34,17 @@ public class AdminInviteController {
     private final InviteService inviteService;
     private final AdminInviteService adminInviteService;
     private final ApiTokenValidator apiTokenValidator;
+    private final RoleService roleService;
 
    /**
     * Creates a new supplier invite.
     *
-    * @param request    The invite request containing clientId, supplierId, and supplierEmail
+    * @param request    The invite request containing clientId, adminSupplierId, supplierId, supplierEmail, and userRole
     * @param authHeader The Authorization header containing API token (Bearer format)
     * @return ResponseEntity with registration URL and expiration
     * @throws InvalidApiTokenException if API token validation fails
+    * @throws IllegalArgumentException if supplier is not an admin
+    * @throws IllegalApiException if Exiger API call fails
     */
    @Operation(
        summary = "Create a one-time, temporary invite link for a supplier through admin dashboard",
@@ -60,29 +65,39 @@ public class AdminInviteController {
    })
    @PostMapping
    public ResponseEntity<InviteResponse> createInvite(
-           @Valid @RequestBody InviteRequest request,
+           @Valid @RequestBody AdminInviteRequest request,
            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
            @RequestHeader(value = "Authorization", required = false) String authHeader) {
 
-       // Validate API token
-       if (authHeader == null) {
-           throw new InvalidApiTokenException("Missing Authorization header");
-       }
-       apiTokenValidator.validateApiToken(authHeader);
+        // Validate API token
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+        apiTokenValidator.validateApiToken(authHeader);
 
-       // Generates invitation token, same as normal invite
-       InviteResponse response = inviteService.createInvite(request);
+        // Validate that the supplier inviting is an admin, in this case "ClientId"
+        roleService.requireAdmin(request.getAdminSupplierId(), request.getClientId());
 
-       // Hit Exiger API to send email, will return true if successful
-       boolean adminResponse = adminInviteService.createAdminInvite(request);
-       
-       // If Exiger API call failed, throw exception
-       if (!adminResponse) {
-           throw new IllegalArgumentException("Failed to send invitation email via Exiger API");
-       }
+        // Create invite request for invite service
+        InviteRequest inviteRequest = new InviteRequest();
+        inviteRequest.setClientId(request.getClientId());
+        inviteRequest.setSupplierId(request.getSupplierId());
+        inviteRequest.setSupplierEmail(request.getSupplierEmail());
+        inviteRequest.setUserRole(request.getUserRole());
 
-       // Return status code 200 OK if both services succeeded
-       return ResponseEntity.status(HttpStatus.OK).body(response);
+        // Generates invitation token, same as normal invite
+        InviteResponse response = inviteService.createInvite(inviteRequest);
+
+        // Hit Exiger API to send email, will return true if successful
+        boolean adminResponse = adminInviteService.createAdminInvite(request);
+        
+        // If Exiger API call failed, throw exception
+        if (!adminResponse) {
+            throw new IllegalApiException("Failed to send invitation email via Exiger API");
+        }
+
+        // Return status code 200 OK if both services succeeded
+        return ResponseEntity.status(HttpStatus.OK).body(response);
    }
     
 }

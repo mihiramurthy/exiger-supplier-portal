@@ -58,6 +58,25 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      */
     Optional<UserAccess> findByUserAccount_UserEmailAndClientSupplier_Id(String userEmail, Long clientSupplierId);
 
+
+    /**
+     * Get supplier's SupplierRole (ADMIN or BASE) between supplierId and clientId, if it exists
+     * @param clientSupplierId ID of ClientSupplier object
+     * @return SupplierRole if it exists, null otherwise
+     */
+    Optional<SupplierRole> findRoleBySupplierIdAndClientId(Long clientSupplierId);
+
+
+    /**
+     * Returns true if clientSupplierId relationship has given role (ADMIN or BASE), if it exists
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param role role to check for
+     * @return true if it exists, false otherwise
+     */
+    boolean existsByClientSupplierIdAndRole(Long clientSupplierId, SupplierRole role);
+
+
+
     /**
      * Get all ClientSupplier objects by userEmail.
      *
