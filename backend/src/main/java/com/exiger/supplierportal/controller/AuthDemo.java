@@ -3,7 +3,6 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,7 +18,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
  */
 @Tag(name = "Testing Management", description = "Operations for Testing Authentication")
 @RestController
-@RequiredArgsConstructor
 public class AuthDemo {
     @Operation(
         summary = "Anonymous access endpoint",
@@ -55,3 +53,5 @@ public class AuthDemo {
         return authentication.getDetails().toString();
     }
 }
+
+
