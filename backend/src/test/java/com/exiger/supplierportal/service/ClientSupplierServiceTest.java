@@ -51,8 +51,8 @@ class ClientSupplierServiceTest {
     @BeforeEach
     void setUp() {
 
-        client1 = persistClient("C111", "Test Client 1", "test@client1.com");
-        client2 = persistClient("C222", "Test Client 2", "test@client2.com");
+        client1 = persistClient("C111", "Test Client 1");
+        client2 = persistClient("C222", "Test Client 2");
 
         clientSupplier = new ClientSupplier();
         clientSupplier.setClient(client2);
@@ -63,11 +63,10 @@ class ClientSupplierServiceTest {
         entityManager.flush();
     }
 
-    private Client persistClient(String id, String name, String email) {
+    private Client persistClient(String id, String name) {
         Client client = new Client();
         client.setClientId(id);
         client.setClientName(name);
-        client.setClientEmail(email);
         entityManager.persist(client);
         entityManager.flush();
         return client;
