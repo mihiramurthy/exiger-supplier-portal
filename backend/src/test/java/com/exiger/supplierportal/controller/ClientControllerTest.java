@@ -106,22 +106,6 @@ class ClientControllerTest {
                 .andExpect(content().string(containsString("Client already exists")));
     }
 
-//     @Test
-//     void createClient_WithInvalidEmail_ShouldReturnBadRequest() throws Exception {
-//         // Given
-//         ClientRequest request = new ClientRequest();
-//         request.setClientId("C111");
-//         request.setClientName("Test Client");
-//         request.setClientEmail("invalid-email"); // Invalid email format
-
-//         // When & Then
-//         mockMvc.perform(post("/api/clients")
-//                 .header("Authorization", "Bearer test-token-123")
-//                 .contentType(MediaType.APPLICATION_JSON)
-//                 .content(objectMapper.writeValueAsString(request)))
-//                 .andExpect(status().isBadRequest());
-//     }
-
     @Test
     void createClient_WithBlankFields_ShouldReturnBadRequest() throws Exception {
         // Given
