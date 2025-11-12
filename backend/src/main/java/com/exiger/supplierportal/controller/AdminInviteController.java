@@ -3,12 +3,12 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.exception.AccessDeniedException;
+import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.service.AdminInviteService;
 import com.exiger.supplierportal.config.ApiTokenValidator;
-import com.exiger.supplierportal.config.RoleValidator;
-import com.exiger.supplierportal.enums.UserRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -34,7 +34,7 @@ public class AdminInviteController {
     private final InviteService inviteService;
     private final AdminInviteService adminInviteService;
     private final ApiTokenValidator apiTokenValidator;
-    private final RoleService roleService;
+    private final AccessEvaluator accessEvaluator;
 
    /**
     * Creates a new supplier invite.
@@ -42,9 +42,9 @@ public class AdminInviteController {
     * @param request    The invite request containing clientId, adminSupplierId, supplierId, supplierEmail, and userRole
     * @param authHeader The Authorization header containing API token (Bearer format)
     * @return ResponseEntity with registration URL and expiration
-    * @throws InvalidApiTokenException if API token validation fails
-    * @throws IllegalArgumentException if supplier is not an admin
-    * @throws IllegalApiException if Exiger API call fails
+     * @throws InvalidApiTokenException if API token validation fails
+     * @throws AccessDeniedException if user does not have admin access
+     * @throws IllegalArgumentException if Exiger API call fails
     */
    @Operation(
        summary = "Create a one-time, temporary invite link for a supplier through admin dashboard",
@@ -75,8 +75,11 @@ public class AdminInviteController {
         }
         apiTokenValidator.validateApiToken(authHeader);
 
-        // Validate that the supplier inviting is an admin, in this case "ClientId"
-        roleService.requireAdmin(request.getAdminSupplierId(), request.getClientId());
+        // Validate that the user has ADMIN role for the client-supplier relationship
+        if (!accessEvaluator.isAdmin(request.getClientId(), request.getSupplierId())) {
+            throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
+        }
+
 
         // Create invite request for invite service
         InviteRequest inviteRequest = new InviteRequest();
@@ -93,7 +96,7 @@ public class AdminInviteController {
         
         // If Exiger API call failed, throw exception
         if (!adminResponse) {
-            throw new IllegalApiException("Failed to send invitation email via Exiger API");
+            throw new IllegalArgumentException("Failed to send invitation email via Exiger API");
         }
 
         // Return status code 200 OK if both services succeeded
