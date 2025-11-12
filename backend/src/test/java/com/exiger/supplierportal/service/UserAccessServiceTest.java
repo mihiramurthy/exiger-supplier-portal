@@ -63,7 +63,6 @@ public class UserAccessServiceTest {
         Client client = new Client();
         client.setClientId("client1");
         client.setClientName("Test Client");
-        client.setClientEmail("client@test.com");
         entityManager.persist(client);
 
         testClientSupplier = new ClientSupplier();
