@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -112,12 +114,69 @@ public class UserAccessService {
     }
 
     /**
+     * Get all permissions for a user, optionally filtered by client-supplier relationship.
+     * Returns detailed permission information including client-supplier relationship details.
+     * 
+     * Query parameter behavior:
+     * - If both clientId and supplierId are provided: returns permission for that specific relationship
+     * - If neither is provided: returns all permissions for the user
+     * - If only one is provided: should not happen (controller validates this)
+     *
+     * @param userEmail email of the user
+     * @param clientId client ID to filter by (must be provided with supplierId, or null for all)
+     * @param supplierId supplier ID to filter by (must be provided with clientId, or null for all)
+     * @return List of UserPermissionResponse with detailed relationship information
+     * @throws RelationshipNotFoundException if clientId and supplierId are provided but relationship doesn't exist
+     */
+    public List<UserPermissionResponse> getUserPermissions(String userEmail, String clientId, String supplierId) {
+        List<UserAccess> accessList;
+
+        // If both clientId and supplierId are provided, filter by specific relationship
+        if (clientId != null && supplierId != null) {
+            ClientSupplier relationship = clientSupplierRepository
+                .findByClient_ClientIdAndSupplierId(clientId, supplierId)
+                .orElseThrow(() -> new RelationshipNotFoundException(clientId, supplierId));
+
+            // Get access for this specific relationship and user
+            // Due to unique constraint, there should be at most one result
+            List<UserAccess> result = new ArrayList<>();
+            userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(userEmail, relationship.getId())
+                .ifPresent(result::add);
+            accessList = result;
+        } else {
+            // Get all access for the user
+            accessList = userAccessRepository.findAllByUserAccount_UserEmail(userEmail);
+        }
+
+        return accessList.stream()
+            .map(this::convertToPermissionResponse)
+            .collect(Collectors.toList());
+    }
+
+    /**
      * Convert UserAccess entity to UserAccessResponse DTO
      */
     private UserAccessResponse convertToResponse(UserAccess access) {
         UserAccessResponse response = new UserAccessResponse();
         response.setId(access.getId());
         response.setClientSupplierId(access.getClientSupplier().getId());
+        response.setUserEmail(access.getUserAccount().getUserEmail());
+        response.setUserRole(access.getUserRole());
+        return response;
+    }
+
+    /**
+     * Convert UserAccess entity to UserPermissionResponse DTO with relationship details
+     */
+    private UserPermissionResponse convertToPermissionResponse(UserAccess access) {
+        ClientSupplier relationship = access.getClientSupplier();
+        UserPermissionResponse response = new UserPermissionResponse();
+        response.setId(access.getId());
+        response.setClientSupplierId(relationship.getId());
+        response.setClientId(relationship.getClient().getClientId());
+        response.setSupplierId(relationship.getSupplierId());
+        response.setSupplierName(relationship.getSupplierName());
+        response.setSupplierStatus(relationship.getStatus());
         response.setUserEmail(access.getUserAccount().getUserEmail());
         response.setUserRole(access.getUserRole());
         return response;
