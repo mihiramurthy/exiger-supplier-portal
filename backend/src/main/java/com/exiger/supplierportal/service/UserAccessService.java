@@ -116,10 +116,15 @@ public class UserAccessService {
     /**
      * Get all permissions for a user, optionally filtered by client-supplier relationship.
      * Returns detailed permission information including client-supplier relationship details.
+     * 
+     * Query parameter behavior:
+     * - If both clientId and supplierId are provided: returns permission for that specific relationship
+     * - If neither is provided: returns all permissions for the user
+     * - If only one is provided: should not happen (controller validates this)
      *
      * @param userEmail email of the user
-     * @param clientId optional client ID to filter by
-     * @param supplierId optional supplier ID to filter by (requires clientId)
+     * @param clientId client ID to filter by (must be provided with supplierId, or null for all)
+     * @param supplierId supplier ID to filter by (must be provided with clientId, or null for all)
      * @return List of UserPermissionResponse with detailed relationship information
      * @throws RelationshipNotFoundException if clientId and supplierId are provided but relationship doesn't exist
      */

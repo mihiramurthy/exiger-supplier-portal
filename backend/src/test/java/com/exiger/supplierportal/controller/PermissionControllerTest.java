@@ -155,7 +155,21 @@ class PermissionControllerTest {
                 .param("supplierId", "supplier1")
                 .with(mockAuthentication(userEmail)))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(containsString("supplierId requires clientId")));
+                .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
+    }
+
+    @Test
+    void getUserPermissions_WithOnlyClientId_ShouldReturnBadRequest() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+        String clientId = "client1";
+
+        // When & Then
+        mockMvc.perform(get("/api/permissions")
+                .param("clientId", clientId)
+                .with(mockAuthentication(userEmail)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
     }
 
     @Test
@@ -174,33 +188,4 @@ class PermissionControllerTest {
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
-    @Test
-    void getUserPermissions_WithOnlyClientId_ShouldReturnAllPermissionsForUser() throws Exception {
-        // Given
-        String userEmail = "test@example.com";
-        String clientId = "client1";
-        
-        List<UserPermissionResponse> permissions = new ArrayList<>();
-        UserPermissionResponse permission = new UserPermissionResponse();
-        permission.setId(1L);
-        permission.setClientSupplierId(10L);
-        permission.setClientId(clientId);
-        permission.setSupplierId("supplier1");
-        permission.setSupplierName("Supplier One");
-        permission.setSupplierStatus(SupplierStatus.ONBOARDING);
-        permission.setUserEmail(userEmail);
-        permission.setUserRole(UserRole.BASE);
-        permissions.add(permission);
-
-        when(userAccessService.getUserPermissions(eq(userEmail), eq(clientId), eq(null)))
-                .thenReturn(permissions);
-
-        // When & Then
-        mockMvc.perform(get("/api/permissions")
-                .param("clientId", clientId)
-                .with(mockAuthentication(userEmail)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].clientId").value(clientId));
-    }
 }

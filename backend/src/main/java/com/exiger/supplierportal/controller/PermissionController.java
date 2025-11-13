@@ -34,21 +34,31 @@ public class PermissionController {
 
     /**
      * Get all permissions for the authenticated user, optionally filtered by client-supplier relationship.
+     * 
+     * Query parameter behavior:
+     * - If both clientId and supplierId are provided: returns permission for that specific relationship
+     * - If neither is provided: returns all permissions for the user
+     * - If only one is provided: returns 400 Bad Request
      *
      * @param authentication The Okta authentication object
-     * @param clientId optional client ID to filter by
-     * @param supplierId optional supplier ID to filter by (requires clientId)
+     * @param clientId optional client ID to filter by (must be provided with supplierId)
+     * @param supplierId optional supplier ID to filter by (must be provided with clientId)
      * @return List of UserPermissionResponse with detailed permission information
      */
     @Operation(
         summary = "Get user permissions",
-        description = "Retrieves all permissions for the authenticated user. Optionally filter by client-supplier relationship using clientId and supplierId query parameters. Requires OAuth2 authentication."
+        description = "Retrieves all permissions for the authenticated user. Optionally filter by client-supplier relationship using both clientId and supplierId query parameters together. Requires OAuth2 authentication."
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Permissions retrieved successfully"),
         @ApiResponse(
+            responseCode = "400",
+            description = "Invalid query parameters - both clientId and supplierId must be provided together, or neither",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class))),
+        @ApiResponse(
             responseCode = "401",
-            description = "User not authenticated",
+            description = "User not authenticated - redirects to Okta login",
             content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = ApiErrorResponse.class))),
         @ApiResponse(
@@ -60,14 +70,19 @@ public class PermissionController {
     @GetMapping
     public ResponseEntity<List<UserPermissionResponse>> getUserPermissions(
             Authentication authentication,
-            @Parameter(description = "Optional client ID to filter by", example = "demo-client")
+            @Parameter(description = "Client ID to filter by (must be provided with supplierId)", example = "demo-client")
             @RequestParam(required = false) String clientId,
-            @Parameter(description = "Optional supplier ID to filter by (requires clientId)", example = "supplier-123")
+            @Parameter(description = "Supplier ID to filter by (must be provided with clientId)", example = "supplier-123")
             @RequestParam(required = false) String supplierId) {
 
-        // Validate that if supplierId is provided, clientId must also be provided
-        if (supplierId != null && clientId == null) {
-            throw new IllegalArgumentException("supplierId requires clientId to be provided");
+        // Validate that both clientId and supplierId are provided together, or neither is provided
+        boolean hasClientId = clientId != null && !clientId.isEmpty();
+        boolean hasSupplierId = supplierId != null && !supplierId.isEmpty();
+        
+        if (hasClientId != hasSupplierId) {
+            throw new IllegalArgumentException(
+                "Both clientId and supplierId must be provided together, or neither. Cannot provide only one parameter."
+            );
         }
 
         String userEmail = AuthenticationUtils.getUserEmail(authentication);
