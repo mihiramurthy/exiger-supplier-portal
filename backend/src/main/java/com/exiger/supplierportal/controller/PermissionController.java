@@ -65,6 +65,11 @@ public class PermissionController {
             @Parameter(description = "Optional supplier ID to filter by (requires clientId)", example = "supplier-123")
             @RequestParam(required = false) String supplierId) {
 
+        // Validate that if supplierId is provided, clientId must also be provided
+        if (supplierId != null && clientId == null) {
+            throw new IllegalArgumentException("supplierId requires clientId to be provided");
+        }
+
         String userEmail = AuthenticationUtils.getUserEmail(authentication);
         List<UserPermissionResponse> permissions = userAccessService.getUserPermissions(userEmail, clientId, supplierId);
         return ResponseEntity.ok(permissions);
