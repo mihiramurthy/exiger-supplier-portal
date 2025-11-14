@@ -3,6 +3,7 @@ package com.exiger.supplierportal.service;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
@@ -200,5 +201,21 @@ public class UserAccessService {
         response.setUserEmail(access.getUserAccount().getUserEmail());
         response.setUserRole(access.getUserRole());
         return response;
+    }
+
+    /**
+     * Update the user role (permission) for a specific UserAccess record
+     * @param id ID of UserAccess record
+     * @param newRole new role value (e.g., ADMIN or REGULAR)
+     * @return updated UserAccessResponse
+     */
+    public UserAccessResponse updateUserAccessRole(Long id, UserRole newRole) {
+        UserAccess access = userAccessRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
+
+        access.setUserRole(newRole);
+        UserAccess updated = userAccessRepository.save(access);
+
+        return convertToResponse(updated);
     }
 }
