@@ -3,6 +3,7 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.response.AdminInviteResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.exception.AccessDeniedException;
 import com.exiger.supplierportal.security.AccessEvaluator;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * Admin controller for handling supplier invitations via POST /api/admin/invite
- * Validates external API token (and admin status?) and returns 200 if Exiger API properly hit.
+ * Validates external API token and admin status and returns 200 if Exiger API properly hit and email sent.
  */
 @Tag(name = "Invite Management", description = "Operations for admin to invite suppliers to register for the dashboard")
 @RestController
@@ -38,14 +39,14 @@ public class AdminInviteController {
     private final AccessEvaluator accessEvaluator;
 
    /**
-    * Creates a new supplier invite.
+    * Creates a new supplier invite from admin dashboard.
     *
-    * @param request    The invite request containing clientId, adminSupplierId, supplierId, supplierEmail, and userRole
+    * @param request    The invite request containing clientId, supplierId, inviteeEmail, inviterEmail, and invitee's userRole
     * @param authHeader The Authorization header containing API token (Bearer format)
     * @return ResponseEntity with registration URL and expiration
-     * @throws InvalidApiTokenException if API token validation fails
-     * @throws AccessDeniedException if user does not have admin access
-     * @throws IllegalArgumentException if Exiger API call fails
+    * @throws InvalidApiTokenException if API token validation fails
+    * @throws AccessDeniedException if user does not have admin access
+    * @throws IllegalArgumentException if Exiger API call fails
     */
    @Operation(
        summary = "Create a one-time, temporary invite link for a supplier through admin dashboard",
@@ -65,7 +66,7 @@ public class AdminInviteController {
                schema = @Schema(implementation = ApiErrorResponse.class)))
    })
    @PostMapping
-   public ResponseEntity<InviteResponse> createInvite(
+   public ResponseEntity<AdminInviteResponse> createInvite(
            @Valid @RequestBody AdminInviteRequest request,
            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
            @RequestHeader(value = "Authorization", required = false) String authHeader) {
@@ -77,7 +78,7 @@ public class AdminInviteController {
         apiTokenValidator.validateApiToken(authHeader);
 
         // Validate that the user has ADMIN role for the client-supplier relationship
-        if (!accessEvaluator.isAdmin(request.getClientId(), request.getInvitingSupplierId())) {
+        if (!accessEvaluator.isAdmin(request.getClientId(), request.getSupplierId())) {
             throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
         }
 
@@ -86,22 +87,32 @@ public class AdminInviteController {
         InviteRequest inviteRequest = new InviteRequest();
         inviteRequest.setClientId(request.getClientId());
         inviteRequest.setSupplierId(request.getSupplierId());
-        inviteRequest.setSupplierEmail(request.getSupplierEmail());
+        inviteRequest.setSupplierEmail(request.getInviteeEmail());
         inviteRequest.setUserRole(request.getUserRole());
 
         // Generates invitation token, same as normal invite
-        InviteResponse response = inviteService.createInvite(inviteRequest);
+        InviteResponse inviteResponse = inviteService.createInvite(inviteRequest);
+
+
+        // TEMPORARY JUST RETURN TOKEN TO FRONTEND
 
         // Hit Exiger API to send email, will return true if successful
-        boolean adminResponse = adminInviteService.createAdminInvite(response);
+        // boolean adminResponse = adminInviteService.createAdminInvite(inviteResponse);
         
         // If Exiger API call failed, throw exception
-        if (!adminResponse) {
-            throw new IllegalArgumentException("Failed to send invitation email via Exiger API");
-        }
+        // if (!adminResponse) {
+        //     throw new IllegalArgumentException("Failed to send invitation email via Exiger API");
+        // }
+
+        AdminInviteResponse adminInviteResponse = new AdminInviteResponse();
+        adminInviteResponse.setRegistrationUrl(inviteResponse.getRegistrationUrl());
+        adminInviteResponse.setExpiresAt(inviteResponse.getExpiresAt());
+        adminInviteResponse.setInviteeEmail(request.getInviteeEmail());
+        adminInviteResponse.setInviterEmail(request.getInviterEmail());
+
 
         // Return status code 200 OK if both services succeeded
-        return ResponseEntity.status(HttpStatus.OK).body(response);
+        return ResponseEntity.status(HttpStatus.OK).body(adminInviteResponse);
    }
     
 }

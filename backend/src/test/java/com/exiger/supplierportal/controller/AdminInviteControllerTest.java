@@ -4,6 +4,7 @@ import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.AdminInviteResponse;
 import com.exiger.supplierportal.exception.AccessDeniedException;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.security.AccessEvaluator;
@@ -55,18 +56,17 @@ class AdminInviteControllerTest {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
         request.setUserRole(UserRole.ADMIN);
 
         InviteResponse response = new InviteResponse();
         response.setRegistrationUrl("https://portal.example.com/register?token=abc-123");
         response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
 
-        when(accessEvaluator.isAdmin("CLIENT-001", "INVITING-SUP-001")).thenReturn(true);
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
         when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
-        when(adminInviteService.createAdminInvite(any(InviteResponse.class))).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -75,7 +75,9 @@ class AdminInviteControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=abc-123"))
-                .andExpect(jsonPath("$.expiresAt").exists());
+                .andExpect(jsonPath("$.expiresAt").exists())
+                .andExpect(jsonPath("$.inviterEmail").value("admin@supplier.com"))
+                .andExpect(jsonPath("$.inviteeEmail").value("test@supplier.com"));
     }
 
     @Test
@@ -83,9 +85,9 @@ class AdminInviteControllerTest {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -99,9 +101,9 @@ class AdminInviteControllerTest {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -117,7 +119,8 @@ class AdminInviteControllerTest {
         AdminInviteRequest request = new AdminInviteRequest();
         // clientId is null
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -133,7 +136,8 @@ class AdminInviteControllerTest {
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
         // supplierId is null
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -144,12 +148,13 @@ class AdminInviteControllerTest {
     }
 
     @Test
-    void createInvite_WithMissingSupplierEmail_ShouldReturnBadRequest() throws Exception {
+    void createInvite_WithMissingInviteeEmail_ShouldReturnBadRequest() throws Exception {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
         request.setSupplierId("SUP-123");
-        // supplierEmail is null
+        request.setInviterEmail("admin@supplier.com");
+        // inviteeEmail is null
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -165,7 +170,8 @@ class AdminInviteControllerTest {
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("invalid-email"); // Invalid email format
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("invalid-email"); // Invalid email format
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -180,11 +186,11 @@ class AdminInviteControllerTest {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
-        when(accessEvaluator.isAdmin("CLIENT-001", "INVITING-SUP-001")).thenReturn(false);
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(false);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -200,11 +206,11 @@ class AdminInviteControllerTest {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
-        when(accessEvaluator.isAdmin("CLIENT-001", "INVITING-SUP-001"))
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123"))
                 .thenThrow(new IllegalArgumentException("Client-supplier relationship not found"));
 
         // When & Then
@@ -221,11 +227,11 @@ class AdminInviteControllerTest {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
         request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
         request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
 
-        when(accessEvaluator.isAdmin("CLIENT-001", "INVITING-SUP-001")).thenReturn(true);
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
         when(inviteService.createInvite(any(InviteRequest.class)))
                 .thenThrow(new IllegalArgumentException("Client not found with ID: CLIENT-001"));
 
@@ -238,31 +244,32 @@ class AdminInviteControllerTest {
                 .andExpect(content().string(containsString("Client not found")));
     }
 
-    @Test
-    void createInvite_WhenAdminInviteServiceFails_ShouldReturnBadRequest() throws Exception {
-        // Given
-        AdminInviteRequest request = new AdminInviteRequest();
-        request.setClientId("CLIENT-001");
-        request.setInvitingSupplierId("INVITING-SUP-001");
-        request.setSupplierId("SUP-123");
-        request.setSupplierEmail("test@supplier.com");
-
-        InviteResponse response = new InviteResponse();
-        response.setRegistrationUrl("https://portal.example.com/register?token=abc-123");
-        response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
-
-        when(accessEvaluator.isAdmin("CLIENT-001", "INVITING-SUP-001")).thenReturn(true);
-        when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
-        when(adminInviteService.createAdminInvite(any(InviteResponse.class))).thenReturn(false);
-
-        // When & Then
-        mockMvc.perform(post("/api/admin/invite")
-                .header("Authorization", "Bearer test-token-123")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string(containsString("Failed to send invitation email via Exiger API")));
-    }
+    // Note: This test is commented out because adminInviteService.createAdminInvite is currently commented out in the controller
+    // @Test
+    // void createInvite_WhenAdminInviteServiceFails_ShouldReturnBadRequest() throws Exception {
+    //     // Given
+    //     AdminInviteRequest request = new AdminInviteRequest();
+    //     request.setClientId("CLIENT-001");
+    //     request.setSupplierId("SUP-123");
+    //     request.setInviterEmail("admin@supplier.com");
+    //     request.setInviteeEmail("test@supplier.com");
+    //
+    //     InviteResponse response = new InviteResponse();
+    //     response.setRegistrationUrl("https://portal.example.com/register?token=abc-123");
+    //     response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+    //
+    //     when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
+    //     when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
+    //     when(adminInviteService.createAdminInvite(any(InviteResponse.class))).thenReturn(false);
+    //
+    //     // When & Then
+    //     mockMvc.perform(post("/api/admin/invite")
+    //             .header("Authorization", "Bearer test-token-123")
+    //             .contentType(MediaType.APPLICATION_JSON)
+    //             .content(objectMapper.writeValueAsString(request)))
+    //             .andExpect(status().isBadRequest())
+    //             .andExpect(content().string(containsString("Failed to send invitation email via Exiger API")));
+    // }
 
     @Test
     void createInvite_WithInvalidJson_ShouldReturnBadRequest() throws Exception {
