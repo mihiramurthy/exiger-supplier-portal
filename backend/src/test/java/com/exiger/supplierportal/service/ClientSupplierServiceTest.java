@@ -7,6 +7,7 @@ import com.exiger.supplierportal.dto.clientsupplier.response.ClientSupplierRespo
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccountResponse;
 import com.exiger.supplierportal.enums.SupplierStatus;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.ClientSupplier;
@@ -50,8 +51,8 @@ class ClientSupplierServiceTest {
     @BeforeEach
     void setUp() {
 
-        client1 = persistClient("C111", "Test Client 1", "test@client1.com");
-        client2 = persistClient("C222", "Test Client 2", "test@client2.com");
+        client1 = persistClient("C111", "Test Client 1");
+        client2 = persistClient("C222", "Test Client 2");
 
         clientSupplier = new ClientSupplier();
         clientSupplier.setClient(client2);
@@ -62,11 +63,10 @@ class ClientSupplierServiceTest {
         entityManager.flush();
     }
 
-    private Client persistClient(String id, String name, String email) {
+    private Client persistClient(String id, String name) {
         Client client = new Client();
         client.setClientId(id);
         client.setClientName(name);
-        client.setClientEmail(email);
         entityManager.persist(client);
         entityManager.flush();
         return client;
@@ -279,6 +279,7 @@ class ClientSupplierServiceTest {
         UserAccessRequest request2 = new UserAccessRequest();
         request2.setClientSupplierId(clientSupplier.getId());
         request2.setUserEmail(response.getUserEmail());
+        request2.setUserRole(UserRole.ADMIN);
 
         UserAccessResponse response2 = userAccessService.createUserAccess(request2);
         assertThat(response2).isNotNull();

@@ -35,7 +35,7 @@ public class ClientController {
     /**
      * Creates a new client using ORM persistence.
      * 
-     * @param request The client data containing clientID, clientName, and clientEmail
+     * @param request The client data containing clientID and clientName
      * @param authHeader The Authorization header containing the API token (Bearer format)
      * @return ResponseEntity with created client data
      * @throws InvalidApiTokenException if API token validation fails

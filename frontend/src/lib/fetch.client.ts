@@ -2,7 +2,7 @@ import { fetchCore } from "./fetchCore";
 import { FetchResult, FetchWithAuthOptions } from "./types";
 
 export async function fetchWithAuthClient<T>(opts: FetchWithAuthOptions): Promise<FetchResult<T>> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL!;
+  const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
 
   const { response, isHtml, isRedirect } = await fetchCore(baseUrl, opts);
 
@@ -16,5 +16,14 @@ export async function fetchWithAuthClient<T>(opts: FetchWithAuthOptions): Promis
     return { ok: true, data };
   }
 
-  return { ok: false, error: await response.text() };
+  // Better error handling for debugging
+  const errorText = await response.text();
+  console.error('Fetch error:', {
+    status: response.status,
+    statusText: response.statusText,
+    body: errorText,
+    url: response.url
+  });
+  
+  return { ok: false, error: errorText };
 }

@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.clientsupplier.request;
 
+import com.exiger.supplierportal.enums.UserRole;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import jakarta.validation.constraints.Email;
@@ -20,4 +21,8 @@ public class UserAccessRequest {
     @NotBlank
     @Email(message = "Email should be valid")
     private String userEmail;
+
+    @Schema(description = "Permission level of user")
+    @NotNull
+    private UserRole userRole;
 }

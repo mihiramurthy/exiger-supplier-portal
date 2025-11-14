@@ -23,7 +23,7 @@ public class ClientService {
     /**
      * Creates a new client using ORM persistence.
      * 
-     * @param request The client request containing clientID, clientName, and clientEmail
+     * @param request The client request containing clientID and clientName
      * @return ClientResponse containing the created client data
      * @throws IllegalArgumentException if a client already exists with the given ID
      */
@@ -38,7 +38,6 @@ public class ClientService {
         Client client = new Client();
         client.setClientId(request.getClientId());
         client.setClientName(request.getClientName());
-        client.setClientEmail(request.getClientEmail());
 
         // Save to database using JPA/Hibernate ORM
         Client savedClient = clientRepository.save(client);
@@ -63,7 +62,6 @@ public class ClientService {
         ClientResponse response = new ClientResponse();
         response.setClientID(client.getClientId());
         response.setClientName(client.getClientName());
-        response.setClientEmail(client.getClientEmail());
         return response;
     }
 }

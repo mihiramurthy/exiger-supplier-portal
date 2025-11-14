@@ -52,7 +52,6 @@ public class InviteServiceTest {
        client = new Client();
        client.setClientId("C111");
        client.setClientName("Test Client 1");
-       client.setClientEmail("test@client1.com");
        client = entityManager.persistAndFlush(client);
 
        // Inject the base URL

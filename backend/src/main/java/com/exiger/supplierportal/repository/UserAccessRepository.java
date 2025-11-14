@@ -2,6 +2,7 @@ package com.exiger.supplierportal.repository;
 
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
+import com.exiger.supplierportal.enums.UserRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -39,6 +40,15 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @return true if user has access, false otherwise
      */
     boolean existsByUserAccount_UserEmailAndClientSupplier_Id(String userEmail, Long clientSupplierId);
+
+    /**
+     * Check if user has specific role for a client-supplier relationship
+     * @param userEmail email of user account
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param userRole specific role to check
+     * @return true if user has exact role for the relationship
+     */
+    boolean existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(String userEmail, Long clientSupplierId, UserRole userRole);
 
     /**
      * Get UserAccess object between userEmail and clientSupplierId, if it exists

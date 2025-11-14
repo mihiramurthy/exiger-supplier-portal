@@ -39,7 +39,6 @@ class ClientServiceTest {
         ClientRequest request = new ClientRequest();
         request.setClientId("C111");
         request.setClientName("Test Client");
-        request.setClientEmail("test@client.com");
 
         // Create the client
         ClientResponse response = clientService.createClient(request);
@@ -48,7 +47,6 @@ class ClientServiceTest {
         assertThat(response).isNotNull();
         assertThat(response.getClientID()).isEqualTo("C111");
         assertThat(response.getClientName()).isEqualTo("Test Client");
-        assertThat(response.getClientEmail()).isEqualTo("test@client.com");
 
         // Verify client was persisted to database
         assertThat(clientRepository.existsById("C111")).isTrue();
@@ -60,14 +58,12 @@ class ClientServiceTest {
         ClientRequest request1 = new ClientRequest();
         request1.setClientId("C111");
         request1.setClientName("Test Client");
-        request1.setClientEmail("test@client.com");
         clientService.createClient(request1);
 
         // Try to create another client with the same ID
         ClientRequest request2 = new ClientRequest();
         request2.setClientId("C111");
         request2.setClientName("Another Client");
-        request2.setClientEmail("another@client.com");
 
         // Verify that exception is thrown
         assertThatThrownBy(() -> clientService.createClient(request2))
@@ -81,13 +77,11 @@ class ClientServiceTest {
         ClientRequest request1 = new ClientRequest();
         request1.setClientId("C111");
         request1.setClientName("Test Client 1");
-        request1.setClientEmail("test@client1.com");
         clientService.createClient(request1);
 
         ClientRequest request2 = new ClientRequest();
         request2.setClientId("C222");
         request2.setClientName("Test Client 2");
-        request2.setClientEmail("test@client2.com");
         clientService.createClient(request2);
 
         // Get all client IDs

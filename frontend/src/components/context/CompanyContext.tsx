@@ -5,7 +5,7 @@ import { createContext, useContext, useState, ReactNode, useMemo } from "react";
 
 // Context type
 type CompanyContextType = {
-  selectedCompanyId: string | null;
+  selectedCompanyId: string | "DEFAULT";
   setSelectedCompany: (companyId: string) => void;
   companyData: CompanyData | null; // key = companyId
   setCompanyData: (companyId: string, companyData: CompanyData) => void;
@@ -20,17 +20,17 @@ const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
 export const CompanyProvider = ({
   children,
   initialData,
-  defaultCompanyId = null,
+  defaultCompanyId = "DEFAULT",
   initialRelationships = [],
 }: {
   children: ReactNode;
   initialData: Record<string, CompanyData>;
-  defaultCompanyId?: string | null;
+  defaultCompanyId: string | "DEFAULT";
   initialRelationships?: Relationship[];
 }) => {
   const router = useRouter();
 
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(defaultCompanyId);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | "DEFAULT">(defaultCompanyId);
   const [data, setData] = useState<Record<string, CompanyData>>({});
   const [relationships, setRelationships] = useState<Relationship[]>(initialRelationships);
 

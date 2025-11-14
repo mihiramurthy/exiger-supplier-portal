@@ -3,11 +3,11 @@ package com.exiger.supplierportal.service;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.enums.SupplierStatus;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccount;
-import com.exiger.supplierportal.repository.ClientRepository;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.UserAccountRepository;
@@ -63,7 +63,6 @@ public class UserAccessServiceTest {
         Client client = new Client();
         client.setClientId("client1");
         client.setClientName("Test Client");
-        client.setClientEmail("client@test.com");
         entityManager.persist(client);
 
         testClientSupplier = new ClientSupplier();
@@ -81,6 +80,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(testClientSupplier.getId());
         request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
 
         UserAccessResponse response = userAccessService.createUserAccess(request);
 
@@ -96,6 +96,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(testClientSupplier.getId());
         request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
         userAccessService.createUserAccess(request);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
@@ -109,6 +110,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(9999L);
         request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
 
         assertThrows(RelationshipNotFoundException.class, () ->
             userAccessService.createUserAccess(request)
@@ -120,6 +122,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(testClientSupplier.getId());
         request.setUserEmail("nonexistent@test.com");
+        request.setUserRole(UserRole.ADMIN);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
             userAccessService.createUserAccess(request)
@@ -132,11 +135,14 @@ public class UserAccessServiceTest {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(testClientSupplier.getId());
         request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+
         userAccessService.createUserAccess(request);
 
         UserAccessResponse response = userAccessService.deleteUserAccess(request);
         assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
         assertEquals(testUser.getUserEmail(), response.getUserEmail());
+        assertEquals(UserRole.ADMIN, response.getUserRole());
         assertFalse(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
             testUser.getUserEmail(), testClientSupplier.getId()));
     }
@@ -146,6 +152,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(testClientSupplier.getId());
         request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
 
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
             userAccessService.deleteUserAccess(request)
@@ -158,6 +165,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request1 = new UserAccessRequest();
         request1.setClientSupplierId(testClientSupplier.getId());
         request1.setUserEmail(testUser.getUserEmail());
+        request1.setUserRole(UserRole.ADMIN);
         userAccessService.createUserAccess(request1);
 
         List<UserAccessResponse> accessList = userAccessService.getUserAccessListByUser(testUser.getUserEmail());
@@ -170,6 +178,7 @@ public class UserAccessServiceTest {
         UserAccessRequest request1 = new UserAccessRequest();
         request1.setClientSupplierId(testClientSupplier.getId());
         request1.setUserEmail(testUser.getUserEmail());
+        request1.setUserRole(UserRole.ADMIN);
         userAccessService.createUserAccess(request1);
 
         List<UserAccessResponse> accessList = userAccessService.getUserAccessListByClientSupplierId(testClientSupplier.getId());

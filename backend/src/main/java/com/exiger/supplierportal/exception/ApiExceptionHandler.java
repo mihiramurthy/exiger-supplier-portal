@@ -20,6 +20,13 @@ import java.util.Map;
  */
 @ControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(RegistrationException ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.FORBIDDEN.value());
+        response.setMessage(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
 
     @ExceptionHandler(InvalidApiTokenException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidApiToken(InvalidApiTokenException ex) {
