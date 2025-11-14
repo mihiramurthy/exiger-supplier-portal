@@ -1,8 +1,9 @@
 package com.exiger.supplierportal.controller;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
-import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.exception.AccessDeniedException;
 import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
@@ -76,7 +77,7 @@ public class AdminInviteController {
         apiTokenValidator.validateApiToken(authHeader);
 
         // Validate that the user has ADMIN role for the client-supplier relationship
-        if (!accessEvaluator.isAdmin(request.getClientId(), request.getSupplierId())) {
+        if (!accessEvaluator.isAdmin(request.getClientId(), request.getInvitingSupplierId())) {
             throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
         }
 
@@ -92,7 +93,7 @@ public class AdminInviteController {
         InviteResponse response = inviteService.createInvite(inviteRequest);
 
         // Hit Exiger API to send email, will return true if successful
-        boolean adminResponse = adminInviteService.createAdminInvite(request);
+        boolean adminResponse = adminInviteService.createAdminInvite(response);
         
         // If Exiger API call failed, throw exception
         if (!adminResponse) {

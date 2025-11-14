@@ -17,6 +17,10 @@ public class AdminInviteRequest {
    @NotBlank(message = "Client ID is required")
    private String clientId;
 
+   @Schema(description = "Unique identifier for the inviting user", example = "[inviting-supplier-id]")
+   @NotBlank(message = "Inviting Supplier ID is required")
+   private String invitingSupplierId;
+
    @Schema(description = "Unique identifier for the client", example = "[supplier-id]")
    @NotBlank(message = "Supplier ID is required")
    private String supplierId;

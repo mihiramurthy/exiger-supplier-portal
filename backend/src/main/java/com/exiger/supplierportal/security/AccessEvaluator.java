@@ -5,6 +5,7 @@ import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.util.AuthenticationUtils;
+import com.exiger.supplierportal.model.ClientSupplier;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
@@ -54,10 +55,10 @@ public class AccessEvaluator {
         }
         
         // Look up the clientSupplierId from clientId and supplierId
-        Long clientSupplierId = clientSupplierRepository
+        ClientSupplier clientSupplier = clientSupplierRepository
             .findByClient_ClientIdAndSupplierId(clientId, supplierId)
-            .orElseThrow(() -> new IllegalArgumentException("Client-supplier relationship not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Client-supplier relationship not found with clientId: " + clientId + " and supplierId: " + supplierId));
         
-        return isAdmin(clientSupplierId);
+        return isAdmin(clientSupplier.getId());
     }
 }

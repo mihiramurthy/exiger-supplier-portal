@@ -1,7 +1,6 @@
 package com.exiger.supplierportal.service;
 
-import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
-import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -32,22 +31,15 @@ public class AdminInviteService {
     /**
      * Creates an admin invite by calling the Exiger API to send an invitation email.
      *
-     * @param request The invite request containing clientId, supplierId, and supplierEmail
+     * @param tokenRequest The invite request containing clientId, supplierId, and supplierEmail
      * @return true if the API call was successful (2xx status), false otherwise
      */
-    public boolean createAdminInvite(InviteRequest request) {
+    public boolean createAdminInvite(InviteResponse tokenRequest) {
         if (exigerApiUrl == null || exigerApiUrl.isEmpty()) {
             return false;
         }
 
         try {
-            // Prepare request body
-            AdminInviteRequest requestBody = new AdminInviteRequest();
-            requestBody.setClientId(request.getClientId());
-            requestBody.setSupplierId(request.getSupplierId());
-            requestBody.setSupplierEmail(request.getSupplierEmail());
-            requestBody.setUserRole(request.getUserRole());
-
             // Prepare HTTP headers
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json");
@@ -58,7 +50,7 @@ public class AdminInviteService {
                 headers.set("Authorization", "Bearer " + exigerApiToken);
             }
 
-            HttpEntity<AdminInviteRequest> httpRequest = new HttpEntity<>(requestBody, headers);
+            HttpEntity<InviteResponse> httpRequest = new HttpEntity<>(tokenRequest, headers);
 
             // Make API call to Exiger API
             ResponseEntity<Boolean> response = restTemplate.exchange(
