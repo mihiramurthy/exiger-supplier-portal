@@ -32,6 +32,7 @@ public class UserAccountController {
 
     private final UserAccountService userAccountService;
     private final ApiTokenValidator apiTokenValidator;
+    private final UserAccessService userAccessService;
 
     /**
      * Creates a new supplier using ORM persistence.
@@ -73,5 +74,32 @@ public class UserAccountController {
         
         UserAccountResponse response = userAccountService.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    /**
+     * Deactivates user access for a specific client-supplier relationship.
+     * If this is the user's last access, also deletes their account from Okta and the database.
+     * 
+     * @param userEmail The email of the user
+     * @param clientSupplierId The ID of the client-supplier relationship
+     * @param authHeader The Authorization header containing the API token (Bearer format)
+     * @return ResponseEntity with deleted access information
+     * @throws InvalidApiTokenException if API token validation fails
+     * @throws IllegalArgumentException if user or access doesn't exist
+     */
+    @DeleteMapping("/{userEmail}/access/{clientSupplierId}")
+    public ResponseEntity<UserAccessResponse> deactivateUserAccess(
+            @PathVariable String userEmail,
+            @PathVariable Long clientSupplierId,
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+        
+        apiTokenValidator.validateApiToken(authHeader);
+        
+        UserAccessResponse response = userAccessService.deactivateUserAccess(userEmail, clientSupplierId);
+        return ResponseEntity.ok(response);
     }
 }

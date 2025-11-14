@@ -181,4 +181,30 @@ public class UserAccessService {
         response.setUserRole(access.getUserRole());
         return response;
     }
+
+    /**
+     * Deactivate user access for a specific client-supplier relationship.
+     * If this is the user's last access, also delete their account.
+     * 
+     * @param userEmail email of the user
+     * @param clientSupplierId ID of the client-supplier relationship
+     * @return UserAccessResponse with the deleted access information
+     */
+    public UserAccessResponse deactivateUserAccess(String userEmail, Long clientSupplierId) {
+        UserAccess access = userAccessRepository
+            .findByUserAccount_UserEmailAndClientSupplier_Id(userEmail, clientSupplierId)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "User access does not exist between client-supplier relationship " + clientSupplierId
+                    + " and user " + userEmail
+            ));
+            
+        long accessCount = userAccessRepository.countByUserAccount_UserEmail(userEmail);
+        userAccessRepository.delete(access);
+        if (accessCount == 1) {
+            //Delete from Okta
+            userAccountRepository.deleteById(userEmail);
+        }
+
+        return convertToResponse(access);
+    }
 }
