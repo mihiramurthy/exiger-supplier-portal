@@ -21,7 +21,7 @@ import java.util.Map;
 @ControllerAdvice
 public class ApiExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiErrorResponse> handleAccessDenied(RegistrationException ex) {
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         ApiErrorResponse response = new ApiErrorResponse();
         response.setStatus(HttpStatus.FORBIDDEN.value());
         response.setMessage(ex.getMessage());

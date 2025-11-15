@@ -37,7 +37,7 @@ public class InviteService {
     /**
      * Creates a Registration, which generates a one-time temporary registration link for a supplier
      *
-     * @param request InviteRequest containing clientID, supplierID, and supplierEmail
+     * @param request InviteRequest containing clientID, supplierID, supplierEmail, and userRole
      * @return InviteResponse containing registrationUrl and expiration
      * @throws IllegalArgumentException if client not found
      */
