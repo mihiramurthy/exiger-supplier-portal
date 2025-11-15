@@ -18,11 +18,9 @@ public class AdminInviteResponse {
    private Instant expiresAt;
 
    @Schema(description = "Email of the supplier that is inviting a new user (for logging purposes)", example = "test@supplier.com")
-   @Email(message = "Invalid email format")
    private String inviterEmail;
 
    @Schema(description = "Email of the supplier that is being invited (for logging purposes)", example = "test@supplier.com")
-   @Email(message = "Invalid email format")
    private String inviteeEmail;
 
 
