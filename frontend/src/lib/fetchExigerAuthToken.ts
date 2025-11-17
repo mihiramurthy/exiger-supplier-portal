@@ -41,6 +41,7 @@ export async function getExigerAuthToken(): Promise<ExigerAuthToken> {
     }
 
     const token: ExigerAuthToken = await response.json();
+    console.log("Auth Token", token.access_token);
     return token;
   } catch (error) {
     throw new Error(`Failed to fetch Exiger auth token: ${error}`);
