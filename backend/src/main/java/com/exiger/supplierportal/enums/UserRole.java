@@ -6,5 +6,5 @@ package com.exiger.supplierportal.enums;
  * ADMIN: admin user, has access to admin dashboard
  */
 public enum UserRole {
-    BASE, ADMIN
+    BASE, ADMIN, INACTIVE
 }
