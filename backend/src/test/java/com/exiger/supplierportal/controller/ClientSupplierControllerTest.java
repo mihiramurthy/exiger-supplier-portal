@@ -14,15 +14,23 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest(properties = { "api.token=test-token-123" })
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(addFilters = false)
 @ActiveProfiles("test")
 class ClientSupplierControllerTest {
 
@@ -310,6 +318,103 @@ class ClientSupplierControllerTest {
                 .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.message").value("Relationship not found between client 1 and supplier 2"));
     }
+    // ========== GET /my-relationships ENDPOINT TESTS ==========
+
+    private RequestPostProcessor mockAuthentication(String userEmail) {
+        return request -> {
+            Authentication authentication = mock(Authentication.class);
+            OidcUser oidcUser = mock(OidcUser.class);
+            when(authentication.getPrincipal()).thenReturn(oidcUser);
+            when(oidcUser.getAttribute("preferred_username")).thenReturn(userEmail);
+            request.setUserPrincipal(authentication);
+            return request;
+        };
+    }
+
+    @Test
+    void getMyRelationships_WithValidAuthentication_ShouldReturnRelationships() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+        List<ClientSupplierResponse> relationships = new ArrayList<>();
+        
+        ClientSupplierResponse relationship1 = new ClientSupplierResponse();
+        relationship1.setId(1L);
+        relationship1.setClientId("CLIENT-001");
+        relationship1.setSupplierId("SUP-123");
+        relationship1.setSupplierName("Supplier One");
+        relationship1.setStatus(SupplierStatus.APPROVED);
+        relationships.add(relationship1);
+
+        ClientSupplierResponse relationship2 = new ClientSupplierResponse();
+        relationship2.setId(2L);
+        relationship2.setClientId("CLIENT-002");
+        relationship2.setSupplierId("SUP-456");
+        relationship2.setSupplierName("Supplier Two");
+        relationship2.setStatus(SupplierStatus.ONBOARDING);
+        relationships.add(relationship2);
+
+        when(clientSupplierService.getRelationshipsByUserEmail(eq(userEmail)))
+                .thenReturn(relationships);
+
+        // When & Then
+        mockMvc.perform(get("/api/relationship/my-relationships")
+                .with(mockAuthentication(userEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].clientId").value("CLIENT-001"))
+                .andExpect(jsonPath("$[0].supplierId").value("SUP-123"))
+                .andExpect(jsonPath("$[0].supplierName").value("Supplier One"))
+                .andExpect(jsonPath("$[0].status").value("APPROVED"))
+                .andExpect(jsonPath("$[1].clientId").value("CLIENT-002"))
+                .andExpect(jsonPath("$[1].supplierId").value("SUP-456"))
+                .andExpect(jsonPath("$[1].supplierName").value("Supplier Two"))
+                .andExpect(jsonPath("$[1].status").value("ONBOARDING"));
+    }
+
+    @Test
+    void getMyRelationships_WithNoRelationships_ShouldReturnEmptyList() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+        List<ClientSupplierResponse> emptyRelationships = new ArrayList<>();
+
+        when(clientSupplierService.getRelationshipsByUserEmail(eq(userEmail)))
+                .thenReturn(emptyRelationships);
+
+        // When & Then
+        mockMvc.perform(get("/api/relationship/my-relationships")
+                .with(mockAuthentication(userEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void getMyRelationships_WithSingleRelationship_ShouldReturnSingleItem() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+        List<ClientSupplierResponse> relationships = new ArrayList<>();
+        
+        ClientSupplierResponse relationship = new ClientSupplierResponse();
+        relationship.setId(1L);
+        relationship.setClientId("CLIENT-001");
+        relationship.setSupplierId("SUP-123");
+        relationship.setSupplierName("Test Supplier");
+        relationship.setStatus(SupplierStatus.INVITED);
+        relationships.add(relationship);
+
+        when(clientSupplierService.getRelationshipsByUserEmail(eq(userEmail)))
+                .thenReturn(relationships);
+
+        // When & Then
+        mockMvc.perform(get("/api/relationship/my-relationships")
+                .with(mockAuthentication(userEmail)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].clientId").value("CLIENT-001"))
+                .andExpect(jsonPath("$[0].supplierId").value("SUP-123"))
+                .andExpect(jsonPath("$[0].supplierName").value("Test Supplier"))
+                .andExpect(jsonPath("$[0].status").value("INVITED"));
+    }
+
     // Note: Okta authentication tests would require additional Spring Security test dependencies
     // For now, we're testing the API token endpoints which are the core functionality
 }

@@ -95,6 +95,7 @@ public class AdminInviteController {
 
 
         // TEMPORARY JUST RETURN TOKEN TO FRONTEND
+        // Also TODO: add more fields to this request object for createAdminInvite, needs supplierId maybe more?
 
         // Hit Exiger API to send email, will return true if successful
         // boolean adminResponse = adminInviteService.createAdminInvite(inviteResponse);
