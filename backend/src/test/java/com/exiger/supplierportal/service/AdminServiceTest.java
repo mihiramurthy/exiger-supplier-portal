@@ -27,13 +27,13 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class AdminInviteServiceTest {
+class AdminServiceTest {
 
     @Mock
     private RestTemplate restTemplate;
 
     @InjectMocks
-    private AdminInviteService adminInviteService;
+    private AdminService adminService;
 
     private InviteResponse inviteResponse;
     private final String exigerApiUrl = "https://api.exiger.com/invite";
@@ -46,8 +46,8 @@ class AdminInviteServiceTest {
         inviteResponse.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
 
         // Inject configuration values
-        ReflectionTestUtils.setField(adminInviteService, "exigerApiUrl", exigerApiUrl);
-        ReflectionTestUtils.setField(adminInviteService, "exigerApiToken", exigerApiToken);
+        ReflectionTestUtils.setField(adminService, "exigerApiUrl", exigerApiUrl);
+        ReflectionTestUtils.setField(adminService, "exigerApiToken", exigerApiToken);
     }
 
     @Test
@@ -62,7 +62,7 @@ class AdminInviteServiceTest {
         )).thenReturn(response);
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isTrue();
@@ -77,10 +77,10 @@ class AdminInviteServiceTest {
     @Test
     void createAdminInvite_WithApiUrlNotConfigured_ShouldReturnFalse() {
         // Given
-        ReflectionTestUtils.setField(adminInviteService, "exigerApiUrl", "");
+        ReflectionTestUtils.setField(adminService, "exigerApiUrl", "");
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();
@@ -90,10 +90,10 @@ class AdminInviteServiceTest {
     @Test
     void createAdminInvite_WithNullApiUrl_ShouldReturnFalse() {
         // Given
-        ReflectionTestUtils.setField(adminInviteService, "exigerApiUrl", null);
+        ReflectionTestUtils.setField(adminService, "exigerApiUrl", null);
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();
@@ -112,7 +112,7 @@ class AdminInviteServiceTest {
         )).thenReturn(response);
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();
@@ -129,7 +129,7 @@ class AdminInviteServiceTest {
         )).thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();
@@ -146,7 +146,7 @@ class AdminInviteServiceTest {
         )).thenThrow(new HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR));
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();
@@ -163,7 +163,7 @@ class AdminInviteServiceTest {
         )).thenThrow(new RestClientException("Network error"));
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();
@@ -186,7 +186,7 @@ class AdminInviteServiceTest {
         });
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isTrue();
@@ -195,7 +195,7 @@ class AdminInviteServiceTest {
     @Test
     void createAdminInvite_WithoutApiToken_ShouldNotIncludeAuthorizationHeader() {
         // Given
-        ReflectionTestUtils.setField(adminInviteService, "exigerApiToken", "");
+        ReflectionTestUtils.setField(adminService, "exigerApiToken", "");
         ResponseEntity<Boolean> response = new ResponseEntity<>(true, HttpStatus.OK);
         when(restTemplate.exchange(
                 eq(exigerApiUrl),
@@ -210,7 +210,7 @@ class AdminInviteServiceTest {
         });
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isTrue();
@@ -234,7 +234,7 @@ class AdminInviteServiceTest {
         });
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isTrue();
@@ -261,7 +261,7 @@ class AdminInviteServiceTest {
         });
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isTrue();
@@ -285,7 +285,7 @@ class AdminInviteServiceTest {
         )).thenReturn(response);
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isTrue();
@@ -303,7 +303,7 @@ class AdminInviteServiceTest {
         )).thenReturn(response);
 
         // When
-        boolean result = adminInviteService.createAdminInvite(inviteResponse);
+        boolean result = adminService.createAdminInvite(inviteResponse);
 
         // Then
         assertThat(result).isFalse();

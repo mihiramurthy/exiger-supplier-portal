@@ -1,14 +1,10 @@
 package com.exiger.supplierportal.controller;
 
-import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.AdminInviteResponse;
-import com.exiger.supplierportal.exception.AccessDeniedException;
-import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.security.AccessEvaluator;
-import com.exiger.supplierportal.service.AdminInviteService;
+import com.exiger.supplierportal.service.AdminService;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.enums.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,7 +22,6 @@ import java.time.Instant;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -43,7 +38,7 @@ class AdminControllerTest {
     private InviteService inviteService;
 
     @MockitoBean
-    private AdminInviteService adminInviteService;
+    private AdminService adminService;
 
     @MockitoBean
     private AccessEvaluator accessEvaluator;
@@ -283,7 +278,7 @@ class AdminControllerTest {
                 .andExpect(content().string(containsString("Client not found")));
     }
 
-    // Note: This test is commented out because adminInviteService.createAdminInvite is currently commented out in the controller
+    // Note: This test is commented out because adminService.createAdminInvite is currently commented out in the controller
     // @Test
     // void createInvite_WhenAdminInviteServiceFails_ShouldReturnBadRequest() throws Exception {
     //     // Given
@@ -299,7 +294,7 @@ class AdminControllerTest {
     //
     //     when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
     //     when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
-    //     when(adminInviteService.createAdminInvite(any(InviteResponse.class))).thenReturn(false);
+    //     when(adminService.createAdminInvite(any(InviteResponse.class))).thenReturn(false);
     //
     //     // When & Then
     //     mockMvc.perform(post("/api/admin/invite")
