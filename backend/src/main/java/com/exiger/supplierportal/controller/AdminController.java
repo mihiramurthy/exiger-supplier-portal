@@ -25,34 +25,33 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * Admin controller for handling supplier invitations via POST /api/admin/invite
- * Validates external API token and admin status and returns 200 if Exiger API properly hit and email sent.
+ * Controller for handling admin-level operations like inviting suppliers and retrieving user access information
  */
-@Tag(name = "Invite Management", description = "Operations for admin to invite suppliers to register for the dashboard")
+@Tag(name = "Admin Management", description = "Controller for handling admin-level operations like inviting suppliers and retrieving user access information")
 @RestController
-@RequestMapping("/api/admin/invite")
+@RequestMapping("/api/admin")
 @RequiredArgsConstructor
-public class AdminInviteController {
+public class AdminController {
     private final InviteService inviteService;
     private final AdminInviteService adminInviteService;
     private final ApiTokenValidator apiTokenValidator;
     private final AccessEvaluator accessEvaluator;
 
-   /**
-    * Creates a new supplier invite from admin dashboard.
-    *
-    * @param request    The invite request containing clientId, supplierId, inviteeEmail, inviterEmail, and invitee's userRole
-    * @param authHeader The Authorization header containing API token (Bearer format)
-    * @return ResponseEntity with registration URL and expiration
-    * @throws InvalidApiTokenException if API token validation fails
-    * @throws AccessDeniedException if user does not have admin access
-    * @throws IllegalArgumentException if Exiger API call fails
-    */
-   @Operation(
+    /**
+     * Creates a new supplier invite from admin dashboard.
+     *
+     * @param request    The invite request containing clientId, supplierId, inviteeEmail, inviterEmail, and invitee's userRole
+     * @param authHeader The Authorization header containing API token (Bearer format)
+     * @return ResponseEntity with registration URL and expiration
+     * @throws InvalidApiTokenException if API token validation fails
+     * @throws AccessDeniedException if user does not have admin access
+     * @throws IllegalArgumentException if Exiger API call fails
+     */
+    @Operation(
        summary = "Create a one-time, temporary invite link for a supplier through admin dashboard",
        description = "Generates unique token and adds row to Registration entity. Requires valid API token in Authorization header."
-   )
-   @ApiResponses(value = {
+    )
+    @ApiResponses(value = {
        @ApiResponse(responseCode = "200", description = "Invite link created successfully and email properly sent via Exiger API"),
        @ApiResponse(
            responseCode = "401",
@@ -64,9 +63,9 @@ public class AdminInviteController {
            description = "Invalid request data",
            content = @Content(mediaType = "application/json",
                schema = @Schema(implementation = ApiErrorResponse.class)))
-   })
-   @PostMapping
-   public ResponseEntity<AdminInviteResponse> createInvite(
+    })
+    @PostMapping("/invite")
+    public ResponseEntity<AdminInviteResponse> createInvite(
            @Valid @RequestBody AdminInviteRequest request,
            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
            @RequestHeader(value = "Authorization", required = false) String authHeader) {
@@ -99,7 +98,7 @@ public class AdminInviteController {
 
         // Hit Exiger API to send email, will return true if successful
         // boolean adminResponse = adminInviteService.createAdminInvite(inviteResponse);
-        
+
         // If Exiger API call failed, throw exception
         // if (!adminResponse) {
         //     throw new IllegalArgumentException("Failed to send invitation email via Exiger API");
@@ -114,6 +113,5 @@ public class AdminInviteController {
 
         // Return status code 200 OK if both services succeeded
         return ResponseEntity.status(HttpStatus.OK).body(adminInviteResponse);
-   }
-    
+    }
 }

@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = { "api.token=test-token-123" })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class AdminInviteControllerTest {
+class AdminControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
