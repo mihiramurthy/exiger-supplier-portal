@@ -59,17 +59,22 @@ public class AdminController {
        description = "Generates unique token and adds row to Registration entity. Requires valid API token in Authorization header."
     )
     @ApiResponses(value = {
-       @ApiResponse(responseCode = "200", description = "Invite link created successfully and email properly sent via Exiger API"),
-       @ApiResponse(
+        @ApiResponse(responseCode = "200", description = "Invite link created successfully and email properly sent via Exiger API"),
+        @ApiResponse(
            responseCode = "401",
            description = "Invalid or missing API token",
            content = @Content(mediaType = "application/json",
                schema = @Schema(implementation = ApiErrorResponse.class))),
-       @ApiResponse(
+        @ApiResponse(
            responseCode = "400",
            description = "Invalid request data",
            content = @Content(mediaType = "application/json",
-               schema = @Schema(implementation = ApiErrorResponse.class)))
+               schema = @Schema(implementation = ApiErrorResponse.class))),
+        @ApiResponse(
+            responseCode = "403",
+            description = "Access denied (not an admin)",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @PostMapping("/invite")
     public ResponseEntity<AdminInviteResponse> createInvite(
