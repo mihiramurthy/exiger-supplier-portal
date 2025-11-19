@@ -1,27 +1,41 @@
 package com.exiger.supplierportal.controller;
 
+import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.request.AdminUserRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.response.AdminUserResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.exception.InvalidApiTokenException;
+import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.service.AdminService;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.enums.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -45,6 +59,11 @@ class AdminControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private ApiTokenValidator apiTokenValidator;
+
+    // ========== POST api/admin/invite TESTS ==========
 
     @Test
     void createInvite_WithValidRequest_ShouldReturnOk() throws Exception {
@@ -103,6 +122,9 @@ class AdminControllerTest {
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
         request.setUserRole(UserRole.ADMIN);
+
+        Mockito.doThrow(new InvalidApiTokenException("Invalid token"))
+            .when(apiTokenValidator).validateApiToken("Bearer invalid-token");
 
         when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
@@ -316,6 +338,106 @@ class AdminControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
                 .andExpect(status().isBadRequest());
+    }
+
+    // ========== GET api/admin/users TESTS ==========
+    @Test
+    void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
+        // Given
+        AdminUserRequest request = new AdminUserRequest();
+        request.setClientSupplierId(1L);
+
+        AdminUserResponse user1 = new AdminUserResponse();
+        user1.setUserEmail("user1@example.com");
+        user1.setFirstName("John");
+        user1.setLastName("Doe");
+        user1.setUserRole(UserRole.ADMIN);
+
+        AdminUserResponse user2 = new AdminUserResponse();
+        user2.setUserEmail("user2@example.com");
+        user2.setFirstName("Jane");
+        user2.setLastName("Smith");
+        user2.setUserRole(UserRole.BASE);
+
+        Page<AdminUserResponse> page = new PageImpl<>(List.of(user1, user2));
+
+        // Mock dependencies
+        when(accessEvaluator.isAdmin(1L)).thenReturn(true);
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+        when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class))).thenReturn(page);
+
+        // When & Then
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer test-token-123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content", hasSize(2)))
+            .andExpect(jsonPath("$.content[0].userEmail").value("user1@example.com"))
+            .andExpect(jsonPath("$.content[0].firstName").value("John"))
+            .andExpect(jsonPath("$.content[1].userEmail").value("user2@example.com"))
+            .andExpect(jsonPath("$.content[1].userRole").value("BASE"));
+    }
+
+    @Test
+    void getAdminUsers_WithMissingAuthHeader_ShouldReturnUnauthorized() throws Exception {
+        AdminUserRequest request = new AdminUserRequest();
+        request.setClientSupplierId(1L);
+
+        mockMvc.perform(get("/api/admin/users")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getAdminUsers_WithInvalidToken_ShouldReturnUnauthorized() throws Exception {
+        // Given
+        AdminUserRequest request = new AdminUserRequest();
+        request.setClientSupplierId(1L);
+
+        Mockito.doThrow(new InvalidApiTokenException("Invalid token"))
+            .when(apiTokenValidator).validateApiToken("Bearer invalid-token");
+
+        // When & Then
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer invalid-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void getAdminUsers_WhenUserIsNotAdmin_ShouldReturnForbidden() throws Exception {
+        AdminUserRequest request = new AdminUserRequest();
+        request.setClientSupplierId(1L);
+
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+        when(accessEvaluator.isAdmin(1L)).thenReturn(false);
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer test-token-123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getAdminUsers_WhenClientSupplierIdDoesNotExist_ShouldReturnNotFound() throws Exception {
+        AdminUserRequest request = new AdminUserRequest();
+        request.setClientSupplierId(999L);
+
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+        when(accessEvaluator.isAdmin(999L)).thenReturn(true);
+
+        when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
+            .thenThrow(new RelationshipNotFoundException(999L));
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer test-token-123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isNotFound());
     }
 }
 
