@@ -88,6 +88,9 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -104,6 +107,9 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -121,6 +127,9 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -138,6 +147,9 @@ class AdminInviteControllerTest {
         // supplierId is null
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -155,6 +167,9 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         // inviteeEmail is null
+        request.setUserRole(UserRole.ADMIN);
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -165,6 +180,24 @@ class AdminInviteControllerTest {
     }
 
     @Test
+    void createInvite_WithMissingUserRole_ShouldReturnBadRequest() throws Exception {
+        // Given
+        AdminInviteRequest request = new AdminInviteRequest();
+        request.setClientId("CLIENT-001");
+        request.setSupplierId("SUP-123");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
+        // user role is missing
+
+        // When & Then
+        mockMvc.perform(post("/api/admin/invite")
+                .header("Authorization", "Bearer test-token-123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void createInvite_WithInvalidEmailFormat_ShouldReturnBadRequest() throws Exception {
         // Given
         AdminInviteRequest request = new AdminInviteRequest();
@@ -172,6 +205,9 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("invalid-email"); // Invalid email format
+        request.setUserRole(UserRole.ADMIN);
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
 
         // When & Then
         mockMvc.perform(post("/api/admin/invite")
@@ -189,6 +225,7 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
 
         when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(false);
 
@@ -209,6 +246,7 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
 
         when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123"))
                 .thenThrow(new IllegalArgumentException("Client-supplier relationship not found"));
@@ -230,6 +268,7 @@ class AdminInviteControllerTest {
         request.setSupplierId("SUP-123");
         request.setInviterEmail("admin@supplier.com");
         request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
 
         when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
         when(inviteService.createInvite(any(InviteRequest.class)))
