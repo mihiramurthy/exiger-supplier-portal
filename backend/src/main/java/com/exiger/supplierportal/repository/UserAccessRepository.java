@@ -3,6 +3,8 @@ package com.exiger.supplierportal.repository;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
 import com.exiger.supplierportal.enums.UserRole;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -32,6 +34,15 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @return List of UserAccess objects that have access to ClientSupplier object
      */
     List<UserAccess> findAllByClientSupplier_Id(Long clientSupplierId);
+
+    /**
+     * Get all UserAccess objects that include clientSupplierId
+     *
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param pageable Pagination object
+     * @return Page object of UserAccess rows that have access to ClientSupplier relationship
+     */
+    Page<UserAccess> findAllByClientSupplier_Id(Long clientSupplierId, Pageable pageable);
 
     /**
      * Check if userEmail has access to clientSupplierId
