@@ -104,11 +104,7 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @param clientId ID of client
      * @return Optional ClientSupplier
      */
-    @Query("""
-    SELECT ua.clientSupplier
-    FROM UserAccess ua
-    WHERE ua.userAccount.userEmail = :userEmail
-      AND ua.clientSupplier.client.clientId = :clientId""")
+    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.clientSupplier.client.clientId = :clientId")
     Optional<ClientSupplier> findClientSupplierByUserEmailAndClientId(
         @Param("userEmail") String userEmail,
         @Param("clientId") String clientId);
