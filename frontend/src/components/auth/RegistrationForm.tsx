@@ -1,7 +1,6 @@
 "use client";
 
 import ZodForm from "@/components/auth/ZodForm";
-import { fetchWithAuth } from "@/lib/fetch";
 import { set, z } from "zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -97,7 +96,7 @@ export default function RegistrationForm({ token }: { token: string }) {
           // Handle other errors
           if (errorData.message?.includes("already exists")) {
             alert("An account with this email already exists. Redirecting to login...");
-            window.location.href = `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`;
+            router.push(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`);
             return;
           }
         } catch {}
