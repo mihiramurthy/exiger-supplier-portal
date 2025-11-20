@@ -62,7 +62,7 @@ const data = {
   ],
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({ isAdmin, ...props }: { isAdmin?: boolean } & React.ComponentProps<typeof Sidebar>) {
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
 
@@ -129,6 +129,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <ThemeButton mode="dark" />
               <ThemeButton mode="system" />
             </div>
+            {isAdmin && (
+              <SidebarMenu className="w-full px-2">
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild className="w-full">
+                    <Link href="/admin" className="w-full text-center px-3 py-2 rounded bg-purple-300">Admin</Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            )}
             <SignOutButton className="w-fit" />
           </SidebarGroup>
         </SidebarContent>

@@ -65,3 +65,14 @@ export type Relationship = {
   status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
 };
+
+export type PermissionResponse = {
+  id: number;
+  clientSupplierId: number;
+  clientId: string;
+  supplierId: string;
+  supplierName: string;
+  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED"
+  userEmail: string;
+  userRole: "BASE" | "ADMIN"
+}
