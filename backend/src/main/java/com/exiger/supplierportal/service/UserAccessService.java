@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.service;
 
+import com.exiger.supplierportal.dto.clientsupplier.request.UpdateUserRoleRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
@@ -214,6 +215,48 @@ public class UserAccessService {
             .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
 
         access.setUserRole(newRole);
+        UserAccess updated = userAccessRepository.save(access);
+
+        return convertToResponse(updated);
+    }
+
+    /**
+     * Update UserAccess and/or UserAccount attributes. Only provided fields will be updated.
+     * The dateUpdated field is automatically updated via @UpdateTimestamp when the entity is saved.
+     * 
+     * @param id ID of UserAccess record to update
+     * @param request UpdateUserRoleRequest with optional fields to update
+     * @return updated UserAccessResponse
+     * @throws IllegalArgumentException if UserAccess not found or invalid data provided
+     * @throws RelationshipNotFoundException if clientSupplierId is provided but relationship doesn't exist
+     */
+    public UserAccessResponse updateUserAccessAndAccount(Long id, UpdateUserRoleRequest request) {
+        // Find the UserAccess record
+        UserAccess access = userAccessRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
+
+        // Update UserAccess fields if provided
+        if (request.getClientSupplierId() != null) {
+            ClientSupplier relationship = clientSupplierRepository.findById(request.getClientSupplierId())
+                .orElseThrow(() -> new RelationshipNotFoundException(request.getClientSupplierId()));
+            access.setClientSupplier(relationship);
+        }
+
+        if (request.getUserRole() != null) {
+            access.setUserRole(request.getUserRole());
+        }
+
+        // Update UserAccount fields if provided
+        UserAccount userAccount = access.getUserAccount();
+        if (request.getFirstName() != null) {
+            userAccount.setFirstName(request.getFirstName());
+        }
+        if (request.getLastName() != null) {
+            userAccount.setLastName(request.getLastName());
+        }
+
+        // Save both entities - dateUpdated will be automatically updated via @UpdateTimestamp
+        userAccountRepository.save(userAccount);
         UserAccess updated = userAccessRepository.save(access);
 
         return convertToResponse(updated);
