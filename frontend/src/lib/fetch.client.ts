@@ -18,12 +18,12 @@ export async function fetchWithAuthClient<T>(opts: FetchWithAuthOptions): Promis
 
   // Better error handling for debugging
   const errorText = await response.text();
-  console.error('Fetch error:', {
+  console.error("Fetch error:", {
     status: response.status,
     statusText: response.statusText,
     body: errorText,
-    url: response.url
+    url: response.url,
   });
-  
+
   return { ok: false, error: errorText };
 }
