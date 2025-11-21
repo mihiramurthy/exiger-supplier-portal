@@ -4,6 +4,7 @@ import com.exiger.supplierportal.dto.clientsupplier.request.RegistrationRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccountRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.RegistrationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.TokenVerificationResponse;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RegistrationException;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
@@ -225,6 +226,29 @@ public class RegistrationService {
     public Registration getRegistrationByToken(UUID token) {
         return registrationRepository.findByToken(token)
                 .orElseThrow(() -> new RegistrationException("Registration not found for token: " + token));
+    }
+
+    /**
+     * Verify a registration token and return the associated client name.
+     * Validates that the token exists and is not expired.
+     *
+     * @param token The registration token to verify
+     * @return TokenVerificationResponse containing the client name
+     * @throws RegistrationException if token is invalid or expired
+     */
+    public TokenVerificationResponse verifyToken(UUID token) {
+        // Validate token and check expiration
+        Optional<Registration> registrationOpt = registrationRepository.findByTokenAndExpirationAfter(token, Instant.now());
+        if (registrationOpt.isEmpty()) {
+            throw new RegistrationException("Invalid or expired registration token");
+        }
+        
+        Registration registration = registrationOpt.get();
+        String clientName = registration.getClient().getClientName();
+        
+        TokenVerificationResponse response = new TokenVerificationResponse();
+        response.setClientName(clientName);
+        return response;
     }
 
     public void deleteRegistration(UUID token) {
