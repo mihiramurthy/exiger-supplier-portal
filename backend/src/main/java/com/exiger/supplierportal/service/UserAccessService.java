@@ -1,8 +1,10 @@
 package com.exiger.supplierportal.service;
 
+import com.exiger.supplierportal.dto.clientsupplier.request.UpdateUserRoleRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
+import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
@@ -200,5 +202,63 @@ public class UserAccessService {
         response.setUserEmail(access.getUserAccount().getUserEmail());
         response.setUserRole(access.getUserRole());
         return response;
+    }
+
+    /**
+     * Update the user role (permission) for a specific UserAccess record
+     * @param id ID of UserAccess record
+     * @param newRole new role value (e.g., ADMIN or REGULAR)
+     * @return updated UserAccessResponse
+     */
+    public UserAccessResponse updateUserAccessRole(Long id, UserRole newRole) {
+        UserAccess access = userAccessRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
+
+        access.setUserRole(newRole);
+        UserAccess updated = userAccessRepository.save(access);
+
+        return convertToResponse(updated);
+    }
+
+    /**
+     * Update UserAccess and/or UserAccount attributes. Only provided fields will be updated.
+     * The dateUpdated field is automatically updated via @UpdateTimestamp when the entity is saved.
+     * 
+     * @param id ID of UserAccess record to update
+     * @param request UpdateUserRoleRequest with optional fields to update
+     * @return updated UserAccessResponse
+     * @throws IllegalArgumentException if UserAccess not found or invalid data provided
+     * @throws RelationshipNotFoundException if clientSupplierId is provided but relationship doesn't exist
+     */
+    public UserAccessResponse updateUserAccessAndAccount(Long id, UpdateUserRoleRequest request) {
+        // Find the UserAccess record
+        UserAccess access = userAccessRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
+
+        // Update UserAccess fields if provided
+        if (request.getClientSupplierId() != null) {
+            ClientSupplier relationship = clientSupplierRepository.findById(request.getClientSupplierId())
+                .orElseThrow(() -> new RelationshipNotFoundException(request.getClientSupplierId()));
+            access.setClientSupplier(relationship);
+        }
+
+        if (request.getUserRole() != null) {
+            access.setUserRole(request.getUserRole());
+        }
+
+        // Update UserAccount fields if provided
+        UserAccount userAccount = access.getUserAccount();
+        if (request.getFirstName() != null) {
+            userAccount.setFirstName(request.getFirstName());
+        }
+        if (request.getLastName() != null) {
+            userAccount.setLastName(request.getLastName());
+        }
+
+        // Save both entities - dateUpdated will be automatically updated via @UpdateTimestamp
+        userAccountRepository.save(userAccount);
+        UserAccess updated = userAccessRepository.save(access);
+
+        return convertToResponse(updated);
     }
 }
