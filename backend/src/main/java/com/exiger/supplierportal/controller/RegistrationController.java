@@ -101,26 +101,12 @@ public class RegistrationController {
                 schema = @Schema(implementation = ApiErrorResponse.class)))
     })
     @GetMapping("/register/verify-token")
-    public ResponseEntity<?> verifyToken(
+    public ResponseEntity<TokenVerificationResponse> verifyToken(
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestParam("token") String token) {
         
-        try {
-            UUID registrationToken = UUID.fromString(token);
-            TokenVerificationResponse response = registrationService.verifyToken(registrationToken);
-            return ResponseEntity.status(HttpStatus.OK).body(response);
-        } catch (RegistrationException e) {
-            // Return 404 for invalid or expired tokens
-            ApiErrorResponse errorResponse = new ApiErrorResponse();
-            errorResponse.setStatus(HttpStatus.NOT_FOUND.value());
-            errorResponse.setMessage(e.getMessage());
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
-        } catch (IllegalArgumentException e) {
-            // Invalid UUID format
-            ApiErrorResponse errorResponse = new ApiErrorResponse();
-            errorResponse.setStatus(HttpStatus.NOT_FOUND.value());
-            errorResponse.setMessage("Invalid token format");
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
-        }
+        UUID registrationToken = UUID.fromString(token);
+        TokenVerificationResponse response = registrationService.verifyToken(registrationToken);
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }
