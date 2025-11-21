@@ -2,17 +2,22 @@ package com.exiger.supplierportal.controller;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminUserRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.request.UpdateUserRoleRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.AdminUserResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.AdminInviteResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.exception.AccessDeniedException;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
+import com.exiger.supplierportal.model.UserAccess;
+import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.service.AdminService;
 import com.exiger.supplierportal.service.InviteService;
+import com.exiger.supplierportal.service.UserAccessService;
 import com.exiger.supplierportal.config.ApiTokenValidator;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -43,6 +48,8 @@ public class AdminController {
     private final AdminService adminService;
     private final ApiTokenValidator apiTokenValidator;
     private final AccessEvaluator accessEvaluator;
+    private final UserAccessService userAccessService;
+    private final UserAccessRepository userAccessRepository;
 
     /**
      * Creates a new supplier invite from admin dashboard.
@@ -186,6 +193,60 @@ public class AdminController {
         // retrieve Page of AdminUserResponse
         Page<AdminUserResponse> users = adminService.getAdminUsers(request, pageable);
         return ResponseEntity.status(HttpStatus.OK).body(users);
+    }
+
+    /**
+     * All-encompassing endpoint to edit user access and account information in an admin panel.
+     * Only admin users can call this endpoint.
+     * Accepts all attributes in UserAccess and UserAccount (all optional).
+     * Edits only the attributes that are passed.
+     * Updates dateUpdated automatically via @UpdateTimestamp every time this is called.
+     * 
+     * @param id ID of UserAccess record to update
+     * @param request UpdateUserRoleRequest with optional fields to update
+     * @return updated UserAccessResponse
+     * @throws AccessDeniedException if caller is not an admin for the relationship
+     */
+    @Operation(
+        summary = "Update user access and account information",
+        description = "Updates UserAccess and UserAccount attributes. Only admin users can call this endpoint. All fields are optional - only provided fields will be updated."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User access and account updated successfully"),
+        @ApiResponse(
+            responseCode = "400",
+            description = "Invalid request data or UserAccess not found",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class))),
+        @ApiResponse(
+            responseCode = "403",
+            description = "Access denied (not an admin)",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class))),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Relationship not found",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @PatchMapping("/user-access/{id}")
+    public ResponseEntity<UserAccessResponse> updateUserAccessAndAccount(
+            @PathVariable Long id,
+            @RequestBody UpdateUserRoleRequest request) {
+        
+        // Find the UserAccess to get the clientSupplierId for admin check
+        UserAccess access = userAccessRepository.findById(id)
+            .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
+
+        // Check if caller is admin for this relationship
+        Long clientSupplierId = access.getClientSupplier().getId();
+        if (!accessEvaluator.isAdmin(clientSupplierId)) {
+            throw new AccessDeniedException("Only admin users can update user access and account information");
+        }
+
+        // Perform the update
+        UserAccessResponse updated = userAccessService.updateUserAccessAndAccount(id, request);
+        return ResponseEntity.ok(updated);
     }
 
 }
