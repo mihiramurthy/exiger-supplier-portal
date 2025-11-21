@@ -74,5 +74,5 @@ export type PermissionResponse = {
   supplierName: string;
   supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED"
   userEmail: string;
-  userRole: "BASE" | "ADMIN"
+  userRole: "BASE" | "ADMIN" | "INACTIVE"
 }
