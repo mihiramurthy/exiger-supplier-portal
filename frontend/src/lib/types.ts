@@ -65,3 +65,55 @@ export type Relationship = {
   status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
 };
+
+export type ThirdPartyData = {
+  // individual-level details
+  email: string;
+  employer: string;
+
+  // company-level details
+  website: string;
+  exigerId: string;
+  thirdPartyId: number;
+  name: string;
+  thirdPartyType: string;
+  clientAccountId: number;
+  relationshipStatus: RelationshipStatus;
+};
+
+export type RelationshipStatus =
+  | "AcceptedWithSanctions"
+  | "Approved"
+  | "ApprovedPreDD"
+  | "ApprovedWithConditions"
+  | "ApprovedWithException"
+  | "ApprovedWithRemediation"
+  | "Denied"
+  | "DeniedPreDD"
+  | "DoNotUse"
+  | "Duplicate"
+  | "EscalatedForReview"
+  | "Expired"
+  | "IDDAmber"
+  | "IDDBlack"
+  | "IDDGreen"
+  | "IDDRed"
+  | "Inactive"
+  | "Incomplete"
+  | "NotApproved"
+  | "OneTimeApproval"
+  | "Pending"
+  | "PendingApproval"
+  | "PendingFollowingEscalation"
+  | "PendingReapproval"
+  | "PendingRefresh"
+  | "PendingTermination"
+  | "PreApproved"
+  | "QuestionnaireOutstanding"
+  | "RefreshPending"
+  | "Rejected"
+  | "Suspended"
+  | "SuspendedUnderInvestigation"
+  | "Terminated"
+  | "UnderReview"
+  | "Withdrawn";
