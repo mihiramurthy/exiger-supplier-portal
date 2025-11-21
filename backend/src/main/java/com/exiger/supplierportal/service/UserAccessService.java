@@ -11,6 +11,8 @@ import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -107,10 +109,28 @@ public class UserAccessService {
      * Get UserAccess entities that clientSupplierId belongs to
      * @param clientSupplierId ID of ClientSupplier entity
      * @return List of UserAccessResponse
+     * @throws RelationshipNotFoundException if the relationship is not found
      */
     public List<UserAccessResponse> getUserAccessListByClientSupplierId(Long clientSupplierId) {
+        if (!clientSupplierRepository.existsById(clientSupplierId)) {
+            throw new RelationshipNotFoundException(clientSupplierId);
+        }
         List<UserAccess> accessList = userAccessRepository.findAllByClientSupplier_Id(clientSupplierId);
         return accessList.stream().map(this::convertToResponse).collect(Collectors.toList());
+    }
+
+    /**
+     * Get UserAccess entities that clientSupplierId belongs to
+     * @param clientSupplierId ID of ClientSupplier entity
+     * @param pageable Pagination object
+     * @return Page object of UserAccess rows that have access to ClientSupplier relationship
+     * @throws RelationshipNotFoundException if the relationship is not found
+     */
+    public Page<UserAccess> getUserAccessPageByClientSupplierId(Long clientSupplierId, Pageable pageable) {
+        if (!clientSupplierRepository.existsById(clientSupplierId)) {
+            throw new RelationshipNotFoundException(clientSupplierId);
+        }
+        return userAccessRepository.findAllByClientSupplier_Id(clientSupplierId, pageable);
     }
 
     /**
