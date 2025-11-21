@@ -232,8 +232,17 @@ public class AdminController {
     @PatchMapping("/user-access/{id}")
     public ResponseEntity<UserAccessResponse> updateUserAccessAndAccount(
             @PathVariable Long id,
-            @RequestBody UpdateUserRoleRequest request) {
-        
+            @RequestBody UpdateUserRoleRequest request,
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            @RequestHeader(value = "Authorization", required = false) String authHeader
+    ) {
+
+        // Validate API token
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+        apiTokenValidator.validateApiToken(authHeader);
+
         // Find the UserAccess to get the clientSupplierId for admin check
         UserAccess access = userAccessRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
