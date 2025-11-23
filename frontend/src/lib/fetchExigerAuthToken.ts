@@ -1,6 +1,6 @@
 import { ExigerAuthToken } from "./types/auth.types";
 
-const ACCESS_TOKEN_URL = "https://exigertrust.oktapreview.com/oauth2/aus2hppsbf04qkOEJ0h8/v1/token";
+const ACCESS_TOKEN_URL = "https://exigertrust.exiger.com/oauth2/aus1o6xrd5rQebYhn358/v1/token";
 
 export async function getExigerAuthToken(): Promise<ExigerAuthToken> {
   // check if we have a valid cached token

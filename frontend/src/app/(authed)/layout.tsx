@@ -4,7 +4,7 @@ import Header from "@/components/layout/Header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { fetchWithAuthServer } from "@/lib/fetch.server";
 import { Relationship } from "@/lib/types";
-import { LayoutGrid, PackageSearch, TriangleAlert, ListCheck, Send } from "lucide-react";
+import { LayoutGrid, PackageSearch, TriangleAlert, ListCheck, Send, InfoIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,11 @@ const sidebarData = {
       title: "Chat",
       url: "/chat",
       icon: <Send />,
+    },
+    {
+      title: "About",
+      url: "/about",
+      icon: <InfoIcon />,
     },
   ],
 };

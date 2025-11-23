@@ -5,20 +5,31 @@ type APICallMethod = "GET" | "POST" | "DELETE";
 export async function callExigerAPI<T>(
   endpoint: string,
   authToken: ExigerAuthToken,
-  options?: RequestInit,
-  apiMethod?: APICallMethod
+  options?: RequestInit & {
+    method?: APICallMethod;
+    bodyParams?: Record<string, unknown>;
+  }
 ): Promise<T> {
-  const baseUrl = "https://insightapi.exiger.com/api";
+  const baseUrl = "https://insightapistaging.exiger.com/api";
   try {
-    const response = await fetch(`${baseUrl}${endpoint}`, {
-      method: apiMethod,
+    // destructure options parameter, method is GET by default
+    const { method = "GET", bodyParams, ...restOptions } = options || {};
+
+    const requestConfig: RequestInit = {
+      method,
       headers: {
         Authorization: `Bearer ${authToken.access_token}`,
         "Content-Type": "application/json",
         ...options?.headers,
       },
-      ...options,
-    });
+      ...restOptions,
+    };
+
+    if (bodyParams && method !== "DELETE") {
+      requestConfig.body = JSON.stringify(bodyParams);
+    }
+
+    const response = await fetch(`${baseUrl}${endpoint}`, requestConfig);
 
     if (!response.ok) {
       const error = await response.json();

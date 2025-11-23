@@ -1,7 +1,7 @@
 "use server";
 
 import { getExigerAuthToken } from "../fetchExigerAuthToken";
-import { callExigerAPI } from "./exigerApiCall";
+import { callExigerAPI } from "./exiger-api-call";
 
 export async function getThirdPartiesAction() {
   try {
