@@ -12,9 +12,10 @@ export async function callExigerAPI<T>(
 ): Promise<T> {
   const baseUrl = "https://insightapistaging.exiger.com/api";
   try {
-    // destructure options parameter, method is GET by default
-    const { method = "GET", bodyParams, ...restOptions } = options || {};
+    // destructure options parameter
+    const { method, bodyParams, ...restOptions } = options || {};
 
+    // configure request payload
     const requestConfig: RequestInit = {
       method,
       headers: {
@@ -25,6 +26,7 @@ export async function callExigerAPI<T>(
       ...restOptions,
     };
 
+    // can only have body params if we are not deleting data (GET, POST, or DELETE)
     if (bodyParams && method !== "DELETE") {
       requestConfig.body = JSON.stringify(bodyParams);
     }

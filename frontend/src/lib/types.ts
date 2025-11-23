@@ -75,10 +75,14 @@ export type ThirdPartyData = {
   employer: string;
 
   // company-level details
+  id: number;
+  name: string;
+  insightScore: string;
+  ddiqScore: "Low" | "Medium" | "High" | "Pending";
+  insightScoreValue: number | null;
   website: string;
   exigerId: string;
   thirdPartyId: number;
-  name: string;
   thirdPartyType: string;
   clientAccountId: number;
   relationshipStatus: RelationshipStatus;
