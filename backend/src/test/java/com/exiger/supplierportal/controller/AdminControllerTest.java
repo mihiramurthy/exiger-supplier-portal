@@ -4,14 +4,20 @@ import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminInviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.AdminUserRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
+import com.exiger.supplierportal.dto.clientsupplier.request.UpdateUserRoleRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.AdminUserResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
+import com.exiger.supplierportal.model.ClientSupplier;
+import com.exiger.supplierportal.model.UserAccess;
+import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.service.AdminService;
 import com.exiger.supplierportal.service.InviteService;
 import com.exiger.supplierportal.enums.UserRole;
+import com.exiger.supplierportal.service.UserAccessService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -26,15 +32,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.ArgumentMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -62,6 +70,13 @@ class AdminControllerTest {
 
     @MockitoBean
     private ApiTokenValidator apiTokenValidator;
+
+    @MockitoBean
+    private UserAccessRepository userAccessRepository;
+
+    @MockitoBean
+    private UserAccessService userAccessService;
+
 
     // ========== POST api/admin/invite TESTS ==========
 
@@ -438,6 +453,140 @@ class AdminControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void updateUserAccessAndAccount_WithValidRequest_ShouldReturnOk() throws Exception {
+    Long id = 10L;
+
+    UpdateUserRoleRequest req = new UpdateUserRoleRequest();
+    req.setUserRole(UserRole.ADMIN);
+
+    ClientSupplier relationship = new ClientSupplier();
+    relationship.setId(555L);
+
+    UserAccess access = new UserAccess();
+    access.setId(id);
+    access.setClientSupplier(relationship);
+
+    UserAccessResponse response = new UserAccessResponse();
+    response.setId(id);
+    response.setUserRole(UserRole.ADMIN);
+
+    when(userAccessRepository.findById(id)).thenReturn(Optional.of(access));
+    when(accessEvaluator.isAdmin(555L)).thenReturn(true);
+    when(userAccessService.updateUserAccessAndAccount(eq(id), any(UpdateUserRoleRequest.class)))
+            .thenReturn(response);
+
+    mockMvc.perform(
+            patch("/api/admin/user-access/{id}", id)
+                    .header("Authorization", "Bearer test-token-123")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req))
+    )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.userRole").value("ADMIN"));
+    }
+
+    @Test
+    void updateUserAccessAndAccount_WhenUserAccessNotFound_ShouldReturnBadRequest() throws Exception {
+    Long id = 99L;
+
+    when(userAccessRepository.findById(id)).thenReturn(Optional.empty());
+
+    UpdateUserRoleRequest req = new UpdateUserRoleRequest();
+
+    mockMvc.perform(
+            patch("/api/admin/user-access/{id}", id)
+                    .header("Authorization", "Bearer test-token-123")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req))
+    )
+            .andExpect(status().isBadRequest());
+    }
+
+
+    @Test
+    void updateUserAccessAndAccount_WhenNotAdmin_ShouldReturnForbidden() throws Exception {
+    Long id = 20L;
+
+    ClientSupplier relationship = new ClientSupplier();
+    relationship.setId(111L);
+
+    UserAccess access = new UserAccess();
+    access.setId(id);
+    access.setClientSupplier(relationship);
+
+    when(userAccessRepository.findById(id)).thenReturn(Optional.of(access));
+    when(accessEvaluator.isAdmin(111L)).thenReturn(false);
+
+    UpdateUserRoleRequest req = new UpdateUserRoleRequest();
+
+    mockMvc.perform(
+            patch("/api/admin/user-access/{id}", id)
+                    .header("Authorization", "Bearer test-token-123")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req))
+    )
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(containsString("Only admin users can update user access and account information")));
+    }
+
+    @Test
+    void updateUserAccessAndAccount_WhenServiceThrowsBadRequest_ShouldReturnBadRequest() throws Exception {
+    Long id = 30L;
+
+    ClientSupplier relationship = new ClientSupplier();
+    relationship.setId(222L);
+
+    UserAccess access = new UserAccess();
+    access.setId(id);
+    access.setClientSupplier(relationship);
+
+    UpdateUserRoleRequest req = new UpdateUserRoleRequest();
+
+    when(userAccessRepository.findById(id)).thenReturn(Optional.of(access));
+    when(accessEvaluator.isAdmin(222L)).thenReturn(true);
+    when(userAccessService.updateUserAccessAndAccount(eq(id), any()))
+            .thenThrow(new IllegalArgumentException("Invalid update"));
+
+    mockMvc.perform(
+            patch("/api/admin/user-access/{id}", id)
+                    .header("Authorization", "Bearer test-token-123")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req))
+    )
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("Invalid update")));
+    }
+
+    @Test
+    void updateUserAccessAndAccount_MissingAuthHeader_ShouldReturnUnauthorized() throws Exception {
+    UpdateUserRoleRequest req = new UpdateUserRoleRequest();
+
+    mockMvc.perform(
+            patch("/api/admin/user-access/{id}", 1L)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req))
+    )
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void updateUserAccessAndAccount_InvalidToken_ShouldReturnUnauthorized() throws Exception {
+    UpdateUserRoleRequest req = new UpdateUserRoleRequest();
+
+    Mockito.doThrow(new InvalidApiTokenException("Invalid token"))
+            .when(apiTokenValidator).validateApiToken("Bearer invalid-token");
+
+    mockMvc.perform(
+            patch("/api/admin/user-access/{id}", 1L)
+                    .header("Authorization", "Bearer invalid-token")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(req))
+    )
+            .andExpect(status().isUnauthorized());
     }
 }
 
