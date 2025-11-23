@@ -31,38 +31,21 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 
-// This is sample data.
-const data = {
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: <LayoutGrid />,
-    },
-    {
-      title: "Orders",
-      url: "/orders",
-      icon: <PackageSearch />,
-    },
-    {
-      title: "Risk Analysis",
-      url: "/risk-analysis",
-      icon: <TriangleAlert />,
-    },
-    {
-      title: "Tasks",
-      url: "/tasks",
-      icon: <ListCheck />,
-    },
-    {
-      title: "Chat",
-      url: "/chat",
-      icon: <Send />,
-    },
-  ],
+type navItem = {
+  title: string;
+  url: string;
+  icon: React.ReactNode;
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+type AppSidebarData = {
+  navMain: navItem[];
+};
+
+type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+  data: AppSidebarData;
+};
+
+export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
 

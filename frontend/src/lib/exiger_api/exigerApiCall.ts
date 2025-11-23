@@ -5,8 +5,8 @@ type APICallMethod = "GET" | "POST" | "DELETE";
 export async function callExigerAPI<T>(
   endpoint: string,
   authToken: ExigerAuthToken,
-  options: RequestInit = {},
-  apiMethod: APICallMethod
+  options?: RequestInit,
+  apiMethod?: APICallMethod
 ): Promise<T> {
   const baseUrl = "https://insightapi.exiger.com/api";
   try {
@@ -15,7 +15,7 @@ export async function callExigerAPI<T>(
       headers: {
         Authorization: `Bearer ${authToken.access_token}`,
         "Content-Type": "application/json",
-        ...options.headers,
+        ...options?.headers,
       },
       ...options,
     });

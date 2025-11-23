@@ -58,6 +58,9 @@ export type Order = {
   approvalStatus: "pending" | "approved";
 };
 
+// the types below are from Exiger's API documentation
+// TODO: improve the docs here based off of Exiger API docs
+
 export type Relationship = {
   id: number;
   clientId: string;
@@ -81,6 +84,7 @@ export type ThirdPartyData = {
   relationshipStatus: RelationshipStatus;
 };
 
+// Possible values RelationshipStatus could have based off of Exiger API docs
 export type RelationshipStatus =
   | "AcceptedWithSanctions"
   | "Approved"
