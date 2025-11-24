@@ -1,35 +1,53 @@
 "use client";
-import { getThirdPartiesAction } from "@/lib/exiger_api/exiger-actions";
+import { getThirdPartiesAction, getThirdPartyByIdAction } from "@/lib/exiger_api/exiger-actions";
+import { ThirdPartyData } from "@/lib/types";
 import { useEffect, useState } from "react";
 
 export default function AboutPage() {
-  const [jsonData, setJsonData] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [thirdPartyData, setThirdPartyData] = useState<ThirdPartyData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchThirdParties = async () => {
       setLoading(true);
       setError(null);
-      setJsonData(null);
 
-      const result = await getThirdPartiesAction();
+      try {
+        // Step 1: Fetch all third parties
+        const result = await getThirdPartiesAction();
 
-      if (result.ok) {
-        setJsonData(JSON.stringify(result.data, null, 2));
-      } else {
-        setError(result.error);
+        if (!result.ok) {
+          setError(result.error);
+          setLoading(false);
+          return;
+        }
+
+        // Step 2: Get the first third party's ID
+        const thirdParties = result.data;
+        const thirdPartyId = thirdParties[0].id;
+
+        // fetch data for that third party
+        const thirdPartyIdRes = await getThirdPartyByIdAction(thirdPartyId);
+
+        if (thirdPartyIdRes.ok) {
+          setThirdPartyData(thirdPartyIdRes.data);
+        } else {
+          setError(thirdPartyIdRes.error);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        setLoading(false);
       }
-
-      setLoading(false);
     };
 
-    fetchData();
+    fetchThirdParties();
   }, []);
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Third Parties</h1>
+    <div className="p-6 max-w-6xl mx-auto">
+      <h1 className="text-3xl font-bold mb-6">Third Party Details</h1>
 
       {loading && <p className="text-gray-600">Loading...</p>}
 
@@ -39,10 +57,37 @@ export default function AboutPage() {
         </div>
       )}
 
-      {jsonData && (
-        <pre className="bg-gray-900 text-gray-100 p-4 rounded overflow-x-auto text-sm">
-          {jsonData}
-        </pre>
+      {thirdPartyData && (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse border border-gray-300">
+            <thead className="bg-gray-100">
+              <tr>
+                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
+                  Company Name
+                </th>
+                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
+                  Corporate Registration Number
+                </th>
+                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
+                  3rd-Party ID
+                </th>
+                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
+                  Address
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="hover:bg-gray-50">
+                <td className="border border-gray-300 px-4 py-2">{thirdPartyData.name}</td>
+                <td className="border border-gray-300 px-4 py-2">
+                  {thirdPartyData.corporateRegistrationNumber}
+                </td>
+                <td className="border border-gray-300 px-4 py-2">{thirdPartyData.thirdPartyId}</td>
+                <td className="border border-gray-300 px-4 py-2">{thirdPartyData.address}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

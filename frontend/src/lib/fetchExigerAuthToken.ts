@@ -20,7 +20,7 @@ export async function getExigerAuthToken(): Promise<ExigerAuthToken> {
   });
 
   try {
-    const response = await fetch(ACCESS_TOKEN_URL, {
+    const fetchOptions: RequestInit = {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -32,14 +32,17 @@ export async function getExigerAuthToken(): Promise<ExigerAuthToken> {
         // revalidate cache every 60 mins
         revalidate: 3600,
       },
-    });
+    };
+
+    const response = await fetch(ACCESS_TOKEN_URL, fetchOptions);
 
     if (!response.ok) {
       throw new Error(`Token request failed: ${response.statusText}`);
     }
 
     const token: ExigerAuthToken = await response.json();
-    console.log("📦 Auth Token", token.access_token);
+    // use this for debugging
+    // console.log("📦 Auth Token", token.access_token);
     return token;
   } catch (error) {
     throw new Error(`Failed to fetch Exiger auth token: ${error}`);

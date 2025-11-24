@@ -4,6 +4,13 @@ import { getExigerAuthToken } from "../fetchExigerAuthToken";
 import { callExigerAPI } from "./exiger-api-call";
 import { ThirdPartyData } from "../types";
 
+type ThirdPartiesResponse = {
+  data: ThirdPartyData[];
+  page: number;
+  records: number;
+  total: number;
+};
+
 /**
  *
  * @returns
@@ -27,14 +34,14 @@ export async function getThirdPartiesAction(): Promise<
       pageNumber: 1,
     };
 
-    const thirdParties = await callExigerAPI<ThirdPartyData[]>(endpoint, authToken, {
+    const res = await callExigerAPI<ThirdPartiesResponse>(endpoint, authToken, {
       method: "POST",
       bodyParams: bodyParams,
     });
 
     return {
       ok: true,
-      data: thirdParties,
+      data: res.data,
     };
   } catch (error) {
     return {
@@ -56,10 +63,9 @@ export async function getThirdPartyByIdAction(thirdPartyId: number): Promise<
 > {
   try {
     const authToken = await getExigerAuthToken();
-    const endpoint = `/api/v2/thirdparty/${thirdPartyId}`;
+    const endpoint = `/v2/thirdparty/${thirdPartyId}`;
     const thirdParty = await callExigerAPI<ThirdPartyData>(endpoint, authToken, {
       method: "GET",
-      bodyParams: {},
     });
 
     return {

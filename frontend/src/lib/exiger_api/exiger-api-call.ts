@@ -34,6 +34,7 @@ export async function callExigerAPI<T>(
     const response = await fetch(`${baseUrl}${endpoint}`, requestConfig);
 
     if (!response.ok) {
+      console.log(response);
       const error = await response.json();
       throw new Error(
         `Exiger API error: ${response.status} - ${error.message || response.statusText}`

@@ -86,6 +86,10 @@ export type ThirdPartyData = {
   thirdPartyType: string;
   clientAccountId: number;
   relationshipStatus: RelationshipStatus;
+  alternateNames: string[];
+  corporateRegistrationNumber: string;
+  address: string;
+  country: string;
 };
 
 // Possible values RelationshipStatus could have based off of Exiger API docs
