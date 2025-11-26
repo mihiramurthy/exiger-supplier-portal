@@ -30,6 +30,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import Image from "next/image";
+import { useCompany } from "../context/CompanyContext";
 
 // This is sample data.
 const data = {
@@ -62,9 +63,13 @@ const data = {
   ],
 };
 
-export function AppSidebar({ isAdmin, ...props }: { isAdmin?: boolean } & React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
+  const { relationships, selectedCompanyId } = useCompany();
+  const isAdmin = relationships.some(
+    (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
+  );
 
   return (
     <>
@@ -133,7 +138,12 @@ export function AppSidebar({ isAdmin, ...props }: { isAdmin?: boolean } & React.
               <SidebarMenu className="w-full px-2">
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild className="w-full">
-                    <Link href="/admin" className="w-full text-center px-3 py-2 rounded bg-purple-300">Admin</Link>
+                    <Link
+                      href="/admin"
+                      className="w-full text-center px-3 py-2 rounded bg-purple-300"
+                    >
+                      Admin
+                    </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>

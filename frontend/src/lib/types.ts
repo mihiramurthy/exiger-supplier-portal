@@ -60,10 +60,13 @@ export type Order = {
 
 export type Relationship = {
   id: number;
+  clientSupplierId: number;
   clientId: string;
   supplierId: string;
-  status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
+  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
+  userEmail: string;
+  userRole: "BASE" | "ADMIN" | "INACTIVE";
 };
 
 export type ThirdPartyData = {
@@ -137,15 +140,4 @@ export type PaginatedUsersResponse = {
   first: boolean;
   last: boolean;
   empty: boolean;
-};
-
-export type PermissionResponse = {
-  id: number;
-  clientSupplierId: number;
-  clientId: string;
-  supplierId: string;
-  supplierName: string;
-  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
-  userEmail: string;
-  userRole: "BASE" | "ADMIN" | "INACTIVE";
 };
