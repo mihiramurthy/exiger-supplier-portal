@@ -3,7 +3,7 @@ import { AppSidebar } from "@/components/layout/AppSidebar";
 import Header from "@/components/layout/Header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { fetchWithAuthServer } from "@/lib/fetch.server";
-import { Relationship, PermissionResponse } from "@/lib/types";
+import { Relationship } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +12,12 @@ export default async function AuthedLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const res = await fetchWithAuthServer<Relationship[]>({
-    path: "/api/relationship/my-relationships",
+  const relationshipsAndPermissions = await fetchWithAuthServer<Relationship[]>({
+    path: `/api/permissions`,
     method: "GET",
   });
 
+<<<<<<< HEAD
   if (!res.ok) {
     console.error("Failed to fetch relationships:", res);
     return <div>Failed to load relationships</div>;
@@ -31,10 +32,12 @@ export default async function AuthedLayout({
 
   if (!adminRes.ok) {
     console.error("Failed to fetch admin status: ", adminRes)
+=======
+  if (!relationshipsAndPermissions.ok) {
+    console.error("Failed to fetch admin status: ", relationshipsAndPermissions);
+>>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
     return <div>Failed to load admin status</div>;
-  } 
-  
-  const isAdmin = adminRes.data.userRole === 'ADMIN'
+  }
 
   console.log(isAdmin);
 
@@ -42,11 +45,15 @@ export default async function AuthedLayout({
     <CompanyProvider
       initialData={{}}
       defaultCompanyId={"DEFAULT"}
-      initialRelationships={relationships}
+      initialRelationships={relationshipsAndPermissions.data}
     >
       <SidebarProvider>
         <div className="w-full flex flex-row min-h-screen overflow-hidden relative p-2">
+<<<<<<< HEAD
           <AppSidebar isAdmin={true} className="fixed top-2 left-2 max-h-[calc(100vh-1rem)]" />
+=======
+          <AppSidebar className="fixed top-2 left-2 max-h-[calc(100vh-1rem)]" />
+>>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
           <div className="flex flex-col flex-1">
             <Header />
             <main className="flex-1 ml-2">{children}</main>
