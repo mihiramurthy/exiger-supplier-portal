@@ -39,6 +39,27 @@ public class AccessEvaluator {
             UserRole.ADMIN
         );
     }
+
+    /**
+     * Checks if user has an active role (ADMIN or BASE) for a specific supplier-client relationship
+     * 
+     * @param clientSupplierId The id used to identify the supplier-client relationship
+     * @return boolean true if user has an active role (ADMIN or BASE);
+     *         boolean false if user does not have active role, or the user's email or clientSupplierId does not exist
+     */
+    public boolean isActive(Long clientSupplierId) {
+        String userEmail = AuthenticationUtils.getUserEmail(SecurityContextHolder.getContext().getAuthentication());
+        
+        if (userEmail == null || clientSupplierId == null) {
+            return false;
+        }
+        
+        return !userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+            userEmail,
+            clientSupplierId,
+            UserRole.INACTIVE
+        );
+    }
     
     /**
      * Checks if user has ADMIN role for a specific supplier-client relationship
@@ -47,7 +68,7 @@ public class AccessEvaluator {
      * @param clientId The id of the client
      * @param supplierId The id of the supplier
      * @return boolean true if user has ADMIN role;
-     *         boolean false if user does not have ADMIN role, or the user's email, clientId, supplierId, or relationship does not exist
+     *         boolean false if user does not have active role, or the user's email, clientId, supplierId, or relationship does not exist
      */
     public boolean isAdmin(String clientId, String supplierId) {
         if (clientId == null || supplierId == null) {
@@ -60,5 +81,27 @@ public class AccessEvaluator {
             .orElseThrow(() -> new IllegalArgumentException("Client-supplier relationship not found with clientId: " + clientId + " and supplierId: " + supplierId));
         
         return isAdmin(clientSupplier.getId());
+    }
+
+    /**
+     * Checks if user has active role (ADMIN or BASE) for a specific supplier-client relationship
+     * Looks up the clientSupplierId from clientId and supplierId
+     * 
+     * @param clientId The id of the client
+     * @param supplierId The id of the supplier
+     * @return boolean true if user has active role;
+     *         boolean false if user does not have active role, or the user's email, clientId, supplierId, or relationship does not exist
+     */
+    public boolean isActive(String clientId, String supplierId) {
+        if (clientId == null || supplierId == null) {
+            return false;
+        }
+        
+        // Look up the clientSupplierId from clientId and supplierId
+        ClientSupplier clientSupplier = clientSupplierRepository
+            .findByClient_ClientIdAndSupplierId(clientId, supplierId)
+            .orElseThrow(() -> new IllegalArgumentException("Client-supplier relationship not found with clientId: " + clientId + " and supplierId: " + supplierId));
+        
+        return isActive(clientSupplier.getId());
     }
 }

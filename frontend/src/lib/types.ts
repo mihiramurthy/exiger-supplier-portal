@@ -66,6 +66,7 @@ export type Relationship = {
   supplierName: string;
 };
 
+<<<<<<< HEAD
 export type PermissionResponse = {
   id: number;
   clientSupplierId: number;
@@ -76,3 +77,77 @@ export type PermissionResponse = {
   userEmail: string;
   userRole: "BASE" | "ADMIN"
 }
+=======
+export type ThirdPartyData = {
+  // individual-level details
+  email: string;
+  employer: string;
+
+  // company-level details
+  website: string;
+  exigerId: string;
+  thirdPartyId: number;
+  name: string;
+  thirdPartyType: string;
+  clientAccountId: number;
+  relationshipStatus: RelationshipStatus;
+};
+
+export type RelationshipStatus =
+  | "AcceptedWithSanctions"
+  | "Approved"
+  | "ApprovedPreDD"
+  | "ApprovedWithConditions"
+  | "ApprovedWithException"
+  | "ApprovedWithRemediation"
+  | "Denied"
+  | "DeniedPreDD"
+  | "DoNotUse"
+  | "Duplicate"
+  | "EscalatedForReview"
+  | "Expired"
+  | "IDDAmber"
+  | "IDDBlack"
+  | "IDDGreen"
+  | "IDDRed"
+  | "Inactive"
+  | "Incomplete"
+  | "NotApproved"
+  | "OneTimeApproval"
+  | "Pending"
+  | "PendingApproval"
+  | "PendingFollowingEscalation"
+  | "PendingReapproval"
+  | "PendingRefresh"
+  | "PendingTermination"
+  | "PreApproved"
+  | "QuestionnaireOutstanding"
+  | "RefreshPending"
+  | "Rejected"
+  | "Suspended"
+  | "SuspendedUnderInvestigation"
+  | "Terminated"
+  | "UnderReview"
+  | "Withdrawn";
+
+export interface User {
+  userEmail: string;
+  firstName: string;
+  lastName: string;
+  userRole: "ADMIN" | "BASE" | "INACTIVE";
+  dateAccountCreated: string;
+  dateAccessCreated: string;
+  dateAccessUpdated: string;
+}
+
+export type PaginatedUsersResponse = {
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  content: User[];
+  number: number; // current page index (0-based)
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+};
+>>>>>>> 9f62006d3536cf3b52f0a7d18d4ad7ca7ef33925

@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
@@ -184,6 +185,109 @@ public class UserAccessServiceTest {
         List<UserAccessResponse> accessList = userAccessService.getUserAccessListByClientSupplierId(testClientSupplier.getId());
         assertEquals(1, accessList.size());
         assertEquals(testClientSupplier.getId(), accessList.get(0).getClientSupplierId());
+    }
+
+    @Test
+    public void createUserAccess_ShouldSetDateCreatedAndDateUpdated() {
+        // Given
+        Instant beforeCreation = Instant.now();
+        
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.BASE);
+
+        // When
+        userAccessService.createUserAccess(request);
+        entityManager.flush();
+
+        // Then
+        var access = userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId())
+            .orElseThrow(() -> new AssertionError("UserAccess not persisted"));
+        
+        assertNotNull(access.getDateCreated(), "dateCreated should not be null");
+        assertNotNull(access.getDateUpdated(), "dateUpdated should not be null");
+        assertTrue(access.getDateCreated().isAfter(beforeCreation.minusSeconds(1)), 
+            "dateCreated should be set to a recent timestamp");
+        assertTrue(access.getDateCreated().isBefore(Instant.now().plusSeconds(1)), 
+            "dateCreated should not be in the future");
+        assertTrue(access.getDateUpdated().isAfter(beforeCreation.minusSeconds(1)), 
+            "dateUpdated should be set to a recent timestamp");
+        assertTrue(access.getDateUpdated().isBefore(Instant.now().plusSeconds(1)), 
+            "dateUpdated should not be in the future");
+        
+        // On creation, dateCreated and dateUpdated should be the same (or very close)
+        long timeDifference = Math.abs(access.getDateCreated().toEpochMilli() - access.getDateUpdated().toEpochMilli());
+        assertTrue(timeDifference < 1000, 
+            "dateCreated and dateUpdated should be set at the same time on creation");
+    }
+
+    @Test
+    public void createUserAccess_DateCreatedShouldNotChangeOnUpdate() throws InterruptedException {
+        // Given
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+
+        // When
+        userAccessService.createUserAccess(request);
+        entityManager.flush();
+        
+        var access = userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId())
+            .orElseThrow(() -> new AssertionError("UserAccess not persisted"));
+        Instant originalDateCreated = access.getDateCreated();
+        Instant originalDateUpdated = access.getDateUpdated();
+        
+        // Wait a bit to ensure timestamp difference
+        Thread.sleep(100);
+        
+        // Update the access
+        access.setUserRole(UserRole.BASE);
+        userAccessRepository.save(access);
+        entityManager.flush();
+        entityManager.refresh(access);
+
+        // Then
+        assertEquals(originalDateCreated, access.getDateCreated(), 
+            "dateCreated should not change when updating the access");
+        assertTrue(access.getDateUpdated().isAfter(originalDateUpdated), 
+            "dateUpdated should change when updating the access");
+    }
+
+    @Test
+    public void createUserAccess_DateUpdatedShouldChangeOnUpdate() throws InterruptedException {
+        // Given
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+
+        // When
+        userAccessService.createUserAccess(request);
+        entityManager.flush();
+        
+        var access = userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId())
+            .orElseThrow(() -> new AssertionError("UserAccess not persisted"));
+        Instant originalDateUpdated = access.getDateUpdated();
+        
+        // Wait a bit to ensure timestamp difference
+        Thread.sleep(100);
+        
+        // Update the access
+        access.setUserRole(UserRole.BASE);
+        userAccessRepository.save(access);
+        entityManager.flush();
+        entityManager.refresh(access);
+
+        // Then
+        assertTrue(access.getDateUpdated().isAfter(originalDateUpdated), 
+            "dateUpdated should be updated when modifying the access");
+        assertTrue(access.getDateUpdated().isAfter(access.getDateCreated()), 
+            "dateUpdated should be after dateCreated after an update");
     }
 }
 

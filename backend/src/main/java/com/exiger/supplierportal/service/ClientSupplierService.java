@@ -151,7 +151,7 @@ public class ClientSupplierService {
      */
     public List<ClientSupplierResponse> getRelationshipsByUserEmail(String userEmail) {
         List<ClientSupplier> relationshipList = userAccessRepository
-            .findAllClientSuppliersByUserEmail(userEmail);
+            .findAllActiveClientSuppliersByUserEmail(userEmail);
 
         return relationshipList.stream().map(this::convertToResponse).collect(Collectors.toList());
     }

@@ -1,8 +1,14 @@
 package com.exiger.supplierportal.service;
 
+import com.exiger.supplierportal.dto.clientsupplier.request.AdminUserRequest;
+import com.exiger.supplierportal.dto.clientsupplier.response.AdminUserResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.model.UserAccess;
+import com.exiger.supplierportal.model.UserAccount;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -18,8 +24,8 @@ import org.springframework.web.client.RestTemplate;
  */
 @Service
 @RequiredArgsConstructor
-public class AdminInviteService {
-
+public class AdminService {
+    private final UserAccessService userAccessService;
     private final RestTemplate restTemplate;
 
     @Value("${exiger.api.url:}")
@@ -68,5 +74,34 @@ public class AdminInviteService {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /**
+     * Gets all user account and access information that have access to a client-supplier relationship
+     * @param request clientSupplierId
+     * @param pageable Pageable object for pagination
+     * @return Page of AdminUserResponse, which contains user access info (e.g. role) and account info (e.g. email and name)
+     */
+    public Page<AdminUserResponse> getAdminUsers(AdminUserRequest request, Pageable pageable) {
+        Page<UserAccess> userAccesses = userAccessService.getUserAccessPageByClientSupplierId(request.getClientSupplierId(), pageable);
+        return userAccesses.map(this::convertToAdminUserResponse);
+    }
+
+    /**
+     * Convert UserAccess object to AdminUserResponse
+     * Fetches UserAccount attributes along with existing UserAccess attributes
+     */
+    private AdminUserResponse convertToAdminUserResponse(UserAccess access) {
+        AdminUserResponse response = new AdminUserResponse();
+        UserAccount user = access.getUserAccount();
+
+        response.setUserEmail(user.getUserEmail());
+        response.setFirstName(user.getFirstName());
+        response.setLastName(user.getLastName());
+        response.setUserRole(access.getUserRole());
+        response.setDateAccountCreated(user.getDateCreated());
+        response.setDateAccessCreated(access.getDateCreated());
+        response.setDateAccessUpdated(access.getDateUpdated());
+        return response;
     }
 }
