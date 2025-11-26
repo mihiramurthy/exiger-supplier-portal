@@ -25,7 +25,7 @@ export default async function AuthedLayout({
   const relationships = res.data;
 
   const adminRes = await fetchWithAuthServer<PermissionResponse>({
-    path: `${process.env.NEXT_PUBLIC_API_URL}/api/permissions`,
+    path: `/api/permissions`,
     method: "GET"
   });
 
@@ -36,6 +36,8 @@ export default async function AuthedLayout({
   
   const isAdmin = adminRes.data.userRole === 'ADMIN'
 
+  console.log(isAdmin);
+
   return (
     <CompanyProvider
       initialData={{}}
@@ -44,7 +46,7 @@ export default async function AuthedLayout({
     >
       <SidebarProvider>
         <div className="w-full flex flex-row min-h-screen overflow-hidden relative p-2">
-          <AppSidebar isAdmin={isAdmin} className="fixed top-2 left-2 max-h-[calc(100vh-1rem)]" />
+          <AppSidebar isAdmin={true} className="fixed top-2 left-2 max-h-[calc(100vh-1rem)]" />
           <div className="flex flex-col flex-1">
             <Header />
             <main className="flex-1 ml-2">{children}</main>
