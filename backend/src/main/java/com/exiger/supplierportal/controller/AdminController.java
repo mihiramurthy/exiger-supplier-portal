@@ -166,24 +166,23 @@ public class AdminController {
     })
     @GetMapping("/users")
     public ResponseEntity<Page<AdminUserResponse>> getAdminUsers(
-        @Valid @RequestBody AdminUserRequest request,
-        @PageableDefault(size = 10, sort = "userEmail", direction = Sort.Direction.ASC)
-        Pageable pageable,
-        @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
-        @RequestHeader(value = "Authorization", required = false) String authHeader) {
+        @RequestParam(name = "clientSupplierId", required = true) Long clientSupplierId,
+        @PageableDefault(size = 10, sort = "userAccount", direction = Sort.Direction.ASC) Pageable pageable
+    ) {
 
-        // Validate API token
-        if (authHeader == null) {
-            throw new InvalidApiTokenException("Missing Authorization header");
+        // Validate that the clientSupplierId is present
+        if (clientSupplierId == null) {
+            throw new IllegalArgumentException("clientSupplierId query parameter is required");
         }
-        apiTokenValidator.validateApiToken(authHeader);
 
         // Validate that the user has ADMIN role for the client-supplier relationship
-        if (!accessEvaluator.isAdmin(request.getClientSupplierId())) {
+        if (!accessEvaluator.isAdmin(clientSupplierId)) {
             throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
         }
 
         // retrieve Page of AdminUserResponse
+        AdminUserRequest request = new AdminUserRequest();
+        request.setClientSupplierId(clientSupplierId);
         Page<AdminUserResponse> users = adminService.getAdminUsers(request, pageable);
         return ResponseEntity.status(HttpStatus.OK).body(users);
     }
