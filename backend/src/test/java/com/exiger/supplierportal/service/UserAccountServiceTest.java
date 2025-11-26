@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
@@ -104,5 +105,57 @@ public class UserAccountServiceTest {
             userAccountService.createUser(request);
         });
         assertTrue(exception.getMessage().contains("User account already created with given email"));
+    }
+
+    @Test
+    public void createUser_ShouldSetDateCreated() {
+        // Given
+        Instant beforeCreation = Instant.now();
+        
+        UserAccountRequest request = new UserAccountRequest();
+        request.setUserEmail("dateuser@example.com");
+        request.setFirstName("Date");
+        request.setLastName("User");
+
+        // When
+        userAccountService.createUser(request);
+        entityManager.flush();
+
+        // Then
+        UserAccount persisted = userAccountRepository.findById("dateuser@example.com")
+            .orElseThrow(() -> new AssertionError("User not persisted"));
+        
+        assertNotNull(persisted.getDateCreated(), "dateCreated should not be null");
+        assertTrue(persisted.getDateCreated().isAfter(beforeCreation.minusSeconds(1)), 
+            "dateCreated should be set to a recent timestamp");
+        assertTrue(persisted.getDateCreated().isBefore(Instant.now().plusSeconds(1)), 
+            "dateCreated should not be in the future");
+    }
+
+    @Test
+    public void createUser_DateCreatedShouldNotChangeOnUpdate() {
+        // Given
+        UserAccountRequest request = new UserAccountRequest();
+        request.setUserEmail("datepersist@example.com");
+        request.setFirstName("Date");
+        request.setLastName("User");
+
+        // When
+        userAccountService.createUser(request);
+        entityManager.flush();
+        
+        UserAccount persisted = userAccountRepository.findById("datepersist@example.com")
+            .orElseThrow(() -> new AssertionError("User not persisted"));
+        Instant originalDateCreated = persisted.getDateCreated();
+        
+        // Update the user
+        persisted.setFirstName("Updated");
+        userAccountRepository.save(persisted);
+        entityManager.flush();
+        entityManager.refresh(persisted);
+
+        // Then
+        assertEquals(originalDateCreated, persisted.getDateCreated(), 
+            "dateCreated should not change when updating the user");
     }
 }
