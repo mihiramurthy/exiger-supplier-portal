@@ -152,7 +152,8 @@ public class AdminController {
     })
     @GetMapping("/users")
     public ResponseEntity<Page<AdminUserResponse>> getAdminUsers(
-        @RequestParam(name = "clientSupplierId", required = true) Long clientSupplierId,
+        @Parameter(description = "ID of the client-supplier relationship", example = "[client-supplier-id]")
+        @RequestParam(name = "clientSupplierId") Long clientSupplierId,
         @PageableDefault(size = 10, sort = "userAccount", direction = Sort.Direction.ASC) Pageable pageable
     ) {
 
@@ -209,8 +210,9 @@ public class AdminController {
     })
     @PatchMapping("/user-access/{id}")
     public ResponseEntity<UserAccessResponse> updateUserAccessAndAccount(
-            @PathVariable Long id,
-            @RequestBody UpdateUserRoleRequest request
+        @Parameter(description = "ID of UserAccess record to update")
+        @PathVariable Long id,
+        @RequestBody UpdateUserRoleRequest request
     ) {
         // Find the UserAccess to get the clientSupplierId for admin check
         UserAccess access = userAccessRepository.findById(id)
