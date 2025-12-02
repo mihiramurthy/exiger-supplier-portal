@@ -60,12 +60,33 @@ export type Order = {
 
 export type Relationship = {
   id: number;
+<<<<<<< HEAD
   clientId: string;
   supplierId: string;
   status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
 };
 
+<<<<<<< HEAD
+export type PermissionResponse = {
+  id: number;
+=======
+>>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
+  clientSupplierId: number;
+  clientId: string;
+  supplierId: string;
+  supplierName: string;
+  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
+  userEmail: string;
+<<<<<<< HEAD
+  userRole: "BASE" | "ADMIN"
+}
+=======
+=======
+  userRole: "BASE" | "ADMIN" | "INACTIVE";
+};
+
+>>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
 export type ThirdPartyData = {
   // individual-level details
   email: string;
@@ -138,3 +159,7 @@ export type PaginatedUsersResponse = {
   last: boolean;
   empty: boolean;
 };
+<<<<<<< HEAD
+>>>>>>> 9f62006d3536cf3b52f0a7d18d4ad7ca7ef33925
+=======
+>>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
