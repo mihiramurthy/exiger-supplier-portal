@@ -103,8 +103,16 @@ public class RegistrationController {
     @GetMapping("/verify-token")
     public ResponseEntity<TokenVerificationResponse> verifyToken(
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
-            @RequestParam("token") String token) {
-        
+            @RequestParam("token") String token,
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+
+        apiTokenValidator.validateApiToken(authHeader);
+
         UUID registrationToken = UUID.fromString(token);
         TokenVerificationResponse response = registrationService.verifyToken(registrationToken);
         return ResponseEntity.status(HttpStatus.OK).body(response);
