@@ -30,11 +30,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import Image from "next/image";
-<<<<<<< HEAD
 import AdminButton from "./AdminButton";
-=======
 import { useCompany } from "../context/CompanyContext";
->>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
 
 // This is sample data.
 const data = {
@@ -67,14 +64,7 @@ const data = {
   ],
 };
 
-<<<<<<< HEAD
-export function AppSidebar({
-  isAdmin,
-  ...props
-}: { isAdmin?: boolean } & React.ComponentProps<typeof Sidebar>) {
-=======
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
->>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
   const { relationships, selectedCompanyId } = useCompany();
@@ -146,23 +136,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <ThemeButton mode="dark" />
               <ThemeButton mode="system" />
             </div>
-<<<<<<< HEAD
-=======
-            {isAdmin && (
-              <SidebarMenu className="w-full px-2">
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild className="w-full">
-                    <Link
-                      href="/admin"
-                      className="w-full text-center px-3 py-2 rounded bg-purple-300"
-                    >
-                      Admin
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            )}
->>>>>>> 349302e0b11fdf1fa19a2aabfa7b03ece2db9013
             <SignOutButton className="w-fit" />
           </SidebarGroup>
         </SidebarContent>
