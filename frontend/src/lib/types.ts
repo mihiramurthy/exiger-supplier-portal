@@ -60,10 +60,13 @@ export type Order = {
 
 export type Relationship = {
   id: number;
+  clientSupplierId: number;
   clientId: string;
   supplierId: string;
-  status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
+  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
+  userEmail: string;
+  userRole: "BASE" | "ADMIN" | "INACTIVE";
 };
 
 export type ThirdPartyData = {
