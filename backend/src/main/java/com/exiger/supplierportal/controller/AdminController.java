@@ -55,7 +55,6 @@ public class AdminController {
      * Creates a new supplier invite from admin dashboard.
      *
      * @param request    The invite request containing clientId, supplierId, inviteeEmail, inviterEmail, and invitee's userRole
-     * @param authHeader The Authorization header containing API token (Bearer format)
      * @return ResponseEntity with registration URL and expiration
      * @throws InvalidApiTokenException if API token validation fails
      * @throws AccessDeniedException if user does not have admin access
@@ -67,11 +66,6 @@ public class AdminController {
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Invite link created successfully and email properly sent via Exiger API"),
-        @ApiResponse(
-           responseCode = "401",
-           description = "Invalid or missing API token",
-           content = @Content(mediaType = "application/json",
-               schema = @Schema(implementation = ApiErrorResponse.class))),
         @ApiResponse(
            responseCode = "400",
            description = "Invalid request data",
@@ -85,21 +79,12 @@ public class AdminController {
     })
     @PostMapping("/invite")
     public ResponseEntity<AdminInviteResponse> createInvite(
-           @Valid @RequestBody AdminInviteRequest request,
-           @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
-           @RequestHeader(value = "Authorization", required = false) String authHeader) {
-
-        // Validate API token
-        if (authHeader == null) {
-            throw new InvalidApiTokenException("Missing Authorization header");
-        }
-        apiTokenValidator.validateApiToken(authHeader);
+           @Valid @RequestBody AdminInviteRequest request) {
 
         // Validate that the user has ADMIN role for the client-supplier relationship
         if (!accessEvaluator.isAdmin(request.getClientId(), request.getSupplierId())) {
             throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
         }
-
 
         // Create invite request for invite service
         InviteRequest inviteRequest = new InviteRequest();
@@ -136,9 +121,8 @@ public class AdminController {
 
     /**
      *
-     * @param request Contains clientSupplierId
+     * @param clientSupplierId Query parameter for clientSupplierId, refers to relationship admin is retrieving users for
      * @param pageable Pageable object to implement pagination in response
-     * @param authHeader The Authorization header containing API token (Bearer format)
      * @throws InvalidApiTokenException if API token validation fails
      * @throws AccessDeniedException if user does not have admin access
      * @throws RelationshipNotFoundException if clientSupplierId does not exist in the ClientSupplier table
@@ -150,11 +134,6 @@ public class AdminController {
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Users retrieved successfully"),
-        @ApiResponse(
-            responseCode = "401",
-            description = "Invalid or missing API token",
-            content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = ApiErrorResponse.class))),
         @ApiResponse(
             responseCode = "400",
             description = "Invalid request data",
@@ -231,17 +210,8 @@ public class AdminController {
     @PatchMapping("/user-access/{id}")
     public ResponseEntity<UserAccessResponse> updateUserAccessAndAccount(
             @PathVariable Long id,
-            @RequestBody UpdateUserRoleRequest request,
-            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
-            @RequestHeader(value = "Authorization", required = false) String authHeader
+            @RequestBody UpdateUserRoleRequest request
     ) {
-
-        // Validate API token
-        if (authHeader == null) {
-            throw new InvalidApiTokenException("Missing Authorization header");
-        }
-        apiTokenValidator.validateApiToken(authHeader);
-
         // Find the UserAccess to get the clientSupplierId for admin check
         UserAccess access = userAccessRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));
