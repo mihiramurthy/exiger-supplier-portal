@@ -5,6 +5,14 @@ import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuthClient } from "@/lib/fetch.client";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const PAGE_SIZE = 30;
 
@@ -146,7 +154,17 @@ const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
                     <td className="p-2">{u.dateAccountCreated}</td>
                     <td className="p-2">{u.dateAccessUpdated}</td>
                     <td className="p-2">
-                      <Button>Edit</Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                          <Button>Edit</Button>
+                        </DialogTrigger>
+                        <DialogContent className="">
+                          <DialogHeader>
+                            <DialogTitle>Edit User</DialogTitle>
+                            {/* Form here */}
+                          </DialogHeader>
+                        </DialogContent>
+                      </Dialog>
                     </td>
                   </tr>
                 ))}
