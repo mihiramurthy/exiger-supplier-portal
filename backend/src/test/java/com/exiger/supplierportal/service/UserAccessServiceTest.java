@@ -11,7 +11,9 @@ import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.UserAccountRepository;
+
 import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +26,8 @@ import java.util.List;
 
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
 import static org.junit.jupiter.api.Assertions.*;
+
+import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -288,6 +292,31 @@ public class UserAccessServiceTest {
             "dateUpdated should be updated when modifying the access");
         assertTrue(access.getDateUpdated().isAfter(access.getDateCreated()), 
             "dateUpdated should be after dateCreated after an update");
+    }
+
+    @Test
+    public void getUserPermissions_ShouldReturnPermissionResponses_WithClientName() {
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+        userAccessService.createUserAccess(request);
+        entityManager.flush();
+
+        List<UserPermissionResponse> permissions = userAccessService.getUserPermissions(
+            testUser.getUserEmail(), null, null
+        );
+
+        assertEquals(1, permissions.size());
+        UserPermissionResponse response = permissions.get(0);
+        assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
+        assertEquals(testClientSupplier.getClient().getClientId(), response.getClientId());
+        assertEquals(testClientSupplier.getClient().getClientName(), response.getClientName());
+        assertEquals(testClientSupplier.getSupplierId(), response.getSupplierId());
+        assertEquals(testClientSupplier.getSupplierName(), response.getSupplierName());
+        assertEquals(testClientSupplier.getStatus(), response.getSupplierStatus());
+        assertEquals(testUser.getUserEmail(), response.getUserEmail());
+        assertEquals(UserRole.ADMIN, response.getUserRole());
     }
 }
 

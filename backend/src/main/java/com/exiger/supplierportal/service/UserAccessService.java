@@ -196,6 +196,7 @@ public class UserAccessService {
         response.setId(access.getId());
         response.setClientSupplierId(relationship.getId());
         response.setClientId(relationship.getClient().getClientId());
+        response.setClientName(relationship.getClient().getClientName());
         response.setSupplierId(relationship.getSupplierId());
         response.setSupplierName(relationship.getSupplierName());
         response.setSupplierStatus(relationship.getStatus());
