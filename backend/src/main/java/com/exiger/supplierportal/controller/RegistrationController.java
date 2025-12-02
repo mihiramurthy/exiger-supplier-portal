@@ -30,7 +30,7 @@ import java.util.UUID;
  */
 @Tag(name = "Registration Management", description = "Operations for managing supplier registration")
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/register")
 @Validated
 @RequiredArgsConstructor
 public class RegistrationController {
@@ -62,7 +62,7 @@ public class RegistrationController {
             content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    @PostMapping("/register")
+    @PostMapping
     public ResponseEntity<RegistrationResponse> registerSupplier(
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestParam("token") String token,
@@ -100,7 +100,7 @@ public class RegistrationController {
             content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    @GetMapping("/register/verify-token")
+    @GetMapping("/verify-token")
     public ResponseEntity<TokenVerificationResponse> verifyToken(
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestParam("token") String token) {
