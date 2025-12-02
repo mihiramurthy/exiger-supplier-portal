@@ -151,8 +151,8 @@ const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
                     <td className="p-2">{u.lastName}</td>
                     <td className="p-2">{u.userEmail}</td>
                     <td className="p-2">{u.userRole}</td>
-                    <td className="p-2">{u.dateAccountCreated}</td>
-                    <td className="p-2">{u.dateAccessUpdated}</td>
+                    <td className="p-2">{new Date(u.dateAccountCreated).toLocaleString()}</td>
+                    <td className="p-2">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
                     <td className="p-2">
                       <Dialog>
                         <DialogTrigger asChild>
