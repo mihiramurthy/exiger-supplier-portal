@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
+import { fetchWithAuthClient } from "@/lib/fetch.client";
 
 const PAGE_SIZE = 30;
 
@@ -17,56 +18,39 @@ type SortField =
 
 type SortOrder = "ascending" | "descending";
 
-function generateMockUsers(count: number): User[] {
-  const roles = ["ADMIN", "BASE", "INACTIVE"] as const;
-
-  return Array.from({ length: count }, (_, i) => ({
-    firstName: `First${i + 1}`,
-    lastName: `Last${i + 1}`,
-    userEmail: `user${i + 1}@example.com`,
-    userRole: roles[i % roles.length],
-    dateAccountCreated: `2024-01-${String((i % 28) + 1).padStart(2, "0")}`,
-    dateAccessCreated: `2024-02-${String((i % 28) + 1).padStart(2, "0")}`,
-    dateAccessUpdated: `2024-03-${String((i % 28) + 1).padStart(2, "0")}`,
-  }));
+interface AdminTableProps {
+  initialData: User[];
+  initialMeta: PaginatedUsersResponse;
 }
 
-const AdminTable = () => {
-  const [usersPage, setUsersPage] = useState<PaginatedUsersResponse | null>(null);
-  const [page, setPage] = useState(0);
-
+const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
+  const [usersPage, setUsersPage] = useState<PaginatedUsersResponse>(initialMeta);
+  const [page, setPage] = useState(initialMeta.number);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
 
-  // Mock data
   async function fetchUsers(pageNumber: number) {
-    await new Promise((r) => setTimeout(r, 250)); // simulate delay
+    const response = await fetchWithAuthClient<PaginatedUsersResponse>({
+      path: `/api/admin/users?clientSupplierId=4&page=${pageNumber}&size=${usersPage.size}`,
+      method: "GET",
+    });
 
-    const allUsers = generateMockUsers(62); // <-- create the dataset
-    const start = pageNumber * PAGE_SIZE;
-    const end = start + PAGE_SIZE;
-    const pageContent = allUsers.slice(start, end);
-
-    const mock: PaginatedUsersResponse = {
-      totalElements: allUsers.length,
-      totalPages: Math.ceil(allUsers.length / PAGE_SIZE),
-      size: PAGE_SIZE,
-      number: pageNumber,
-      first: pageNumber === 0,
-      last: end >= allUsers.length,
-      empty: pageContent.length === 0,
-      content: pageContent,
-    };
-
-    setUsersPage(mock);
+    if (!response.ok) {
+      console.error("Failed to fetch users:", response.error);
+      return;
+    }
+    setUsersPage(response.data);
   }
+
   useEffect(() => {
-    fetchUsers(page);
+    if (page !== initialMeta.number) {
+      fetchUsers(page);
+    }
   }, [page]);
 
   // Sorting
   const sortedUsers = useMemo(() => {
-    if (!usersPage) return [];
+    if (!usersPage?.content) return [];
 
     if (!sortField) return usersPage.content;
 
