@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import EditAdminForm from './EditAdminForm'
 
 const PAGE_SIZE = 30;
 
@@ -93,6 +94,8 @@ const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
     }
   }
 
+  const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
+
   return (
     <Card>
       <CardHeader className="text-xl">Users</CardHeader>
@@ -154,16 +157,18 @@ const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
                     <td className="p-2">{new Date(u.dateAccountCreated).toLocaleString()}</td>
                     <td className="p-2">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
                     <td className="p-2">
-                      <Dialog>
-                        <DialogTrigger asChild>
-                          <Button>Edit</Button>
-                        </DialogTrigger>
-                        <DialogContent className="">
-                          <DialogHeader>
-                            <DialogTitle>Edit User</DialogTitle>
-                            {/* Form here */}
-                          </DialogHeader>
-                        </DialogContent>
+                      <Dialog open={openDialogIndex === i} onOpenChange={(v) => { if (!v) setOpenDialogIndex(null); }}>
+                        <Button onClick={() => setOpenDialogIndex(i)}>Edit</Button>
+                            <DialogContent className="">
+                            <DialogHeader>
+                              <DialogTitle>Edit User</DialogTitle>
+                              <EditAdminForm
+                                userAccessId={u.userAccessId}
+                                clientSupplierId={u.clientSupplierId}
+                                onSaved={() => { setOpenDialogIndex(null); fetchUsers(page); }}
+                              />
+                            </DialogHeader>
+                          </DialogContent>
                       </Dialog>
                     </td>
                   </tr>

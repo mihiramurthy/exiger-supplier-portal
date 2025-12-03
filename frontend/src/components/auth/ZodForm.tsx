@@ -12,13 +12,18 @@ import { useState } from "react";
 import { Spinner } from "../ui/spinner";
 import { cn } from "@/lib/utils";
 
+type FieldProps = React.ComponentProps<typeof Field>;
+
 type Props<T extends ZodObject<any>> = {
   validationSchema: T;
-  formSubmit: (data: z.infer<T>) => Promise<void> | void;
+  formSubmit: (data: z.infer<T> & Record<string, any>) => Promise<void> | void;
   buttonText?: string;
   formTitle?: string;
   formDescription?: string;
   className?: string;
+  extraFields?: React.ReactNode[];
+  extraValues?: Record<string, any>;
+  onSuccess?: () => void;
 } & React.ComponentProps<"div">;
 
 export default function ZodForm<T extends ZodObject<any>>({
@@ -28,6 +33,9 @@ export default function ZodForm<T extends ZodObject<any>>({
   formTitle = "",
   formDescription = "",
   className,
+  extraValues = {},
+  extraFields,
+  onSuccess,
   ...props
 }: Props<T>) {
   const shape = validationSchema.shape;
@@ -61,7 +69,10 @@ export default function ZodForm<T extends ZodObject<any>>({
   const handleFormSubmit = async (data: z.infer<T>) => {
     setIsLoading(true);
     try {
-      await formSubmit(data);
+      const payload = { ...data, ...(extraValues || {}) };
+      await formSubmit(payload as any);
+      // Call onSuccess after form submit completes successfully
+      onSuccess?.();
     } finally {
       setIsLoading(false);
     }
@@ -92,6 +103,9 @@ export default function ZodForm<T extends ZodObject<any>>({
                 );
               })}
 
+              {extraFields && extraFields.map((e, index) => (
+                <div key={index}>{e}</div>
+              ))}
               <Field>
                 <Button type="submit" disabled={isLoading} className="w-full">
                   {isLoading ? <Spinner /> : buttonText}

@@ -23,7 +23,8 @@ export default async function AuthedLayout({
   }
 
   const relationships = relationshipsAndPermissions.data;
-
+  console.log(relationshipsAndPermissions.data);
+  
   return (
     <CompanyProvider
       initialData={{}}
