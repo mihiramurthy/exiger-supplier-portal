@@ -1,6 +1,9 @@
 package com.exiger.supplierportal.security;
 
+import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.enums.UserRole;
+import com.exiger.supplierportal.model.Client;
+import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,11 +19,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 import java.util.List;
+import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class AccessEvaluatorTest {
@@ -33,10 +35,12 @@ public class AccessEvaluatorTest {
     @Mock
     private ClientSupplierRepository clientSupplierRepository;
 
+    private ClientSupplier relationship;
+    private Client client1;
 
     private void authenticate(String userEmail) {
         OidcUser oidcUser = mock(OidcUser.class);
-        when(oidcUser.getAttribute("preferred_username")).thenReturn(userEmail);
+        lenient().when(oidcUser.getAttribute("preferred_username")).thenReturn(userEmail);
 
         Authentication auth = new UsernamePasswordAuthenticationToken(
             oidcUser,
@@ -52,10 +56,25 @@ public class AccessEvaluatorTest {
     @BeforeEach
     void setup() {
         SecurityContextHolder.clearContext();
+
+        client1 = new Client();
+        client1.setClientId("C1");
+        client1.setClientName("Home Depot");
+
+        relationship = new ClientSupplier();
+        relationship.setId(1L);
+        relationship.setClient(client1);
+        relationship.setSupplierId("S1");
+        relationship.setSupplierName("Dirt Company");
+        relationship.setStatus(SupplierStatus.ONBOARDING);
+
+        lenient().when(clientSupplierRepository
+            .findByClient_ClientIdAndSupplierId("C1", "S1"))
+            .thenReturn(Optional.of(relationship));
     }
 
     @Test
-    void isAdmin_WhenIsAdmin_ReturnsTrue() {
+    void isAdmin1_WhenIsAdmin_ReturnsTrue() {
         authenticate("a@test.com");
 
         when(userAccessRepository
@@ -69,7 +88,7 @@ public class AccessEvaluatorTest {
     }
 
     @Test
-    void isAdmin_WhenIsNotAdmin_ReturnsFalse() {
+    void isAdmin1_WhenIsNotAdmin_ReturnsFalse() {
         authenticate("a@test.com");
 
         when(userAccessRepository
@@ -83,11 +102,79 @@ public class AccessEvaluatorTest {
     }
 
     @Test
-    void isAdmin_WhenNotAuthenticated_ReturnsFalse() {
+    void isAdmin1_WhenNotAuthenticated_ReturnsFalse() {
         boolean result = accessEvaluator.isAdmin(1L);
-
         assertFalse(result);
     }
+
+    @Test
+    void isAdmin1_WhenClientSupplierIdIsNull_ReturnsFalse() {
+        authenticate("a@test.com");
+
+        boolean result = accessEvaluator.isAdmin(null);
+        assertFalse(result);
+    }
+
+    @Test
+    void isAdmin2_WhenIsAdmin_ReturnsTrue() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+                "a@test.com", relationship.getId(), UserRole.ADMIN))
+            .thenReturn(true);
+
+        boolean result = accessEvaluator.isAdmin(client1.getClientId(), relationship.getSupplierId());
+        assertTrue(result);
+    }
+
+    @Test
+    void isAdmin2_WhenIsNotAdmin_ReturnsFalse() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+                "a@test.com", relationship.getId(), UserRole.ADMIN))
+            .thenReturn(false);
+
+        boolean result = accessEvaluator.isAdmin(client1.getClientId(), relationship.getSupplierId());
+        assertFalse(result);
+    }
+
+    @Test
+    void isAdmin2_WhenClientIdNull_ReturnsFalse() {
+        boolean result = accessEvaluator.isAdmin(null, relationship.getSupplierId());
+        assertFalse(result);
+    }
+
+    @Test
+    void isAdmin2_WhenSupplierIdNull_ReturnsFalse() {
+        boolean result = accessEvaluator.isAdmin(client1.getClientId(), null);
+        assertFalse(result);
+    }
+
+    @Test
+    void isAdmin2_WhenClientSupplierDoesNotExist_ThrowsIllegalArgumentException() {
+        authenticate("a@test.com");
+
+        when(clientSupplierRepository
+            .findByClient_ClientIdAndSupplierId(
+            "NOT A CLIENT", relationship.getSupplierId()))
+            .thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            accessEvaluator.isAdmin("NOT A CLIENT", relationship.getSupplierId());
+        });
+    }
+
+    @Test
+    void isAdmin2_WhenNotAuthenticated_ReturnsFalse() {
+        boolean result = accessEvaluator.isAdmin(client1.getClientId(), relationship.getSupplierId());
+        assertFalse(result);
+    }
+
+
+
 
 
 }
