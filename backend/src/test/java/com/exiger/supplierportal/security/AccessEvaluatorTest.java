@@ -73,6 +73,9 @@ public class AccessEvaluatorTest {
             .thenReturn(Optional.of(relationship));
     }
 
+    // *** isAdmin() tests ***
+
+    // isAdmin(clientSupplierId)
     @Test
     void isAdmin1_WhenIsAdmin_ReturnsTrue() {
         authenticate("a@test.com");
@@ -115,6 +118,7 @@ public class AccessEvaluatorTest {
         assertFalse(result);
     }
 
+    // isAdmin(clientId, supplierId)
     @Test
     void isAdmin2_WhenIsAdmin_ReturnsTrue() {
         authenticate("a@test.com");
@@ -173,8 +177,86 @@ public class AccessEvaluatorTest {
         assertFalse(result);
     }
 
+    // *** isActive tests ***
 
+    // isActive(clientSupplierId)
+    @Test
+    void isActive1_WhenIsActive_ReturnsTrue() {
+        authenticate("a@test.com");
 
+        when(userAccessRepository
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+                "a@test.com", 1L, UserRole.INACTIVE))
+            .thenReturn(false);
 
+        boolean result = accessEvaluator.isActive(1L);
+        assertTrue(result);
+    }
 
+    @Test
+    void isActive1_WhenIsInactive_ReturnsFrue() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+                "a@test.com", 1L, UserRole.INACTIVE))
+            .thenReturn(true);
+
+        boolean result = accessEvaluator.isActive(1L);
+        assertFalse(result);
+    }
+
+    @Test
+    void isActive1_WhenNotAuthenticated_ReturnsFalse() {
+        boolean result = accessEvaluator.isActive(1L);
+        assertFalse(result);
+    }
+
+    @Test
+    void isActive1_WhenClientSupplierIdIsNull_ReturnsFalse() {
+        authenticate("a@test.com");
+        boolean result = accessEvaluator.isActive(null);
+        assertFalse(result);
+    }
+
+    // isActive(clientId, supplierId)
+
+    @Test
+    void isActive2_WhenIsActive_ReturnsTrue() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+                "a@test.com", 1L, UserRole.INACTIVE))
+            .thenReturn(false);
+
+        boolean result = accessEvaluator.isActive(client1.getClientId(), relationship.getSupplierId());
+        assertTrue(result);
+    }
+
+    @Test
+    void isActive2_WhenClientSupplierDoesNotExist_ThrowsIllegalArgumentException() {
+        authenticate("a@test.com");
+
+        when(clientSupplierRepository
+            .findByClient_ClientIdAndSupplierId(
+                "NOT A CLIENT", relationship.getSupplierId()))
+            .thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            accessEvaluator.isActive("NOT A CLIENT", relationship.getSupplierId());
+        });
+    }
+
+    @Test
+    void isActive2_WhenClientIdNull_ReturnsFalse() {
+        boolean result = accessEvaluator.isActive(null, relationship.getSupplierId());
+        assertFalse(result);
+    }
+
+    @Test
+    void isActive2_WhenSupplierIdNull_ReturnsFalse() {
+        boolean result = accessEvaluator.isActive(client1.getClientId(), null);
+        assertFalse(result);
+    }
 }
