@@ -10,23 +10,17 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 public class AuthenticationUtils {
 
     /**
-     * Extracts the sub ID from Okta authentication.
-     * 
-     * @param authentication The Okta authentication object
-     * @return The sub ID attribute
-     */
-    public static String getSubId(Authentication authentication) {
-        OidcUser oidcUser = (OidcUser) authentication.getPrincipal();
-        return oidcUser.getAttribute("sub"); // unique okta id
-    }
-
-    /**
      * Extracts the user's email from Okta authentication.
      *
      * @param authentication The Okta authentication object
      * @return The user's email address
+     * @throws IllegalArgumentException when Authentication is null (anonymous user)
      */
     public static String getUserEmail(Authentication authentication) {
+        if (authentication == null) {
+            throw new IllegalArgumentException("Authentication must not be null");
+        }
+
         OidcUser oidcUser = (OidcUser) authentication.getPrincipal();
         return oidcUser.getAttribute("preferred_username");
     }
