@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { ExigerAuthToken } from "@/lib/types/auth.types";
 import { getExigerAuthToken } from "@/lib/fetchExigerAuthToken";
+import { fetchWithAuthServer } from "@/lib/fetch.server";
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -9,6 +10,12 @@ interface DashboardLayoutProps {
 export default async function DashboardLayout({ children }: DashboardLayoutProps) {
   let authToken: ExigerAuthToken | null = null;
   let error: string | null = null;
+
+  const token = await fetchWithAuthServer({
+    path: "/api/decisions/session",
+    method: "GET",
+  });
+  console.log("Decisions session token fetch result:", token);
 
   try {
     authToken = await getExigerAuthToken();

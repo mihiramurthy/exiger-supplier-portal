@@ -23,6 +23,10 @@ export async function fetchWithAuthServer<T>(opts: FetchWithAuthOptions): Promis
   }
 
   if (response.ok) {
+    if (response.headers.get("content-type")?.includes("application/json") === false) {
+      const text = await response.text();
+      return { ok: true, data: text as unknown as T };
+    }
     const data = await response.json();
     return { ok: true, data };
   }
