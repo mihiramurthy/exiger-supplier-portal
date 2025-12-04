@@ -156,12 +156,6 @@ public class AdminController {
         @RequestParam(name = "clientSupplierId") Long clientSupplierId,
         @PageableDefault(size = 10, sort = "userAccount", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-
-        // Validate that the clientSupplierId is present
-        if (clientSupplierId == null) {
-            throw new IllegalArgumentException("clientSupplierId query parameter is required");
-        }
-
         // Validate that the user has ADMIN role for the client-supplier relationship
         if (!accessEvaluator.isAdmin(clientSupplierId)) {
             throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
