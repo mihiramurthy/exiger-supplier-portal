@@ -93,7 +93,9 @@ public class UserAccountController {
     public ResponseEntity<UserAccessResponse> deactivateUserAccess(
             @PathVariable String userEmail,
             @PathVariable Long clientSupplierId,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+            @RequestHeader(value = "Authorization", required = false)
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            String authHeader) {
         
         if (authHeader == null) {
             throw new InvalidApiTokenException("Missing Authorization header");
