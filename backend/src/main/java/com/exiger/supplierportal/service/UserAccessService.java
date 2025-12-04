@@ -272,6 +272,9 @@ public class UserAccessService {
         }
 
         return convertToResponse(access);
+    }
+
+    /*
      * Update the user role (permission) for a specific UserAccess record
      * @param id ID of UserAccess record
      * @param newRole new role value (e.g., ADMIN or REGULAR)
