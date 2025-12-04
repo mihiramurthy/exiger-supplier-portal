@@ -417,4 +417,31 @@ class ClientSupplierControllerTest {
 
     // Note: Okta authentication tests would require additional Spring Security test dependencies
     // For now, we're testing the API token endpoints which are the core functionality
+
+    @Test
+    void getRelationshipStatusBySupplier_WithValidAuthentication_ShouldReturnRelationships() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+
+        ClientSupplierResponse relationship1 = new ClientSupplierResponse();
+        relationship1.setId(1L);
+        relationship1.setClientId("CLIENT-001");
+        relationship1.setSupplierId("SUP-123");
+        relationship1.setSupplierName("Supplier One");
+        relationship1.setStatus(SupplierStatus.APPROVED);
+
+        when(clientSupplierService.getRelationshipByClientIdUserEmail("CLIENT-001", userEmail))
+            .thenReturn(relationship1);
+
+        // When & Then
+        mockMvc.perform(get("/api/relationship/my-status")
+                .with(mockAuthentication(userEmail))
+                .param("clientId", "CLIENT-001")
+                .contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.clientId").value("CLIENT-001"))
+            .andExpect(jsonPath("$.supplierId").value("SUP-123"))
+            .andExpect(jsonPath("$.supplierName").value("Supplier One"))
+            .andExpect(jsonPath("$.status").value("APPROVED"));
+    }
 }
