@@ -3,6 +3,8 @@ package com.exiger.supplierportal.repository;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
 import com.exiger.supplierportal.enums.UserRole;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -34,6 +36,15 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
     List<UserAccess> findAllByClientSupplier_Id(Long clientSupplierId);
 
     /**
+     * Get all UserAccess objects that include clientSupplierId
+     *
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param pageable Pagination object
+     * @return Page object of UserAccess rows that have access to ClientSupplier relationship
+     */
+    Page<UserAccess> findAllByClientSupplier_Id(Long clientSupplierId, Pageable pageable);
+
+    /**
      * Check if userEmail has access to clientSupplierId
      * @param userEmail email of user account
      * @param clientSupplierId ID of ClientSupplier object
@@ -58,6 +69,26 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      */
     Optional<UserAccess> findByUserAccount_UserEmailAndClientSupplier_Id(String userEmail, Long clientSupplierId);
 
+
+    /**
+     * Get supplier's UserRole (ADMIN or BASE) for a clientSupplierId, if it exists
+     * @param clientSupplierId ID of ClientSupplier object
+     * @return UserRole if it exists, null otherwise
+     */
+    @Query("SELECT ua.userRole FROM UserAccess ua WHERE ua.clientSupplier.id = :clientSupplierId")
+    Optional<UserRole> findRoleBySupplierIdAndClientId(@Param("clientSupplierId") Long clientSupplierId);
+
+
+    /**
+     * Returns true if clientSupplierId relationship has given role (ADMIN or BASE), if it exists
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param userRole role to check for
+     * @return true if it exists, false otherwise
+     */
+    boolean existsByClientSupplier_IdAndUserRole(Long clientSupplierId, UserRole userRole);
+
+
+
     /**
      * Get all ClientSupplier objects by userEmail.
      *
@@ -67,6 +98,16 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
     @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail")
     List<ClientSupplier> findAllClientSuppliersByUserEmail(@Param("userEmail") String userEmail);
 
+
+    /**
+     * Get all ClientSupplier objects for which user is active by userEmail.
+     *
+     * @param userEmail email of user account
+     * @return List of ClientSupplier objects
+     */
+    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.userRole != 'INACTIVE'")
+    List<ClientSupplier> findAllActiveClientSuppliersByUserEmail(@Param("userEmail") String userEmail);
+
     /**
      * Get ClientSupplier object by userEmail and clientId, if exists
      *
@@ -74,11 +115,7 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @param clientId ID of client
      * @return Optional ClientSupplier
      */
-    @Query("""
-    SELECT ua.clientSupplier
-    FROM UserAccess ua
-    WHERE ua.userAccount.userEmail = :userEmail
-      AND ua.clientSupplier.client.clientId = :clientId""")
+    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.clientSupplier.client.clientId = :clientId")
     Optional<ClientSupplier> findClientSupplierByUserEmailAndClientId(
         @Param("userEmail") String userEmail,
         @Param("clientId") String clientId);

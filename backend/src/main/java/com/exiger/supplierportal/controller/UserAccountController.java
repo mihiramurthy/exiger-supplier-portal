@@ -20,10 +20,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * REST Controller for managing creation of suppliers.
- * Provides API endpoints for external tools to create supplier objects using API token authentication.
+ * REST Controller for managing creation of user accounts.
+ * Provides API endpoints for external tools to create user account objects using API token authentication.
  */
-@Tag(name = "Supplier Management", description = "Operations for managing suppliers")
+@Tag(name = "User Account Management", description = "Operations for managing user accounts")
 @RestController
 @RequestMapping("/api/user")
 @Validated

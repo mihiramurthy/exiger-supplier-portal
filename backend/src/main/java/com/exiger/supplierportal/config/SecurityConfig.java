@@ -43,7 +43,7 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/hello", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register", "/api/invite", "/api/verify-email").permitAll()
+                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
