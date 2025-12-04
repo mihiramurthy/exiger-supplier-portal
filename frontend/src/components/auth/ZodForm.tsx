@@ -69,7 +69,19 @@ export default function ZodForm<T extends ZodObject<any>>({
   const handleFormSubmit = async (data: z.infer<T>) => {
     setIsLoading(true);
     try {
-      const payload = { ...data, ...(extraValues || {}) };
+      const normalize = (obj: Record<string, any>) => {
+        const out: Record<string, any> = {};
+        Object.entries(obj || {}).forEach(([k, v]) => {
+          if (typeof v === "string") {
+            out[k] = v.trim() === "" ? null : v;
+          } else {
+            out[k] = v;
+          }
+        });
+        return out;
+      };
+
+      const payload = { ...normalize(data as any), ...(normalize(extraValues || {}) as any) };
       await formSubmit(payload as any);
       // Call onSuccess after form submit completes successfully
       onSuccess?.();

@@ -17,15 +17,11 @@ import { useState } from "react"
 const schema = z.object({
   firstName: z
     .string()
-    .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces")
-    .min(1, "Must be at least 1 character")
-    // .optional().transform(v => v ?? null)
+    .optional().transform(v => v ?? null)
     ,
   lastName: z
     .string()
-    .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces")
-    .min(1, "Must be at least 1 character")
-    // .optional().transform(v => v ?? null)
+    .optional().transform(v => v ?? null)
     ,
 });
 
@@ -43,7 +39,6 @@ export default function EditAdminForm({ userAccessId, clientSupplierId, onSaved 
     }
 
     const payload = { ...data, clientSupplierId: data.clientSupplierId ?? clientSupplierId };
-    console.log(clientSupplierId);
     
     try {
       const res = await fetchWithAuthClient({
