@@ -63,10 +63,13 @@ export type Order = {
 
 export type Relationship = {
   id: number;
+  clientSupplierId: number;
   clientId: string;
   supplierId: string;
-  status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
+  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
+  userEmail: string;
+  userRole: "BASE" | "ADMIN" | "INACTIVE";
 };
 
 export type ThirdPartyData = {
@@ -129,3 +132,24 @@ export type RelationshipStatus =
   | "Terminated"
   | "UnderReview"
   | "Withdrawn";
+
+export interface User {
+  userEmail: string;
+  firstName: string;
+  lastName: string;
+  userRole: "ADMIN" | "BASE" | "INACTIVE";
+  dateAccountCreated: string;
+  dateAccessCreated: string;
+  dateAccessUpdated: string;
+}
+
+export type PaginatedUsersResponse = {
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  content: User[];
+  number: number; // current page index (0-based)
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+};

@@ -58,6 +58,7 @@ class PermissionControllerTest {
         permission1.setId(1L);
         permission1.setClientSupplierId(10L);
         permission1.setClientId("client1");
+        permission1.setClientName("Client One");
         permission1.setSupplierId("supplier1");
         permission1.setSupplierName("Supplier One");
         permission1.setSupplierStatus(SupplierStatus.ONBOARDING);
@@ -69,6 +70,7 @@ class PermissionControllerTest {
         permission2.setId(2L);
         permission2.setClientSupplierId(20L);
         permission2.setClientId("client2");
+        permission2.setClientName("Client Two");
         permission2.setSupplierId("supplier2");
         permission2.setSupplierName("Supplier Two");
         permission2.setSupplierStatus(SupplierStatus.APPROVED);
@@ -85,10 +87,18 @@ class PermissionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].clientId").value("client1"))
+                .andExpect(jsonPath("$[0].clientName").value("Client One"))
                 .andExpect(jsonPath("$[0].supplierId").value("supplier1"))
+                .andExpect(jsonPath("$[0].supplierName").value("Supplier One"))
+                .andExpect(jsonPath("$[0].supplierStatus").value("ONBOARDING"))
+                .andExpect(jsonPath("$[0].userEmail").value(userEmail))
                 .andExpect(jsonPath("$[0].userRole").value("ADMIN"))
                 .andExpect(jsonPath("$[1].clientId").value("client2"))
+                .andExpect(jsonPath("$[1].clientName").value("Client Two"))
                 .andExpect(jsonPath("$[1].supplierId").value("supplier2"))
+                .andExpect(jsonPath("$[1].supplierName").value("Supplier Two"))
+                .andExpect(jsonPath("$[1].supplierStatus").value("APPROVED"))
+                .andExpect(jsonPath("$[1].userEmail").value(userEmail))
                 .andExpect(jsonPath("$[1].userRole").value("BASE"));
     }
 
@@ -104,6 +114,7 @@ class PermissionControllerTest {
         permission.setId(1L);
         permission.setClientSupplierId(10L);
         permission.setClientId(clientId);
+        permission.setClientName("Client One");
         permission.setSupplierId(supplierId);
         permission.setSupplierName("Supplier One");
         permission.setSupplierStatus(SupplierStatus.ONBOARDING);
@@ -122,7 +133,11 @@ class PermissionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].clientId").value(clientId))
+                .andExpect(jsonPath("$[0].clientName").value("Client One"))
                 .andExpect(jsonPath("$[0].supplierId").value(supplierId))
+                .andExpect(jsonPath("$[0].supplierName").value("Supplier One"))
+                .andExpect(jsonPath("$[0].supplierStatus").value("ONBOARDING"))
+                .andExpect(jsonPath("$[0].userEmail").value(userEmail))
                 .andExpect(jsonPath("$[0].userRole").value("ADMIN"));
     }
 
@@ -146,7 +161,7 @@ class PermissionControllerTest {
     }
 
     @Test
-    void getUserPermissions_WithSupplierIdButNoClientId_ShouldReturnBadRequest() throws Exception {
+    void getUserPermissions_WithOnlySupplierId_ShouldReturnBadRequest() throws Exception {
         // Given
         String userEmail = "test@example.com";
 
@@ -170,6 +185,34 @@ class PermissionControllerTest {
                 .with(mockAuthentication(userEmail)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
+    }
+
+    @Test
+    void getUserPermissions_WithEmptyClientId_ShouldReturnBadRequest() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+
+        // When & Then
+        mockMvc.perform(get("/api/permissions")
+                .param("clientId", "")
+                .param("supplierId", "supplier1")
+                .with(mockAuthentication(userEmail)))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
+    }
+
+    @Test
+    void getUserPermissions_WithEmptySupplierId_ShouldReturnBadRequest() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+
+        // When & Then
+        mockMvc.perform(get("/api/permissions")
+                .param("clientId", "client1")
+                .param("supplierId", "")
+                .with(mockAuthentication(userEmail)))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
     }
 
     @Test

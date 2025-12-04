@@ -21,6 +21,9 @@ public class UserPermissionResponse {
     @Schema(description = "Unique identifier for the client", example = "demo-client")
     private String clientId;
 
+    @Schema(description = "Name of client company", example = "Demo Client Co")
+    private String clientName;
+
     @Schema(description = "Unique identifier for the supplier", example = "supplier-123")
     private String supplierId;
 

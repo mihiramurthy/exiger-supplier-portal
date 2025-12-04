@@ -25,7 +25,7 @@ const mockTasks = {
 };
 
 export default function TaskDetailPage() {
-    const { id } = useParams(); // 👈 this grabs the dynamic task ID from the URL
+    const { id } = useParams();
     const task = mockTasks[id as keyof typeof mockTasks];
 
     if (!task) {

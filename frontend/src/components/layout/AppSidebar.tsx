@@ -19,6 +19,8 @@ import SignOutButton from "../auth/SignOutButton";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
+import AdminButton from "./AdminButton";
+import { useCompany } from "../context/CompanyContext";
 
 type navItem = {
   title: string;
@@ -37,6 +39,10 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
+  const { relationships, selectedCompanyId } = useCompany();
+  const isAdmin = relationships.some(
+    (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
+  );
 
   return (
     <>
@@ -81,6 +87,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              {isAdmin && <AdminButton />}
             </SidebarMenu>
           </SidebarGroup>
 

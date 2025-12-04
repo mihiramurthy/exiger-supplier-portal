@@ -48,23 +48,23 @@ export default async function AuthedLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const res = await fetchWithAuthServer<Relationship[]>({
-    path: "/api/relationship/my-relationships",
+  const relationshipsAndPermissions = await fetchWithAuthServer<Relationship[]>({
+    path: `/api/permissions`,
     method: "GET",
   });
 
-  if (!res.ok) {
-    console.error("Failed to fetch relationships:", res);
-    return <div>Failed to load relationships</div>;
+  if (!relationshipsAndPermissions.ok) {
+    console.error("Failed to fetch admin status: ", relationshipsAndPermissions);
+    throw new Error("Failed to fetch admin status");
   }
 
-  const relationships = res.data;
+  const relationships = relationshipsAndPermissions.data;
 
   return (
     <CompanyProvider
       initialData={{}}
       defaultCompanyId={"DEFAULT"}
-      initialRelationships={relationships}
+      initialRelationships={relationshipsAndPermissions.data}
     >
       <SidebarProvider>
         <div className="w-full flex flex-row min-h-screen overflow-hidden relative p-2">
