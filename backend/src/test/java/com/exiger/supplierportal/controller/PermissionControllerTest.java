@@ -161,7 +161,7 @@ class PermissionControllerTest {
     }
 
     @Test
-    void getUserPermissions_WithSupplierIdButNoClientId_ShouldReturnBadRequest() throws Exception {
+    void getUserPermissions_WithOnlySupplierId_ShouldReturnBadRequest() throws Exception {
         // Given
         String userEmail = "test@example.com";
 
@@ -185,6 +185,34 @@ class PermissionControllerTest {
                 .with(mockAuthentication(userEmail)))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
+    }
+
+    @Test
+    void getUserPermissions_WithEmptyClientId_ShouldReturnBadRequest() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+
+        // When & Then
+        mockMvc.perform(get("/api/permissions")
+                .param("clientId", "")
+                .param("supplierId", "supplier1")
+                .with(mockAuthentication(userEmail)))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
+    }
+
+    @Test
+    void getUserPermissions_WithEmptySupplierId_ShouldReturnBadRequest() throws Exception {
+        // Given
+        String userEmail = "test@example.com";
+
+        // When & Then
+        mockMvc.perform(get("/api/permissions")
+                .param("clientId", "client1")
+                .param("supplierId", "")
+                .with(mockAuthentication(userEmail)))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().string(containsString("Both clientId and supplierId must be provided together")));
     }
 
     @Test
