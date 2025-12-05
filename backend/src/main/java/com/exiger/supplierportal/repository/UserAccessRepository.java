@@ -119,4 +119,11 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
     Optional<ClientSupplier> findClientSupplierByUserEmailAndClientId(
         @Param("userEmail") String userEmail,
         @Param("clientId") String clientId);
+
+    /**
+     * Count the number of access entries for a specific user
+     * @param userEmail email of user account
+     * @return count of UserAccess entries for this user
+     */
+    long countByUserAccount_UserEmail(String userEmail);
 }
