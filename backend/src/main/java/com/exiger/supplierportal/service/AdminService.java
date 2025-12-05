@@ -102,6 +102,8 @@ public class AdminService {
         response.setDateAccountCreated(user.getDateCreated());
         response.setDateAccessCreated(access.getDateCreated());
         response.setDateAccessUpdated(access.getDateUpdated());
+        response.setUserAccessId(access.getId());
+        response.setClientSupplierId(access.getClientSupplier().getId());
         return response;
     }
 }

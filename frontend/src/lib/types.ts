@@ -129,6 +129,8 @@ export interface User {
   dateAccountCreated: string;
   dateAccessCreated: string;
   dateAccessUpdated: string;
+  userAccessId?: number;
+  clientSupplierId?: number;
 }
 
 export type PaginatedUsersResponse = {
