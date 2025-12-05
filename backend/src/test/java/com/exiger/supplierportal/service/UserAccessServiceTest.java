@@ -185,5 +185,70 @@ public class UserAccessServiceTest {
         assertEquals(1, accessList.size());
         assertEquals(testClientSupplier.getId(), accessList.get(0).getClientSupplierId());
     }
+
+    @Test
+    public void deactivateUserAccess_WhenUserHasMultipleAccesses_ShouldOnlyDeleteAccess() {
+        Client client2 = new Client();
+        client2.setClientId("client2");
+        client2.setClientName("Test Client 2");
+        entityManager.persist(client2);
+
+        ClientSupplier testClientSupplier2 = new ClientSupplier();
+        testClientSupplier2.setClient(client2);
+        testClientSupplier2.setSupplierId("supplier2");
+        testClientSupplier2.setSupplierName("Supplier Name 2");
+        testClientSupplier2.setStatus(SupplierStatus.APPROVED);
+        clientSupplierRepository.save(testClientSupplier2);
+        entityManager.flush();
+
+        UserAccessRequest request1 = new UserAccessRequest();
+        request1.setClientSupplierId(testClientSupplier.getId());
+        request1.setUserEmail(testUser.getUserEmail());
+        request1.setUserRole(UserRole.ADMIN);
+        userAccessService.createUserAccess(request1);
+
+        UserAccessRequest request2 = new UserAccessRequest();
+        request2.setClientSupplierId(testClientSupplier2.getId());
+        request2.setUserEmail(testUser.getUserEmail());
+        request2.setUserRole(UserRole.BASE);
+        userAccessService.createUserAccess(request2);
+
+        UserAccessResponse response = userAccessService.deactivateUserAccess(
+            testUser.getUserEmail(), 
+            testClientSupplier.getId()
+        );
+
+        assertNotNull(response);
+        assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
+        assertFalse(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId()));
+
+        assertTrue(userAccountRepository.existsById(testUser.getUserEmail()));
+
+        assertTrue(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier2.getId()));
+    }
+
+    @Test
+    public void deactivateUserAccess_WhenAccessNotFound_ShouldThrowException() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+            userAccessService.deactivateUserAccess(testUser.getUserEmail(), testClientSupplier.getId())
+        );
+        assertTrue(exception.getMessage().contains("User access does not exist"));
+    }
+
+    @Test
+    public void deactivateUserAccess_WhenInvalidClientSupplierId_ShouldThrowException() {
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+        userAccessService.createUserAccess(request);
+
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
+            userAccessService.deactivateUserAccess(testUser.getUserEmail(), 9999L)
+        );
+        assertTrue(exception.getMessage().contains("User access does not exist"));
+    }
 }
 
