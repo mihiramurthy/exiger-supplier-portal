@@ -72,7 +72,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
   );
 
-  console.log(isAdmin);
   return (
     <>
       {!open && (
