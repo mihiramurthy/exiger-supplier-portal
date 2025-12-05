@@ -110,11 +110,6 @@ export default function DashboardPage() {
         />
       )}
 
-      <iframe
-        className="h-[40rem]"
-        src="https://decisions-staging.oneexiger.com/Primary/?FlowId=01KBGQW6S1MP4CGTNVN0YPK75C&sessionid=01KBND48QMGWB2TAQ154T4FW9E&ForceFormat=true&testinput=StringValue&Location=Maximized&Chrome=Off"
-      ></iframe>
-
       {/* Row 1: My Tasks */}
       <Tasks />
 
