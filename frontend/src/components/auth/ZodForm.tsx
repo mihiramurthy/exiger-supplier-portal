@@ -24,6 +24,7 @@ type Props<T extends ZodObject<any>> = {
   extraFields?: React.ReactNode[];
   extraValues?: Record<string, any>;
   onSuccess?: () => void;
+  defaultValues?: Partial<z.infer<T>>;
 } & React.ComponentProps<"div">;
 
 export default function ZodForm<T extends ZodObject<any>>({
@@ -36,6 +37,7 @@ export default function ZodForm<T extends ZodObject<any>>({
   extraValues = {},
   extraFields,
   onSuccess,
+  defaultValues,
   ...props
 }: Props<T>) {
   const shape = validationSchema.shape;
@@ -46,6 +48,7 @@ export default function ZodForm<T extends ZodObject<any>>({
     formState: { errors },
   } = useForm({
     resolver: zodResolver(validationSchema),
+    defaultValues: defaultValues as any,
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -91,42 +94,38 @@ export default function ZodForm<T extends ZodObject<any>>({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader className="text-center">
-          <CardTitle className="text-xl">{formTitle}</CardTitle>
-          {formDescription && <CardDescription>{formDescription}</CardDescription>}
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(handleFormSubmit)}>
-            <FieldGroup>
-              {Object.entries(shape).map(([key, field]) => {
-                const inputType = getInputType(field as z.ZodType<any>);
-                return (
-                  <Field key={key}>
-                    <FieldLabel htmlFor={key}>{formatFieldName(key)}</FieldLabel>
-                    <Input id={key} type={inputType} {...register(key as any)} />
-                    {errors[key] && (
-                      <FieldDescription className="text-red-500">
-                        {(errors[key]?.message as string) || "Invalid input"}
-                      </FieldDescription>
-                    )}
-                  </Field>
-                );
-              })}
+    <Card className={cn("flex flex-col gap-6", className)} {...props}>
+      <CardHeader className="text-center">
+        <CardTitle className="text-xl">{formTitle}</CardTitle>
+        {formDescription && <CardDescription>{formDescription}</CardDescription>}
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit(handleFormSubmit)}>
+          <FieldGroup>
+            {Object.entries(shape).map(([key, field]) => {
+              const inputType = getInputType(field as z.ZodType<any>);
+              return (
+                <Field key={key}>
+                  <FieldLabel htmlFor={key}>{formatFieldName(key)}</FieldLabel>
+                  <Input id={key} type={inputType} {...register(key as any)} />
+                  {errors[key] && (
+                    <FieldDescription className="text-red-500">
+                      {(errors[key]?.message as string) || "Invalid input"}
+                    </FieldDescription>
+                  )}
+                </Field>
+              );
+            })}
 
-              {extraFields && extraFields.map((e, index) => (
-                <div key={index}>{e}</div>
-              ))}
-              <Field>
-                <Button type="submit" disabled={isLoading} className="w-full">
-                  {isLoading ? <Spinner /> : buttonText}
-                </Button>
-              </Field>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+            {extraFields && extraFields.map((e, index) => <div key={index}>{e}</div>)}
+            <Field>
+              <Button type="submit" disabled={isLoading} className="w-full">
+                {isLoading ? <Spinner /> : buttonText}
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

@@ -13,7 +13,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import EditAdminForm from './EditAdminForm'
+import EditAdminForm from "./EditAdminForm";
+import { toast } from "sonner";
 
 const PAGE_SIZE = 30;
 
@@ -28,11 +29,10 @@ type SortField =
 type SortOrder = "ascending" | "descending";
 
 interface AdminTableProps {
-  initialData: User[];
   initialMeta: PaginatedUsersResponse;
 }
 
-const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
+const AdminTable = ({ initialMeta }: AdminTableProps) => {
   const [usersPage, setUsersPage] = useState<PaginatedUsersResponse>(initialMeta);
   const [page, setPage] = useState(initialMeta.number);
   const [sortField, setSortField] = useState<SortField | null>(null);
@@ -157,18 +157,26 @@ const AdminTable = ({ initialData, initialMeta }: AdminTableProps) => {
                     <td className="p-2">{new Date(u.dateAccountCreated).toLocaleString()}</td>
                     <td className="p-2">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
                     <td className="p-2">
-                      <Dialog open={openDialogIndex === i} onOpenChange={(v) => { if (!v) setOpenDialogIndex(null); }}>
+                      <Dialog
+                        open={openDialogIndex === i}
+                        onOpenChange={(v) => {
+                          if (!v) setOpenDialogIndex(null);
+                        }}
+                      >
                         <Button onClick={() => setOpenDialogIndex(i)}>Edit</Button>
-                            <DialogContent className="">
-                            <DialogHeader>
-                              <DialogTitle>Edit User</DialogTitle>
-                              <EditAdminForm
-                                userAccessId={u.userAccessId}
-                                clientSupplierId={u.clientSupplierId}
-                                onSaved={() => { setOpenDialogIndex(null); fetchUsers(page); }}
-                              />
-                            </DialogHeader>
-                          </DialogContent>
+                        <DialogContent className="bg-card">
+                          <DialogHeader>
+                            <DialogTitle hidden>Edit User</DialogTitle>
+                            <EditAdminForm
+                              userInfo={u}
+                              onSaved={() => {
+                                toast.success("User updated successfully");
+                                setOpenDialogIndex(null);
+                                fetchUsers(page);
+                              }}
+                            />
+                          </DialogHeader>
+                        </DialogContent>
                       </Dialog>
                     </td>
                   </tr>
