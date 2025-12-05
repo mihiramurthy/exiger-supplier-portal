@@ -30,6 +30,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import Image from "next/image";
+import AdminButton from "./AdminButton";
+import { useCompany } from "../context/CompanyContext";
 
 // This is sample data.
 const data = {
@@ -65,6 +67,10 @@ const data = {
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
+  const { relationships, selectedCompanyId } = useCompany();
+  const isAdmin = relationships.some(
+    (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
+  );
 
   return (
     <>
@@ -120,6 +126,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   ) : null} */}
                 </SidebarMenuItem>
               ))}
+              {isAdmin && <AdminButton />}
             </SidebarMenu>
           </SidebarGroup>
 

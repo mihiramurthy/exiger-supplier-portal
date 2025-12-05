@@ -28,7 +28,7 @@ function ErrorContent() {
           <div className="space-y-3">
             {token && (
                 <Button
-                    onClick={() => router.push(`/`)}
+                    onClick={() => router.push(`/register?token=${token}`)}
                 >
                   Try Again
                 </Button>

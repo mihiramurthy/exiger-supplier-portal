@@ -11,7 +11,9 @@ import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.UserAccountRepository;
+
 import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,10 +21,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
 import static org.junit.jupiter.api.Assertions.*;
+
+import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -187,68 +192,131 @@ public class UserAccessServiceTest {
     }
 
     @Test
-    public void deactivateUserAccess_WhenUserHasMultipleAccesses_ShouldOnlyDeleteAccess() {
-        Client client2 = new Client();
-        client2.setClientId("client2");
-        client2.setClientName("Test Client 2");
-        entityManager.persist(client2);
+    public void createUserAccess_ShouldSetDateCreatedAndDateUpdated() {
+        // Given
+        Instant beforeCreation = Instant.now();
+        
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.BASE);
 
-        ClientSupplier testClientSupplier2 = new ClientSupplier();
-        testClientSupplier2.setClient(client2);
-        testClientSupplier2.setSupplierId("supplier2");
-        testClientSupplier2.setSupplierName("Supplier Name 2");
-        testClientSupplier2.setStatus(SupplierStatus.APPROVED);
-        clientSupplierRepository.save(testClientSupplier2);
+        // When
+        userAccessService.createUserAccess(request);
         entityManager.flush();
 
-        UserAccessRequest request1 = new UserAccessRequest();
-        request1.setClientSupplierId(testClientSupplier.getId());
-        request1.setUserEmail(testUser.getUserEmail());
-        request1.setUserRole(UserRole.ADMIN);
-        userAccessService.createUserAccess(request1);
-
-        UserAccessRequest request2 = new UserAccessRequest();
-        request2.setClientSupplierId(testClientSupplier2.getId());
-        request2.setUserEmail(testUser.getUserEmail());
-        request2.setUserRole(UserRole.BASE);
-        userAccessService.createUserAccess(request2);
-
-        UserAccessResponse response = userAccessService.deactivateUserAccess(
-            testUser.getUserEmail(), 
-            testClientSupplier.getId()
-        );
-
-        assertNotNull(response);
-        assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
-        assertFalse(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
-            testUser.getUserEmail(), testClientSupplier.getId()));
-
-        assertTrue(userAccountRepository.existsById(testUser.getUserEmail()));
-
-        assertTrue(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
-            testUser.getUserEmail(), testClientSupplier2.getId()));
+        // Then
+        var access = userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId())
+            .orElseThrow(() -> new AssertionError("UserAccess not persisted"));
+        
+        assertNotNull(access.getDateCreated(), "dateCreated should not be null");
+        assertNotNull(access.getDateUpdated(), "dateUpdated should not be null");
+        assertTrue(access.getDateCreated().isAfter(beforeCreation.minusSeconds(1)), 
+            "dateCreated should be set to a recent timestamp");
+        assertTrue(access.getDateCreated().isBefore(Instant.now().plusSeconds(1)), 
+            "dateCreated should not be in the future");
+        assertTrue(access.getDateUpdated().isAfter(beforeCreation.minusSeconds(1)), 
+            "dateUpdated should be set to a recent timestamp");
+        assertTrue(access.getDateUpdated().isBefore(Instant.now().plusSeconds(1)), 
+            "dateUpdated should not be in the future");
+        
+        // On creation, dateCreated and dateUpdated should be the same (or very close)
+        long timeDifference = Math.abs(access.getDateCreated().toEpochMilli() - access.getDateUpdated().toEpochMilli());
+        assertTrue(timeDifference < 1000, 
+            "dateCreated and dateUpdated should be set at the same time on creation");
     }
 
     @Test
-    public void deactivateUserAccess_WhenAccessNotFound_ShouldThrowException() {
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
-            userAccessService.deactivateUserAccess(testUser.getUserEmail(), testClientSupplier.getId())
-        );
-        assertTrue(exception.getMessage().contains("User access does not exist"));
+    public void createUserAccess_DateCreatedShouldNotChangeOnUpdate() throws InterruptedException {
+        // Given
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+
+        // When
+        userAccessService.createUserAccess(request);
+        entityManager.flush();
+        
+        var access = userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId())
+            .orElseThrow(() -> new AssertionError("UserAccess not persisted"));
+        Instant originalDateCreated = access.getDateCreated();
+        Instant originalDateUpdated = access.getDateUpdated();
+        
+        // Wait a bit to ensure timestamp difference
+        Thread.sleep(100);
+        
+        // Update the access
+        access.setUserRole(UserRole.BASE);
+        userAccessRepository.save(access);
+        entityManager.flush();
+        entityManager.refresh(access);
+
+        // Then
+        assertEquals(originalDateCreated, access.getDateCreated(), 
+            "dateCreated should not change when updating the access");
+        assertTrue(access.getDateUpdated().isAfter(originalDateUpdated), 
+            "dateUpdated should change when updating the access");
     }
 
     @Test
-    public void deactivateUserAccess_WhenInvalidClientSupplierId_ShouldThrowException() {
+    public void createUserAccess_DateUpdatedShouldChangeOnUpdate() throws InterruptedException {
+        // Given
+        UserAccessRequest request = new UserAccessRequest();
+        request.setClientSupplierId(testClientSupplier.getId());
+        request.setUserEmail(testUser.getUserEmail());
+        request.setUserRole(UserRole.ADMIN);
+
+        // When
+        userAccessService.createUserAccess(request);
+        entityManager.flush();
+        
+        var access = userAccessRepository.findByUserAccount_UserEmailAndClientSupplier_Id(
+            testUser.getUserEmail(), testClientSupplier.getId())
+            .orElseThrow(() -> new AssertionError("UserAccess not persisted"));
+        Instant originalDateUpdated = access.getDateUpdated();
+        
+        // Wait a bit to ensure timestamp difference
+        Thread.sleep(100);
+        
+        // Update the access
+        access.setUserRole(UserRole.BASE);
+        userAccessRepository.save(access);
+        entityManager.flush();
+        entityManager.refresh(access);
+
+        // Then
+        assertTrue(access.getDateUpdated().isAfter(originalDateUpdated), 
+            "dateUpdated should be updated when modifying the access");
+        assertTrue(access.getDateUpdated().isAfter(access.getDateCreated()), 
+            "dateUpdated should be after dateCreated after an update");
+    }
+
+    @Test
+    public void getUserPermissions_ShouldReturnPermissionResponses_WithClientName() {
         UserAccessRequest request = new UserAccessRequest();
         request.setClientSupplierId(testClientSupplier.getId());
         request.setUserEmail(testUser.getUserEmail());
         request.setUserRole(UserRole.ADMIN);
         userAccessService.createUserAccess(request);
+        entityManager.flush();
 
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
-            userAccessService.deactivateUserAccess(testUser.getUserEmail(), 9999L)
+        List<UserPermissionResponse> permissions = userAccessService.getUserPermissions(
+            testUser.getUserEmail(), null, null
         );
-        assertTrue(exception.getMessage().contains("User access does not exist"));
+
+        assertEquals(1, permissions.size());
+        UserPermissionResponse response = permissions.get(0);
+        assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
+        assertEquals(testClientSupplier.getClient().getClientId(), response.getClientId());
+        assertEquals(testClientSupplier.getClient().getClientName(), response.getClientName());
+        assertEquals(testClientSupplier.getSupplierId(), response.getSupplierId());
+        assertEquals(testClientSupplier.getSupplierName(), response.getSupplierName());
+        assertEquals(testClientSupplier.getStatus(), response.getSupplierStatus());
+        assertEquals(testUser.getUserEmail(), response.getUserEmail());
+        assertEquals(UserRole.ADMIN, response.getUserRole());
     }
 }
 

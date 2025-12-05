@@ -2,8 +2,10 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccountRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.UserAccessResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccountResponse;
 import com.exiger.supplierportal.exception.InvalidApiTokenException;
+import com.exiger.supplierportal.service.UserAccessService;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -20,10 +22,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
- * REST Controller for managing creation of suppliers.
- * Provides API endpoints for external tools to create supplier objects using API token authentication.
+ * REST Controller for managing creation of user accounts.
+ * Provides API endpoints for external tools to create user account objects using API token authentication.
  */
-@Tag(name = "Supplier Management", description = "Operations for managing suppliers")
+@Tag(name = "User Account Management", description = "Operations for managing user accounts")
 @RestController
 @RequestMapping("/api/user")
 @Validated
@@ -91,7 +93,9 @@ public class UserAccountController {
     public ResponseEntity<UserAccessResponse> deactivateUserAccess(
             @PathVariable String userEmail,
             @PathVariable Long clientSupplierId,
-            @RequestHeader(value = "Authorization", required = false) String authHeader) {
+            @RequestHeader(value = "Authorization", required = false)
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            String authHeader) {
         
         if (authHeader == null) {
             throw new InvalidApiTokenException("Missing Authorization header");
