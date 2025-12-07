@@ -1,51 +1,31 @@
-"use client";
 import AboutTable from "@/components/about/AboutTable";
 import { getThirdPartiesAction, getThirdPartyByIdAction } from "@/lib/exiger_api/exiger-actions";
-import { ThirdPartyData } from "@/lib/types";
-import { useEffect, useState } from "react";
 
-export default function AboutPage() {
-  const [thirdPartyData, setThirdPartyData] = useState<ThirdPartyData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+// TODO: update with real third party id
+const getExigerData = async () => {
+  // Step 1: Fetch all third parties
+  const result = await getThirdPartiesAction();
 
-  useEffect(() => {
-    const fetchThirdParties = async () => {
-      setLoading(true);
-      setError(null);
+  if (!result.ok) {
+    throw new Error(result.error);
+  }
 
-      try {
-        // Step 1: Fetch all third parties
-        const result = await getThirdPartiesAction();
+  // Step 2: Get some random third party's ID
+  const thirdParties = result.data;
+  const thirdPartyId = thirdParties[1].id;
 
-        if (!result.ok) {
-          setError(result.error);
-          setLoading(false);
-          return;
-        }
+  // fetch data for that third party
+  const thirdPartyIdRes = await getThirdPartyByIdAction(thirdPartyId);
 
-        // Step 2: Get some random third party's ID
-        const thirdParties = result.data;
-        const thirdPartyId = thirdParties[1].id;
+  if (thirdPartyIdRes.ok) {
+    return thirdPartyIdRes.data;
+  } else {
+    throw new Error(thirdPartyIdRes.error);
+  }
+};
 
-        // fetch data for that third party
-        const thirdPartyIdRes = await getThirdPartyByIdAction(thirdPartyId);
-
-        if (thirdPartyIdRes.ok) {
-          setThirdPartyData(thirdPartyIdRes.data);
-          console.log(thirdPartyIdRes.data);
-        } else {
-          setError(thirdPartyIdRes.error);
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Unknown error");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchThirdParties();
-  }, []);
+export default async function AboutPage() {
+  const thirdPartyData = await getExigerData();
 
   const getInsightScoreShape = (insightScore: string) => {
     switch (insightScore) {
@@ -68,14 +48,6 @@ export default function AboutPage() {
   };
   return (
     <div className="min-w-10xl mx-auto">
-      {loading && <p className="text-gray-600">Loading...</p>}
-
-      {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-          Error: {error}
-        </div>
-      )}
-
       {thirdPartyData && (
         <>
           <div className="space-y-4">
