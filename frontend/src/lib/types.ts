@@ -96,6 +96,10 @@ export type ThirdPartyData = {
   region: string;
   postalCode: string;
   country: string;
+  dateUpdated: string;
+  requestorFullName: string;
+  requestorEmail: string;
+  submissionType?: string;
 };
 
 // Possible values RelationshipStatus could have based off of Exiger API docs

@@ -17,6 +17,10 @@ type AboutTableProps = Pick<
   | "postalCode"
   | "city"
   | "region"
+  | "dateUpdated"
+  | "requestorFullName"
+  | "requestorEmail"
+  | "submissionType"
 >;
 
 function AboutTable({
@@ -30,6 +34,10 @@ function AboutTable({
   thirdPartyId,
   city,
   region,
+  dateUpdated,
+  requestorFullName,
+  requestorEmail,
+  submissionType,
 }: AboutTableProps) {
   const fields = {
     "Company Name": name,
@@ -62,7 +70,7 @@ function AboutTable({
       <CardHeader>
         <CardTitle>About</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex h-full">
         <Table>
           <TableBody>
             {Object.entries(fields).map(([label, value]) => (
@@ -86,6 +94,32 @@ function AboutTable({
             ))}
           </TableBody>
         </Table>
+
+        <div className="grid grid-cols-2 text-sm border-l pl-3 ml-3 min-w-xs">
+          {/* Last Updated */}
+          <div className="flex flex-col">
+            <span className="text-gray-600">Last Updated</span>
+            <span className="font-medium">{dateUpdated}</span>
+          </div>
+
+          {/* Profile Requested By */}
+          <div className="flex flex-col">
+            <span className="text-gray-600">Profile requested By</span>
+            <span className="font-medium">{requestorFullName}</span>
+          </div>
+
+          {/* Profile Owner */}
+          <div className="flex flex-col">
+            <span className="text-gray-600">Profile owner</span>
+            <span className="font-medium">{requestorEmail}</span>
+          </div>
+
+          {/* Submission Type */}
+          <div className="flex flex-col">
+            <span className="text-gray-600">Submission Type</span>
+            <span className="font-medium">{submissionType}</span>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
