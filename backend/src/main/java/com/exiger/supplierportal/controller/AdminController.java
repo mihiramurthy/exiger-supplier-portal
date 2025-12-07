@@ -164,7 +164,7 @@ public class AdminController {
             @RequestParam(required = false) String lastName,
             @RequestParam(required = false) String email,
             @RequestParam(required = false) UserRole userRole,
-            @PageableDefault(size = 10, sort = "userAccount", direction = Sort.Direction.ASC) Pageable pageable
+            @PageableDefault(size = 10, sort = "userAccount.userEmail", direction = Sort.Direction.ASC) Pageable pageable
     ) {
         // Authorization check
         if (!accessEvaluator.isAdmin(clientSupplierId)) {
