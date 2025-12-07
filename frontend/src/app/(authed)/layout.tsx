@@ -58,8 +58,6 @@ export default async function AuthedLayout({
     throw new Error("Failed to fetch admin status");
   }
 
-  const relationships = relationshipsAndPermissions.data;
-
   return (
     <CompanyProvider
       initialData={{}}

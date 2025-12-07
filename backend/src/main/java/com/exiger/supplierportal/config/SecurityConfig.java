@@ -43,7 +43,7 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email").permitAll()
+                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
@@ -73,7 +73,7 @@ public class SecurityConfig {
         List<String> allowedOrigins = Arrays.asList(corsAllowedOrigins.split(","));
         configuration.setAllowedOriginPatterns(allowedOrigins);
         
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true); // Critical for JSESSIONID cookie
         configuration.setMaxAge(3600L);

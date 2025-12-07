@@ -34,13 +34,11 @@ export default function RegistrationForm({ token }: { token: string }) {
     firstName: z
       .string()
       .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces")
-      .min(1, "Must be at least 1 character")
-      .max(100, "Must be at least 100 characters"),
+      .min(1, "Must be at least 1 character"),
     lastName: z
       .string()
       .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces")
-      .min(1, "Must be at least 1 character")
-      .max(100, "Must be at least 100 characters"),
+      .min(1, "Must be at least 1 character"),
   });
 
   const router = useRouter();
