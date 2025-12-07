@@ -9,8 +9,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarProvider,
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
@@ -20,51 +18,25 @@ import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  icons,
-  LayoutGrid,
-  ListCheck,
-  PackageSearch,
-  Send,
-  TriangleAlert,
-} from "lucide-react";
 import Image from "next/image";
 import AdminButton from "./AdminButton";
 import { useCompany } from "../context/CompanyContext";
 
-// This is sample data.
-const data = {
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: <LayoutGrid />,
-    },
-    {
-      title: "Orders",
-      url: "/orders",
-      icon: <PackageSearch />,
-    },
-    {
-      title: "Risk Analysis",
-      url: "/risk-analysis",
-      icon: <TriangleAlert />,
-    },
-    {
-      title: "Tasks",
-      url: "/tasks",
-      icon: <ListCheck />,
-    },
-    {
-      title: "Chat",
-      url: "/chat",
-      icon: <Send />,
-    },
-  ],
+type navItem = {
+  title: string;
+  url: string;
+  icon: React.ReactNode;
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+type AppSidebarData = {
+  navMain: navItem[];
+};
+
+type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+  data: AppSidebarData;
+};
+
+export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
   const pathname = usePathname().toLowerCase().substring(1);
   const { relationships, selectedCompanyId } = useCompany();
@@ -113,17 +85,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       {item.title}
                     </Link>
                   </SidebarMenuButton>
-                  {/* {item.items?.length ? (
-                    <SidebarMenuSub className="ml-0 border-l-0 px-1.5">
-                      {item.items.map((item) => (
-                        <SidebarMenuSubItem key={item.title}>
-                          <SidebarMenuSubButton asChild isActive={item.isActive}>
-                            <a href={item.url}>{item.title}</a>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  ) : null} */}
                 </SidebarMenuItem>
               ))}
               {isAdmin && <AdminButton />}

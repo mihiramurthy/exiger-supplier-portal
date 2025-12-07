@@ -12,7 +12,6 @@ export default async function DashboardLayout({ children }: DashboardLayoutProps
 
   try {
     authToken = await getExigerAuthToken();
-
     if (authToken) {
       try {
         // TODO: API call here

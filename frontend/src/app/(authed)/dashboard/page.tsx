@@ -117,18 +117,7 @@ export default function DashboardPage() {
       <div className="flex flex-row space-x-4">
         {/* Purchase Orders */}
         <PurchaseOrdersCard />
-        {/* <Card className="flex-1">
-          <CardHeader>
-            <CardTitle>
-              <h2 className="text-2xl font-semibold">Purchase Orders</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p>Purchase Orders for {selectedCompanyId} here</p>
-          </CardContent>
-        </Card> */}
 
-        {/* Risk History */}
         <Card className="flex-1">
           <CardHeader>
             <CardTitle>
