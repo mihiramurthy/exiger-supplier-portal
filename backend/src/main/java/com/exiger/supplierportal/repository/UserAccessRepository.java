@@ -126,4 +126,30 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @return count of UserAccess entries for this user
      */
     long countByUserAccount_UserEmail(String userEmail);
+
+
+    /**
+     * Search for users belonging to a clientSupplierId with optional filters.
+     *
+     * @param clientSupplierId required client-supplier relationship id
+     * @param firstName optional partial match (case-insensitive)
+     * @param lastName optional partial match (case-insensitive)
+     * @param email optional partial match (case-insensitive)
+     * @param userRole optional exact role match
+     */
+    @Query("""
+        SELECT ua
+        FROM UserAccess ua
+        WHERE ua.clientSupplier.id = :clientSupplierId
+        AND (:firstName IS NULL OR LOWER(ua.userAccount.firstName) LIKE %:firstName%)
+        AND (:lastName IS NULL OR LOWER(ua.userAccount.lastName) LIKE %:lastName%)
+        AND (:email IS NULL OR LOWER(ua.userAccount.userEmail) LIKE %:email%)
+        AND (:userRole IS NULL OR ua.userRole = :userRole)""")
+    Page<UserAccess> searchAdminUsers(
+            @Param("clientSupplierId") Long clientSupplierId,
+            @Param("firstName") String firstName,
+            @Param("lastName") String lastName,
+            @Param("email") String email,
+            @Param("userRole") UserRole userRole,
+            Pageable pageable);
 }

@@ -77,19 +77,39 @@ public class AdminService {
     }
 
     /**
-     * Gets all user account and access information that have access to a client-supplier relationship
-     * @param request clientSupplierId
-     * @param pageable Pageable object for pagination
-     * @return Page of AdminUserResponse, which contains user access info (e.g. role) and account info (e.g. email and name)
+     * Get paginated list of AdminUserResponse with optional filters.
      */
     public Page<AdminUserResponse> getAdminUsers(AdminUserRequest request, Pageable pageable) {
-        Page<UserAccess> userAccesses = userAccessService.getUserAccessPageByClientSupplierId(request.getClientSupplierId(), pageable);
+        // Normalize inputs for case-insensitive partial match
+        String firstName = request.getFirstName() == null ? null : request.getFirstName().toLowerCase();
+        String lastName  = request.getLastName()  == null ? null : request.getLastName().toLowerCase();
+        String email     = request.getEmail()     == null ? null : request.getEmail().toLowerCase();
+        UserRole userRole = request.getUserRole();
+
+        // Fetch filtered UserAccess page
+        Page<UserAccess> userAccesses = userAccessService.getFilteredUserAccess(
+                request.getClientSupplierId(),
+                firstName,
+                lastName,
+                email,
+                userRole,
+                pageable
+        );
+
+        // Map to AdminUserResponse DTO
         return userAccesses.map(this::convertToAdminUserResponse);
     }
 
+
     /**
-     * Convert UserAccess object to AdminUserResponse
-     * Fetches UserAccount attributes along with existing UserAccess attributes
+     * Retrieves a paginated list of AdminUserResponse objects for a given client-supplier relationship,
+     * applying optional filters for firstName, lastName, email, and userRole.
+     * Converts UserAccess entities to AdminUserResponse DTOs.
+     *
+     * @param request AdminUserRequest containing clientSupplierId and optional filter fields
+     * @param pageable pagination and sorting information
+     * @return a Page of AdminUserResponse objects matching the provided filters
+     * @throws IllegalArgumentException if clientSupplierId is null or invalid
      */
     private AdminUserResponse convertToAdminUserResponse(UserAccess access) {
         AdminUserResponse response = new AdminUserResponse();
