@@ -92,6 +92,9 @@ export type ThirdPartyData = {
   alternateNames: string[];
   corporateRegistrationNumber: string;
   address: string;
+  city: string;
+  region: string;
+  postalCode: string;
   country: string;
 };
 

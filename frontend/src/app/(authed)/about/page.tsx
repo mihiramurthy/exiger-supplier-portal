@@ -1,4 +1,5 @@
 "use client";
+import AboutTable from "@/components/about/AboutTable";
 import { getThirdPartiesAction, getThirdPartyByIdAction } from "@/lib/exiger_api/exiger-actions";
 import { ThirdPartyData } from "@/lib/types";
 import { useEffect, useState } from "react";
@@ -23,9 +24,9 @@ export default function AboutPage() {
           return;
         }
 
-        // Step 2: Get the first third party's ID
+        // Step 2: Get some random third party's ID
         const thirdParties = result.data;
-        const thirdPartyId = thirdParties[0].id;
+        const thirdPartyId = thirdParties[1].id;
 
         // fetch data for that third party
         const thirdPartyIdRes = await getThirdPartyByIdAction(thirdPartyId);
@@ -45,10 +46,23 @@ export default function AboutPage() {
     fetchThirdParties();
   }, []);
 
-  return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-bold mb-6">Third Party Details</h1>
+  const getInsightScoreColor = (insightScore: string) => {
+    switch (insightScore) {
+      case "High":
+        return "bg-red-400";
+      case "Medium":
+        return "bg-orange-400";
+      case "Low":
+        return "bg-green-400";
+      case "Pending":
+        return "bg-gray-400";
+      default:
+        return "bg-gray-400";
+    }
+  };
 
+  return (
+    <div className="p-6 min-w-10xl mx-auto">
       {loading && <p className="text-gray-600">Loading...</p>}
 
       {error && (
@@ -58,36 +72,46 @@ export default function AboutPage() {
       )}
 
       {thirdPartyData && (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse border border-gray-300">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
-                  Company Name
-                </th>
-                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
-                  Corporate Registration Number
-                </th>
-                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
-                  3rd-Party ID
-                </th>
-                <th className="border border-gray-300 px-4 py-2 text-left font-semibold">
-                  Address
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="hover:bg-gray-50">
-                <td className="border border-gray-300 px-4 py-2">{thirdPartyData.name}</td>
-                <td className="border border-gray-300 px-4 py-2">
-                  {thirdPartyData.corporateRegistrationNumber}
-                </td>
-                <td className="border border-gray-300 px-4 py-2">{thirdPartyData.thirdPartyId}</td>
-                <td className="border border-gray-300 px-4 py-2">{thirdPartyData.address}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <>
+          <div className="space-y-4">
+            {/* Header Section */}
+            <div className="flex items-start gap-6 mb-10">
+              {/* Score Circle */}
+              <div className="flex flex-col items-center flex-shrink-0">
+                <div
+                  className={`w-20 h-20 rounded-full flex items-center justify-center text-white font-bold text-2xl ${getInsightScoreColor(thirdPartyData.insightScore)}`}
+                ></div>
+              </div>
+
+              <div className="flex flex-col gap-4 pt-2">
+                <div>
+                  <h1 className="text-2xl font-bold">{thirdPartyData.name}</h1>
+                </div>
+
+                <div className="flex flex-row gap-2">
+                  {/* if we have insightScore number, render it out */}
+                  {thirdPartyData.insightScoreValue && (
+                    <p className="text-lg font-semibold">{thirdPartyData.insightScoreValue}</p>
+                  )}
+
+                  <p className="text-lg font-medium">{thirdPartyData.insightScore}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <AboutTable
+            name={thirdPartyData.name}
+            alternateNames={thirdPartyData.alternateNames}
+            corporateRegistrationNumber={thirdPartyData.corporateRegistrationNumber}
+            address={thirdPartyData.address}
+            country={thirdPartyData.country}
+            website={thirdPartyData.website}
+            relationshipStatus={thirdPartyData.relationshipStatus}
+            thirdPartyId={thirdPartyData.thirdPartyId}
+            postalCode={thirdPartyData.postalCode}
+            city={thirdPartyData.city}
+          />
+        </>
       )}
     </div>
   );

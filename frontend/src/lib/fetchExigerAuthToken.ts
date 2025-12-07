@@ -1,6 +1,6 @@
 import { ExigerAuthToken } from "./types/auth.types";
 
-const ACCESS_TOKEN_URL = "https://exigertrust.exiger.com/oauth2/aus1o6xrd5rQebYhn358/v1/token";
+const ACCESS_TOKEN_BASE_URL = "https://exigertrust.exiger.com/oauth2/aus1o6xrd5rQebYhn358/v1/token";
 
 export async function getExigerAuthToken(): Promise<ExigerAuthToken> {
   const clientId = process.env.EXIGER_CLIENT_ID;
@@ -34,7 +34,7 @@ export async function getExigerAuthToken(): Promise<ExigerAuthToken> {
       },
     };
 
-    const response = await fetch(ACCESS_TOKEN_URL, fetchOptions);
+    const response = await fetch(ACCESS_TOKEN_BASE_URL, fetchOptions);
 
     if (!response.ok) {
       throw new Error(`Token request failed: ${response.statusText}`);
