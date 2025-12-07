@@ -52,6 +52,7 @@ export default async function AuthedLayout({
     path: `/api/permissions`,
     method: "GET",
   });
+  console.log("Fetched relationships and permissions: ", relationshipsAndPermissions);
 
   if (!relationshipsAndPermissions.ok) {
     console.error("Failed to fetch admin status: ", relationshipsAndPermissions);
