@@ -78,7 +78,14 @@ public class AdminService {
     }
 
     /**
-     * Get paginated list of AdminUserResponse with optional filters.
+     * Retrieves a paginated list of AdminUserResponse objects for a given client-supplier relationship,
+     * applying optional filters for firstName, lastName, email, and userRole.
+     * Converts UserAccess entities to AdminUserResponse DTOs.
+     *
+     * @param request AdminUserRequest containing clientSupplierId and optional filter fields
+     * @param pageable pagination and sorting information
+     * @return a Page of AdminUserResponse objects matching the provided filters
+     * @throws IllegalArgumentException if clientSupplierId is null or invalid
      */
     public Page<AdminUserResponse> getAdminUsers(AdminUserRequest request, Pageable pageable) {
         // Normalize inputs for case-insensitive partial match
@@ -101,16 +108,16 @@ public class AdminService {
         return userAccesses.map(this::convertToAdminUserResponse);
     }
 
-
     /**
-     * Retrieves a paginated list of AdminUserResponse objects for a given client-supplier relationship,
-     * applying optional filters for firstName, lastName, email, and userRole.
-     * Converts UserAccess entities to AdminUserResponse DTOs.
+     * Converts a UserAccess entity into an AdminUserResponse DTO.
+     * 
+     * This method extracts relevant fields from both the UserAccess and the associated
+     * UserAccount entities, including personal details, role, creation and update dates,
+     * and IDs for tracking purposes. It is used to transform data for API responses
+     * without exposing the full entity structure.
      *
-     * @param request AdminUserRequest containing clientSupplierId and optional filter fields
-     * @param pageable pagination and sorting information
-     * @return a Page of AdminUserResponse objects matching the provided filters
-     * @throws IllegalArgumentException if clientSupplierId is null or invalid
+     * @param access the UserAccess entity to convert
+     * @return an AdminUserResponse DTO containing the mapped fields
      */
     private AdminUserResponse convertToAdminUserResponse(UserAccess access) {
         AdminUserResponse response = new AdminUserResponse();
