@@ -7,9 +7,10 @@ CREATE TABLE IF NOT EXISTS client (
 );
 
 CREATE TABLE IF NOT EXISTS user_account (
-	user_email VARCHAR(255) PRIMARY KEY,
-	first_name VARCHAR(100) NOT NULL,
-	last_name VARCHAR(100) NOT NULL
+    user_email VARCHAR(255) PRIMARY KEY,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    date_created TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS client_supplier (
@@ -22,11 +23,13 @@ CREATE TABLE IF NOT EXISTS client_supplier (
 );
 
 CREATE TABLE IF NOT EXISTS user_access (
-	id BIGSERIAL PRIMARY KEY,
-	client_supplier_id BIGINT NOT NULL REFERENCES client_supplier(id) ON DELETE CASCADE,
-	user_email VARCHAR(255) NOT NULL REFERENCES user_account(user_email) ON DELETE CASCADE,
-	user_role VARCHAR(32) NOT NULL,
-	CONSTRAINT uq_user_access UNIQUE (client_supplier_id, user_email)
+    id BIGSERIAL PRIMARY KEY,
+    client_supplier_id BIGINT NOT NULL REFERENCES client_supplier(id) ON DELETE CASCADE,
+    user_email VARCHAR(255) NOT NULL REFERENCES user_account(user_email) ON DELETE CASCADE,
+    user_role VARCHAR(32) NOT NULL,
+    date_created TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    date_updated TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_user_access UNIQUE (client_supplier_id, user_email)
 );
 
 CREATE TABLE IF NOT EXISTS registration (
