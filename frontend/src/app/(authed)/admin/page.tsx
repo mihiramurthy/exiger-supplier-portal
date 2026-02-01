@@ -1,11 +1,13 @@
 import AdminTable from "@/components/admin/AdminTable";
+import { AddUserDialog } from "@/components/auth/AddUserDialog";
+import { FilterBar } from "@/components/auth/FilterBar";
 import { fetchWithAuthServer } from "@/lib/fetch.server";
 import { PaginatedUsersResponse } from "@/lib/types";
 
 export default async function AdminPage() {
   //update the types later
   const response = await fetchWithAuthServer<PaginatedUsersResponse>({
-    path: `/api/admin/users?clientSupplierId=4&page=0&size=30`, //hard coded id for now, will update later once backend is updated
+    path: `/api/admin/users?clientSupplierId=3&page=0&size=30`, //TODO: hard coded id for now, will update later once backend is updated
     method: "GET",
   });
   if (!response.ok) {
@@ -15,8 +17,7 @@ export default async function AdminPage() {
 
   const data = response.data;
   return (
-    <main className="p-4 mt-12">
-      <h1 className="text-xl font-bold mb-4">User Management</h1>
+    <main className="">
       <AdminTable initialMeta={data} />
     </main>
   );

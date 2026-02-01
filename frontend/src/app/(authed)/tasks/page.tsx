@@ -1,10 +1,8 @@
-// "use client";
+"use client";
 import { useCompany } from "@/components/context/CompanyContext";
 import MetricsCard from "@/components/dashboard/MetricsCard";
-import Tasks from "@/components/dashboard/TasksCard";
+import Tasks, { makePossessive } from "@/components/dashboard/TasksCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-//import { useCompany } from "@/components/context/CompanyContext";
 
 type Task = {
   id: string;
@@ -15,17 +13,20 @@ type Task = {
 };
 
 export default function TasksPage() {
+  const { selectedCompanyId } = useCompany();
+  const companyName =
+    selectedCompanyId === "DEFAULT" ? "All Customers\'" : makePossessive(selectedCompanyId);
   return (
     <Card className="h-full">
       <CardHeader>
         <CardTitle>
-          <h2 className="text-2xl font-semibold">My Tasks</h2>
+          <h2 className="text-2xl font-semibold">{companyName} Task Overview</h2>
         </CardTitle>
       </CardHeader>
       <CardContent className="w-full h-full !p-0">
         <iframe
           className="w-full min-h-[40rem] h-full"
-          src="https://decisions-staging.oneexiger.com/Primary/?PageId=01KAY466CVV67PG16BBFRYHJDA&CaseId.Value=01KBQSNZYH7MY2SWG0DA541QBH&InstanceName=Primary"
+          src="https://decisions-staging.oneexiger.com/Primary/?PageId=01KAY466CVV67PG16BBFRYHJDA&CaseId.Value=01KC294Y6NWRBD8VK1MH3EZXY0&InstanceName=Primary"
         ></iframe>
       </CardContent>
     </Card>

@@ -5,15 +5,15 @@ import MetricsCard from "@/components/dashboard/MetricsCard";
 import PurchaseOrdersCard from "@/components/dashboard/PurchaseOrdersCard";
 import Tasks from "@/components/dashboard/TasksCard";
 import TasksTable from "@/components/dashboard/TasksTable";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 import { useMemo, useState } from "react";
+import RiskHistoryCard from "@/components/dashboard/RiskHistoryCard";
 
 const mockTaskData: TaskData[] = [
   {
     id: "1",
     task: "Purchase order details",
-    company: "Acme Corp",
+    company: "Hilton",
     dueDate: "2025-11-15",
     status: "pending",
   },
@@ -27,14 +27,14 @@ const mockTaskData: TaskData[] = [
   {
     id: "3",
     task: "Supplier billing questionnaire",
-    company: "Global Supplies",
+    company: "Tesco",
     dueDate: "2025-11-10",
     status: "completed",
   },
   {
     id: "4",
     task: "Required documents",
-    company: "Acme Corp",
+    company: "Tesco",
     dueDate: "2025-11-25",
     status: "pending",
   },
@@ -101,37 +101,26 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col w-full h-full gap-4">
-      {selectedCompanyId === "DEFAULT" && (
+      {selectedCompanyId === "DEFAULT" ? (
         <TasksTable
           tasks={sortedTasks}
           sortField={sortField}
           sortOrder={sortOrder}
           onSort={handleSort}
         />
+      ) : (
+        <Tasks />
       )}
-
-      {/* Row 1: My Tasks */}
-      <Tasks />
 
       {/* Row 2 */}
       <div className="flex flex-row space-x-4">
+        <RiskHistoryCard />
+
         {/* Purchase Orders */}
         <PurchaseOrdersCard />
-
-        <Card className="flex-1">
-          <CardHeader>
-            <CardTitle>
-              <h2 className="text-2xl font-semibold">Risk History</h2>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p>Risk History for {selectedCompanyId} here</p>
-          </CardContent>
-        </Card>
       </div>
 
-      {/* Row 3: Metrics */}
-      <div className="flex flex-row space-x-6">
+      {/* <div className="flex flex-row space-x-6">
         {metricsPercentages.map((percentage, index) => {
           return <MetricsCard key={index} percentage={percentage}></MetricsCard>;
         })}
@@ -162,7 +151,7 @@ export default function DashboardPage() {
             </li>
           </ul>
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 }

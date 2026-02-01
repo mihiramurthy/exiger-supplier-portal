@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ArrowUp, ArrowDown, ArrowUpDown, ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight, ChevronLeft } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuthClient } from "@/lib/fetch.client";
@@ -15,8 +15,10 @@ import {
 } from "@/components/ui/dialog";
 import EditAdminForm from "./EditAdminForm";
 import { toast } from "sonner";
+import { AddUserDialog } from "../auth/AddUserDialog";
+import { FilterBar } from "../auth/FilterBar";
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 15;
 
 type SortField =
   | "firstName"
@@ -40,7 +42,7 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
 
   async function fetchUsers(pageNumber: number) {
     const response = await fetchWithAuthClient<PaginatedUsersResponse>({
-      path: `/api/admin/users?clientSupplierId=4&page=${pageNumber}&size=${usersPage.size}`, // TODO: Update clientSupplierId later when it is un url
+      path: `/api/admin/users?clientSupplierId=3&page=${pageNumber}&size=${PAGE_SIZE}`, // TODO: Update clientSupplierId later when it is un url
       method: "GET",
     });
 
@@ -96,12 +98,13 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
 
   return (
     <Card>
-      <CardHeader className="text-xl">Users</CardHeader>
+      <CardHeader className="text-xl font-bold">User Management</CardHeader>
       <CardContent>
         {!usersPage ? (
           <p>Loading users...</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto flex flex-col gap-5">
+            <FilterBar />
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b">
@@ -148,13 +151,13 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
               <tbody>
                 {sortedUsers.map((u, i) => (
                   <tr key={i} className="border-b hover:bg-muted/50">
-                    <td className="p-1.5">{u.firstName}</td>
-                    <td className="p-1.5">{u.lastName}</td>
-                    <td className="p-1.5">{u.userEmail}</td>
-                    <td className="p-1.5">{u.userRole}</td>
-                    <td className="p-1.5">{new Date(u.dateAccountCreated).toLocaleString()}</td>
-                    <td className="p-1.5">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
-                    <td className="p-1.5">
+                    <td className="p-1">{u.firstName}</td>
+                    <td className="p-1">{u.lastName}</td>
+                    <td className="p-1">{u.userEmail}</td>
+                    <td className="p-1">{u.userRole}</td>
+                    <td className="p-1">{new Date(u.dateAccountCreated).toLocaleString()}</td>
+                    <td className="p-1">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
+                    <td className="p-1">
                       <Dialog
                         open={openDialogIndex === i}
                         onOpenChange={(v) => {
@@ -182,22 +185,25 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
               </tbody>
             </table>
 
-            {/* PAGINATION */}
-            <div className="flex gap-4 mt-4">
-              <Button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
-                <ArrowLeft />
-                Previous
-              </Button>
+            <div className="flex items-center justify-between mt-4">
+              {/* PAGINATION */}
+              <div className="flex gap-4">
+                <Button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
+                  <ChevronLeft />
+                  Previous
+                </Button>
 
-              <Button
-                onClick={() =>
-                  setPage((p) => (usersPage && p + 1 < usersPage.totalPages ? p + 1 : p))
-                }
-                disabled={page + 1 >= usersPage.totalPages}
-              >
-                Next
-                <ArrowRight />
-              </Button>
+                <Button
+                  onClick={() =>
+                    setPage((p) => (usersPage && p + 1 < usersPage.totalPages ? p + 1 : p))
+                  }
+                  disabled={page + 1 >= usersPage.totalPages}
+                >
+                  Next
+                  <ChevronRight />
+                </Button>
+              </div>
+              <AddUserDialog />
             </div>
           </div>
         )}

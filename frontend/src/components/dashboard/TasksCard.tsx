@@ -4,6 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 import { cn } from "@/lib/utils";
+import { useCompany } from "../context/CompanyContext";
 
 // get status classes based on task status
 const getStatusClasses = (status: string) => {
@@ -65,6 +66,13 @@ const sortTasks = (tasks: TaskData[], field: SortField | null, order: SortOrder)
   return sorted;
 };
 
+export const makePossessive = (name: string) => {
+  if (name.endsWith("s")) {
+    return `${name}'`;
+  }
+  return `${name}'s`;
+};
+
 function Tasks() {
   //mock data
   const [tasks] = useState<TaskData[]>([
@@ -101,6 +109,7 @@ function Tasks() {
   //the sorting state
   const [sortField, setSortField] = useState<SortField | null>("dueDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
+  const { selectedCompanyId } = useCompany();
 
   //the sorting handler
   const handleSort = (field: SortField) => {
@@ -127,7 +136,9 @@ function Tasks() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 className="text-2xl font-semibold">My Tasks</h2>
+          <h2 className="text-2xl font-semibold">
+            {makePossessive(selectedCompanyId)} Task Overview
+          </h2>
         </CardTitle>
       </CardHeader>
       <CardContent>

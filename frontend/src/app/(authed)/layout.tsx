@@ -16,6 +16,11 @@ const sidebarData = {
       icon: <LayoutGrid />,
     },
     {
+      title: "Tasks",
+      url: "/tasks",
+      icon: <ListCheck />,
+    },
+    {
       title: "Orders",
       url: "/orders",
       icon: <PackageSearch />,
@@ -24,11 +29,6 @@ const sidebarData = {
       title: "Risk Analysis",
       url: "/risk-analysis",
       icon: <TriangleAlert />,
-    },
-    {
-      title: "Tasks",
-      url: "/tasks",
-      icon: <ListCheck />,
     },
     {
       title: "Chat",

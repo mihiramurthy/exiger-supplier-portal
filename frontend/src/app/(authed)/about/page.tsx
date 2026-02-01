@@ -4,48 +4,51 @@ import { getThirdPartiesAction, getThirdPartyByIdAction } from "@/lib/exiger_api
 // TODO: update with real third party id
 const getExigerData = async () => {
   // Step 1: Fetch all third parties
-  const result = await getThirdPartiesAction();
+  // const result = await getThirdPartiesAction();
 
-  if (!result.ok) {
-    throw new Error(result.error);
-  }
+  // if (!result.ok) {
+  //   throw new Error(result.error);
+  // }
 
-  // Step 2: Get some random third party's ID
-  const thirdParties = result.data;
-  const thirdPartyId = thirdParties[1].id;
+  // // Step 2: Get some random third party's ID
+  // const thirdParties = result.data;
+  // const thirdPartyId = thirdParties[1].id;
+
+  const thirdPartyId = 1042852; // hardcoded for demo
 
   // fetch data for that third party
   const thirdPartyIdRes = await getThirdPartyByIdAction(thirdPartyId);
 
   if (thirdPartyIdRes.ok) {
+    console.log("Fetched third party data: ", thirdPartyIdRes.data);
     return thirdPartyIdRes.data;
   } else {
     throw new Error(thirdPartyIdRes.error);
   }
 };
 
+export const getInsightScoreShape = (insightScore: string) => {
+  switch (insightScore) {
+    case "Low":
+      return "bg-green-500 rounded-full"; // circle
+
+    case "Medium":
+      return "bg-yellow-500 rotate-45"; // diamond (rotated square)
+
+    case "High":
+      return "bg-red-500 [clip-path:polygon(30%_0%,70%_0%,100%_30%,100%_70%,70%_100%,30%_100%,0%_70%,0%_30%)]";
+    // stop-sign / octagon
+
+    case "Pending":
+      return "bg-gray-400 rounded-full"; // gray circle
+
+    default:
+      return "bg-gray-400 rounded-full"; // fallback
+  }
+};
+
 export default async function AboutPage() {
   const thirdPartyData = await getExigerData();
-
-  const getInsightScoreShape = (insightScore: string) => {
-    switch (insightScore) {
-      case "Low":
-        return "bg-green-500 rounded-full"; // circle
-
-      case "Medium":
-        return "bg-yellow-500 rotate-45"; // diamond (rotated square)
-
-      case "High":
-        return "bg-red-500 [clip-path:polygon(30%_0%,70%_0%,100%_30%,100%_70%,70%_100%,30%_100%,0%_70%,0%_30%)]";
-      // stop-sign / octagon
-
-      case "Pending":
-        return "bg-gray-400 rounded-full"; // gray circle
-
-      default:
-        return "bg-gray-400 rounded-full"; // fallback
-    }
-  };
   return (
     <div className="min-w-10xl mx-auto">
       {thirdPartyData && (
