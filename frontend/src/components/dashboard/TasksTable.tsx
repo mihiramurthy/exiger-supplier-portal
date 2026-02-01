@@ -10,6 +10,19 @@ type TasksTableProps = {
   onSort: (field: SortField) => void;
 };
 
+const getStatusClasses = (status: TaskData["status"]) => {
+  switch (status) {
+    case "pending":
+      return "bg-gray-100 text-gray-800";
+    case "in-progress":
+      return "bg-amber-100 text-amber-800";
+    case "completed":
+      return "bg-green-100 text-green-800";
+    default:
+      return "bg-gray-100 text-gray-800";
+  }
+};
+
 function TasksTable({ tasks, sortField, sortOrder, onSort }: TasksTableProps) {
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) {
@@ -87,13 +100,7 @@ function TasksTable({ tasks, sortField, sortOrder, onSort }: TasksTableProps) {
                   </td>
                   <td className="py-3 px-4">
                     <span
-                      className={`px-3 py-1 rounded-full text-sm font-medium ${
-                        task.status === "completed"
-                          ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
-                          : task.status === "in-progress"
-                            ? "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100"
-                            : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100"
-                      }`}
+                      className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusClasses(task.status)}`}
                     >
                       {task.status.charAt(0).toUpperCase() + task.status.slice(1)}
                     </span>

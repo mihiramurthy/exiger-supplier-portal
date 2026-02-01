@@ -1,96 +1,115 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Field, FieldGroup, FieldLabel } from '../ui/field';
+import React, { useState } from "react";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { Field, FieldGroup, FieldLabel } from "../ui/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface FilterState {
   firstName: string;
   lastName: string;
   email: string;
-  status: string;
+  status: string | undefined;
 }
 
-interface FilterBarProps {
-  onApplyFilters: (filters: FilterState) => void;
-}
-
-export const FilterBar: React.FC<FilterBarProps> = ({ onApplyFilters }) => {
+export const FilterBar: React.FC = () => {
   const initialFilters: FilterState = {
-    firstName: '',
-    lastName: '',
-    email: '',
-    status: '',
+    firstName: "",
+    lastName: "",
+    email: "",
+    status: undefined,
   };
   const [filters, setFilters] = useState<FilterState>(initialFilters);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setFilters(prev => ({ ...prev, [id]: value }));
+    setFilters((prev) => ({ ...prev, [id]: value }));
   };
 
   const handleSubmit = () => {
-    onApplyFilters(filters);
-    console.log("Applying filters:", filters);
+    // onApplyFilters(filters);
+    console.log("Applying filters:", filters); //TODO: actually do the filtering with backend
   };
 
   const handleReset = () => {
-    setFilters(initialFilters);
-    onApplyFilters(initialFilters); 
+    setFilters({ ...initialFilters }); //TODO: actually reset the filtering with backend
     console.log("Resetting filters.");
   };
 
   return (
-    <div className="bg-gray-50 p-6 rounded-lg shadow-inner border border-gray-200">
+    <div className="">
       <FieldGroup className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        
-
+        <FieldLabel className="text-lg font-semibold col-span-4">Filter Users</FieldLabel>
         <Field>
-          <FieldLabel htmlFor="firstName">FIRST NAME</FieldLabel>
-          <Input id="firstName" type="text" value={filters.firstName} onChange={handleInputChange} placeholder="Enter first name" />
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor="lastName">LAST NAME</FieldLabel>
-          <Input id="lastName" type="text" value={filters.lastName} onChange={handleInputChange} placeholder="Enter last name" />
-        </Field>
-
-        
-        <Field>
-          <FieldLabel htmlFor="email">EMAIL</FieldLabel>
-          <Input id="email" type="email" value={filters.email} onChange={handleInputChange} placeholder="Enter email address" />
-        </Field>
-
-        
-        <Field>
-          <FieldLabel htmlFor="status">STATUS</FieldLabel>
-          <select
-            id="status"
-            value={filters.status}
+          <FieldLabel htmlFor="firstName">First Name</FieldLabel>
+          <Input
+            id="firstName"
+            type="text"
+            value={filters.firstName}
             onChange={handleInputChange}
-            className="w-full border border-gray-300 rounded-md p-2 focus:ring-green-500 focus:border-green-500 h-[42px] text-sm"
+            placeholder="Enter first name"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="lastName">Last Name</FieldLabel>
+          <Input
+            id="lastName"
+            type="text"
+            value={filters.lastName}
+            onChange={handleInputChange}
+            placeholder="Enter last name"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="email">Email</FieldLabel>
+          <Input
+            id="email"
+            type="email"
+            value={filters.email}
+            onChange={handleInputChange}
+            placeholder="Enter email address"
+          />
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="status">User Role</FieldLabel>
+          <Select
+            key={filters.status}
+            value={filters.status || undefined}
+            onValueChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
           >
-            <option value="">Select Status...</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="pending">Pending</option>
-          </select>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Select status" />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Status</SelectLabel>
+                <SelectItem value="base">Base</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="inactive">Inactive</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </Field>
       </FieldGroup>
-      
-      {}
+
       <div className="flex justify-end space-x-3 mt-6">
-        <Button
-          onClick={handleSubmit}
-          className="bg-green-600 hover:bg-green-700"
-        >
+        <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
           Filter
         </Button>
-        <Button
-          variant="secondary"
-          onClick={handleReset}
-        >
+        <Button variant="outline" onClick={handleReset}>
           Reset
         </Button>
       </div>
