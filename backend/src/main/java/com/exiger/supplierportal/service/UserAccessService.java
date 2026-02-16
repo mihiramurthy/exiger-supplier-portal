@@ -331,4 +331,34 @@ public class UserAccessService {
 
         return convertToResponse(updated);
     }
+
+    /**
+     * Retrieves a page of UserAccess entities filtered by optional parameters.
+     * Delegates to UserAccessRepository.searchAdminUsers(...) for query execution.
+     *
+     * @param clientSupplierId required ID of the client-supplier relationship
+     * @param firstName optional partial match for first name (case-insensitive)
+     * @param lastName optional partial match for last name (case-insensitive)
+     * @param email optional partial match for email (case-insensitive)
+     * @param userRole optional exact match for UserRole (ADMIN, BASE, INACTIVE)
+     * @param pageable pagination and sorting information
+     * @return a Page of UserAccess entities matching the given filters
+     */
+    public Page<UserAccess> getFilteredUserAccess(
+            Long clientSupplierId,
+            String firstName,
+            String lastName,
+            String email,
+            UserRole userRole,
+            Pageable pageable
+    ) {
+        return userAccessRepository.searchAdminUsers(
+                clientSupplierId,
+                firstName,
+                lastName,
+                email,
+                userRole,
+                pageable
+        );
+    }
 }

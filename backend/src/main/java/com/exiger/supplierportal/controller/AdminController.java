@@ -35,6 +35,8 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.exiger.supplierportal.enums.UserRole;
+
 
 /**
  * Controller for handling admin-level operations like inviting suppliers and retrieving user access information
@@ -119,14 +121,19 @@ public class AdminController {
         return ResponseEntity.status(HttpStatus.OK).body(adminInviteResponse);
     }
 
-    /**
+   /**
+     * Retrieve a paginated list of admin users for a specific client-supplier relationship.
+     * Accepts optional query parameters for filtering by firstName, lastName, email, and userRole.
+     * Only users that the requester has admin access to will be returned.
      *
-     * @param clientSupplierId Query parameter for clientSupplierId, refers to relationship admin is retrieving users for
-     * @param pageable Pageable object to implement pagination in response
-     * @throws InvalidApiTokenException if API token validation fails
-     * @throws AccessDeniedException if user does not have admin access
-     * @throws RelationshipNotFoundException if clientSupplierId does not exist in the ClientSupplier table
-     * @return Paginated list of AdminUserResponse objects
+     * @param clientSupplierId required ID of the client-supplier relationship
+     * @param firstName optional partial match (case-insensitive) for user's first name
+     * @param lastName optional partial match (case-insensitive) for user's last name
+     * @param email optional partial match (case-insensitive) for user's email
+     * @param userRole optional exact match for user's role (ADMIN, BASE, INACTIVE)
+     * @param pageable pagination and sorting information
+     * @return ResponseEntity containing a Page of AdminUserResponse objects
+     * @throws AccessDeniedException if the requesting user does not have admin access
      */
     @Operation(
         summary = "Get users belonging to client-supplier relationship",
@@ -152,21 +159,31 @@ public class AdminController {
     })
     @GetMapping("/users")
     public ResponseEntity<Page<AdminUserResponse>> getAdminUsers(
-        @Parameter(description = "ID of the client-supplier relationship", example = "[client-supplier-id]")
-        @RequestParam(name = "clientSupplierId") Long clientSupplierId,
-        @PageableDefault(size = 10, sort = "userAccount", direction = Sort.Direction.ASC) Pageable pageable
+            @RequestParam(name = "clientSupplierId", required = true) Long clientSupplierId,
+            @RequestParam(required = false) String firstName,
+            @RequestParam(required = false) String lastName,
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) UserRole userRole,
+            @PageableDefault(size = 10, sort = "userAccount.userEmail", direction = Sort.Direction.ASC) Pageable pageable
     ) {
-        // Validate that the user has ADMIN role for the client-supplier relationship
+        // Authorization check
         if (!accessEvaluator.isAdmin(clientSupplierId)) {
-            throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
+            throw new AccessDeniedException("User does not have admin access");
         }
 
-        // retrieve Page of AdminUserResponse
+        // Build request DTO
         AdminUserRequest request = new AdminUserRequest();
         request.setClientSupplierId(clientSupplierId);
+        request.setFirstName(firstName);
+        request.setLastName(lastName);
+        request.setEmail(email);
+        request.setUserRole(userRole);
+
         Page<AdminUserResponse> users = adminService.getAdminUsers(request, pageable);
-        return ResponseEntity.status(HttpStatus.OK).body(users);
+
+        return ResponseEntity.ok(users);
     }
+
 
     /**
      * All-encompassing endpoint to edit user access and account information in an admin panel.
