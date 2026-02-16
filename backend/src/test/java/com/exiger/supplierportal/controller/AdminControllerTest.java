@@ -329,9 +329,8 @@ class AdminControllerTest {
     }
 
     // ========== GET api/admin/users TESTS ==========
-    @Test
-    void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
-        // Given
+        @Test
+        void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
         AdminUserResponse user1 = new AdminUserResponse();
         user1.setUserEmail("user1@example.com");
         user1.setFirstName("John");
@@ -346,47 +345,91 @@ class AdminControllerTest {
 
         Page<AdminUserResponse> page = new PageImpl<>(List.of(user1, user2));
 
-        // Mock dependencies
         when(accessEvaluator.isAdmin(1L)).thenReturn(true);
-        when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class))).thenReturn(page);
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+        when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
+                .thenReturn(page);
 
-        // When & Then
         mockMvc.perform(get("/api/admin/users")
-                .with(mockAuthentication("test@example.com"))
-                .param("clientSupplierId", String.valueOf(1L))
-                .contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.content", hasSize(2)))
-            .andExpect(jsonPath("$.content[0].userEmail").value("user1@example.com"))
-            .andExpect(jsonPath("$.content[0].firstName").value("John"))
-            .andExpect(jsonPath("$.content[1].userEmail").value("user2@example.com"))
-            .andExpect(jsonPath("$.content[1].userRole").value("BASE"));
-    }
+                .header("Authorization", "Bearer test-token-123")
+                .param("clientSupplierId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].userEmail").value("user1@example.com"))
+                .andExpect(jsonPath("$.content[1].userEmail").value("user2@example.com"));
+        }
 
-    @Test
-    void getAdminUsers_WhenUserIsNotAdmin_ShouldReturnForbidden() throws Exception {
+        @Test
+        void getAdminUsers_WithFilters_ShouldReturnFilteredResults() throws Exception {
+        AdminUserResponse user = new AdminUserResponse();
+        user.setUserEmail("user@example.com");
+        user.setFirstName("John");
+        user.setLastName("Doe");
+        user.setUserRole(UserRole.ADMIN);
+
+        Page<AdminUserResponse> page = new PageImpl<>(List.of(user));
+
+        when(accessEvaluator.isAdmin(1L)).thenReturn(true);
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+        when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
+                .thenReturn(page);
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer test-token-123")
+                .param("clientSupplierId", "1")
+                .param("firstName", "John")
+                .param("lastName", "Doe")
+                .param("email", "user@example.com")
+                .param("userRole", "ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].firstName").value("John"))
+                .andExpect(jsonPath("$.content[0].lastName").value("Doe"))
+                .andExpect(jsonPath("$.content[0].userEmail").value("user@example.com"))
+                .andExpect(jsonPath("$.content[0].userRole").value("ADMIN"));
+        }
+
+        @Test
+        void getAdminUsers_MissingAuthHeader_ShouldReturnUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/admin/users")
+                .param("clientSupplierId", "1"))
+                .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void getAdminUsers_InvalidToken_ShouldReturnUnauthorized() throws Exception {
+        Mockito.doThrow(new InvalidApiTokenException("Invalid token"))
+                .when(apiTokenValidator).validateApiToken("Bearer invalid-token");
+
+        mockMvc.perform(get("/api/admin/users")
+                .header("Authorization", "Bearer invalid-token")
+                .param("clientSupplierId", "1"))
+                .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        void getAdminUsers_NotAdmin_ShouldReturnForbidden() throws Exception {
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(accessEvaluator.isAdmin(1L)).thenReturn(false);
 
         mockMvc.perform(get("/api/admin/users")
-                .with(mockAuthentication("test@example.com"))
-                .param("clientSupplierId", String.valueOf(1L))
-                .contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isForbidden());
-    }
+                .header("Authorization", "Bearer test-token-123")
+                .param("clientSupplierId", "1"))
+                .andExpect(status().isForbidden());
+        }
 
-    @Test
-    void getAdminUsers_WhenClientSupplierIdDoesNotExist_ShouldReturnNotFound() throws Exception {
+        @Test
+        void getAdminUsers_ClientSupplierNotFound_ShouldReturnNotFound() throws Exception {
+        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(accessEvaluator.isAdmin(999L)).thenReturn(true);
-
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
-            .thenThrow(new RelationshipNotFoundException(999L));
+                .thenThrow(new RelationshipNotFoundException(999L));
 
         mockMvc.perform(get("/api/admin/users")
-                .with(mockAuthentication("test@example.com"))
-                .param("clientSupplierId", String.valueOf(999L))
-                .contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNotFound());
-    }
+                .header("Authorization", "Bearer test-token-123")
+                .param("clientSupplierId", "999"))
+                .andExpect(status().isNotFound());
+        }
 
     @Test
     void updateUserAccessAndAccount_WithValidRequest_ShouldReturnOk() throws Exception {
