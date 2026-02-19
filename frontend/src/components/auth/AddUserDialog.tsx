@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import { z } from "zod";
 import ZodForm from "@/components/auth/ZodForm";

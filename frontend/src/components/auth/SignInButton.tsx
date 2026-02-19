@@ -1,17 +1,17 @@
-"use client";
 import React from "react";
 import { Button } from "../ui/button";
-import { useRouter } from "next/navigation";
 
 function SignInButton({
   text = "Sign in with Okta SSO",
   className,
   ...props
 }: React.ComponentProps<"button"> & { text?: string }) {
-  const router = useRouter();
-
   const handleClick = () => {
-    router.push(`${process.env.NEXT_PUBLIC_BACKEND_URL}/oauth2/authorization/okta`);
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+    if (!backendUrl) {
+      throw new Error("Missing VITE_BACKEND_URL");
+    }
+    window.location.assign(`${backendUrl}/oauth2/authorization/okta`);
   };
 
   return (

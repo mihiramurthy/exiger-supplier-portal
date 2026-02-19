@@ -1,6 +1,4 @@
-"use client";
 import { CompanyData, Relationship } from "@/lib/types";
-import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, useState, ReactNode, useMemo } from "react";
 
 // Context type
@@ -28,8 +26,6 @@ export const CompanyProvider = ({
   defaultCompanyId: string | "DEFAULT";
   initialRelationships?: Relationship[];
 }) => {
-  const router = useRouter();
-
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | "DEFAULT">(defaultCompanyId);
   const [data, setData] = useState<Record<string, CompanyData>>({});
   const [relationships, setRelationships] = useState<Relationship[]>(initialRelationships);

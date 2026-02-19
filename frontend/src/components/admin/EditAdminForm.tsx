@@ -1,8 +1,7 @@
-"use client";
 import ZodForm from "../auth/ZodForm";
 import { z } from "zod";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { fetchWithAuthClient } from "@/lib/fetch.client";
+import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,17 +47,13 @@ export default function EditAdminForm({ userInfo, onSaved }: Props) {
     };
 
     try {
-      const res = await fetchWithAuthClient({
-        path: `/api/admin/user-access/${userInfo.userAccessId}`,
-        method: "PATCH",
-        body: payload,
+      await fetchWithAuth({
+        path: `/admin/user-access/${userInfo.userAccessId}`,
+        options: {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        },
       });
-
-      if (!res.ok) {
-        console.error("Failed to submit admin edit", res);
-        toast.error("Failed to save changes");
-        throw new Error("Failed to submit admin edit");
-      }
     } catch (err) {
       toast.error("Failed to save changes");
       console.error("Submit error", err);

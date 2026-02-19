@@ -1,8 +1,8 @@
 "use client";
 import React from "react";
-import { useTheme } from "next-themes";
 import { Circle, Monitor, Moon, Sun, SunMoon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/contexts/themeProvider";
 
 type ThemeMode = "light" | "dark" | "system";
 
