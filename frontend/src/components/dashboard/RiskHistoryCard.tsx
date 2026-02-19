@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { getInsightScoreShape } from "@/app/(authed)/about/page";
-import Link from "next/link";
+import { Link } from "react-router-dom"
 import { buttonVariants } from "../ui/button";
 
 const RiskHistoryCard = () => {
@@ -20,7 +20,7 @@ const RiskHistoryCard = () => {
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold text-foreground">Risk Analysis</h2>
 
-            <Link href="/orders" className={buttonVariants({ variant: "link" })}>
+            <Link to="/orders" className={buttonVariants({ variant: "link" })}>
               View All
             </Link>
           </div>
