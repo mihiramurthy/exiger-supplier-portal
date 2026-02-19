@@ -15,12 +15,12 @@ services:
       - 8.8.4.4
 
   frontend:
-    build: ./frontend
+    build: ./frontend-vite
     container_name: exiger-frontend
     ports:
       - "3000:3000"
     env_file:
-      - ./frontend/.env
+      - ./frontend-vite/.env
     depends_on:
       - backend
     networks:
