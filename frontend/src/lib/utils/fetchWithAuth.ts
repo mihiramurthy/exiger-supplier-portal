@@ -21,6 +21,11 @@ export async function fetchWithAuth<T>({
     throw new Error("Do not include '/api' in the path.");
   }
 
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
+  if (!overrideBaseUrl && !backendUrl) {
+    throw new Error("Backend environment variable is not set.");
+  }
+
   const queryString =
     params && Object.keys(params).length
       ? "?" +
@@ -31,7 +36,7 @@ export async function fetchWithAuth<T>({
 
   const url = overrideBaseUrl
     ? `${overrideBaseUrl}${path}${queryString}`
-    : `/api${path}${queryString}`;
+    : `${backendUrl}/api${path}${queryString}`;
 
   if (debug) console.log("[fetchWithAuth]", url);
 

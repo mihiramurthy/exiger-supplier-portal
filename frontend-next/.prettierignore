@@ -1,7 +1,0 @@
-node_modules
-.next
-build
-out
-.next/static
-coverage
-package-lock.json

@@ -27,6 +27,7 @@ export default function AuthedLayout() {
     queryFn: () =>
       fetchWithAuth<Relationship[]>({
         path: "/permissions",
+        debug: true,
       }),
   });
 
@@ -37,6 +38,8 @@ export default function AuthedLayout() {
   if (error || !data) {
     return <div className="p-6 text-red-500">Failed to load permissions</div>;
   }
+
+  console.log("Fetched relationships and permissions: ", data);
 
   return (
     <CompanyProvider initialData={{}} defaultCompanyId="DEFAULT" initialRelationships={data}>
