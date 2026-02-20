@@ -1,4 +1,3 @@
-"use client";
 import * as React from "react";
 
 import {
@@ -16,9 +15,7 @@ import {
 import CustomerDropdown from "../auth/CustomerDropdown";
 import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import Image from "next/image";
+import { Link, useLocation } from "react-router-dom";
 import AdminButton from "./AdminButton";
 import { useCompany } from "../context/CompanyContext";
 
@@ -38,7 +35,7 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
-  const pathname = usePathname().toLowerCase().substring(1);
+  const { pathname } = useLocation();
   const { relationships, selectedCompanyId } = useCompany();
   const isAdmin = relationships.some(
     (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
@@ -54,7 +51,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
         <SidebarHeader>
           <div className="flex flex-row justify-between items-center w-full mb-1">
             <span className="flex items-center gap-2">
-              <Image src="/favicon.png" alt="Exiger" width={20} height={20} unoptimized />
+              <img src="/favicon.png" alt="Exiger" width={20} height={20} />
               <p className="text-xs font-semibold">Supplier Portal</p>
             </span>
             <SidebarTrigger />
@@ -78,9 +75,9 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                   <SidebarMenuButton
                     asChild
                     className="h-full"
-                    isActive={pathname === item.title.toLowerCase()}
+                    isActive={pathname === item.url}
                   >
-                    <Link href={item.url} className="font-medium">
+                    <Link to={item.url} className="font-medium">
                       {item.icon}
                       {item.title}
                     </Link>

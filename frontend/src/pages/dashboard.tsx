@@ -1,13 +1,11 @@
-"use client";
-import CustomerDropdown from "@/components/auth/CustomerDropdown";
+import { useMemo, useState } from "react";
+
 import { useCompany } from "@/components/context/CompanyContext";
-import MetricsCard from "@/components/dashboard/MetricsCard";
 import PurchaseOrdersCard from "@/components/dashboard/PurchaseOrdersCard";
+import RiskHistoryCard from "@/components/dashboard/RiskHistoryCard";
 import Tasks from "@/components/dashboard/TasksCard";
 import TasksTable from "@/components/dashboard/TasksTable";
-import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
-import { useMemo, useState } from "react";
-import RiskHistoryCard from "@/components/dashboard/RiskHistoryCard";
+import { SortField, SortOrder, TaskData } from "@/lib/types/componentTypes";
 
 const mockTaskData: TaskData[] = [
   {
@@ -51,7 +49,6 @@ export default function DashboardPage() {
   const { selectedCompanyId } = useCompany();
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>(null);
-  const metricsPercentages = [26.72, 4.72, -32.1, 56.72, 41.01];
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -72,35 +69,29 @@ export default function DashboardPage() {
       return mockTaskData;
     }
 
-    const sorted = [...mockTaskData].sort((task1, task2) => {
-      // access field by which we are sorting for both tasks
+    return [...mockTaskData].sort((task1, task2) => {
       let task1Value: string | number = task1[sortField];
       let task2Value: string | number = task2[sortField];
 
-      // special handling for dates
       if (sortField === "dueDate") {
         task1Value = new Date(task1Value).getTime();
         task2Value = new Date(task2Value).getTime();
       }
 
       if (task1Value < task2Value) {
-        // if ascending, task1 comes first, otherwise task2 comes first
         return sortOrder === "ascending" ? -1 : 1;
       }
 
       if (task1Value > task2Value) {
-        // if ascending, task2 comes first, otherwise task1 comes first
         return sortOrder === "ascending" ? 1 : -1;
       }
-      // equal, maintain original order
+
       return 0;
     });
-
-    return sorted;
-  }, [sortField, sortOrder]); // re-calculate sortedTasks when sortField or sortOrder changes, otherwise use cached value
+  }, [sortField, sortOrder]);
 
   return (
-    <div className="flex flex-col w-full h-full gap-4">
+    <div className="flex h-full w-full flex-col gap-4">
       {selectedCompanyId === "DEFAULT" ? (
         <TasksTable
           tasks={sortedTasks}
@@ -112,46 +103,10 @@ export default function DashboardPage() {
         <Tasks />
       )}
 
-      {/* Row 2 */}
       <div className="flex flex-row space-x-4">
         <RiskHistoryCard />
-
-        {/* Purchase Orders */}
         <PurchaseOrdersCard />
       </div>
-
-      {/* <div className="flex flex-row space-x-6">
-        {metricsPercentages.map((percentage, index) => {
-          return <MetricsCard key={index} percentage={percentage}></MetricsCard>;
-        })}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-2xl font-semibold">Products</h2>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="pl-6 mb-4 space-y-4">
-            <li>
-              <h4>Purchase order details</h4>
-            </li>
-            <li>
-              <h4>Legal agreement</h4>
-            </li>
-            <li>
-              <h4>Supplier billing and invoicing questionnaire</h4>
-            </li>
-            <li>
-              <h4>Required documents</h4>
-            </li>
-            <li>
-              <h4>Supplier onboarding questionnaire</h4>
-            </li>
-          </ul>
-        </CardContent>
-      </Card> */}
     </div>
   );
 }

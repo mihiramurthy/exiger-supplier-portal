@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { Link } from "react-router-dom";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -46,7 +46,7 @@ const PurchaseOrdersCard: React.FC = () => {
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-lg font-semibold text-foreground">Purchase Orders</h2>
 
-            <Link href="/orders" className={buttonVariants({ variant: "link" })}>
+            <Link to="/orders" className={buttonVariants({ variant: "link" })}>
               View All
             </Link>
           </div>

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
+import type { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 
 type TasksTableProps = {
   tasks: TaskData[];

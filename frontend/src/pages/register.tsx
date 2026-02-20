@@ -1,19 +1,12 @@
+import { Navigate, useSearchParams } from "react-router-dom";
 import RegistrationForm from "@/components/auth/RegistrationForm";
-import { SignupForm } from "@/components/auth/signup-form";
-import Image from "next/image";
-import { redirect } from "next/navigation";
 
-export default async function SignupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ token?: string }>;
-}) {
-  const params = await searchParams;
-  const token = params.token;
-  console.log("Token from params:", token);
+export default function RegisterPage() {
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("token");
 
   if (!token) {
-    redirect("/");
+    return <Navigate to="/" replace />;
   }
 
   return (
@@ -21,7 +14,7 @@ export default async function SignupPage({
       <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
         <div className="flex w-full max-w-sm flex-col gap-6">
           <div className="flex items-center gap-2 self-center font-medium">
-            <Image src="/favicon.png" alt="Exiger" width={24} height={24} unoptimized />
+            <img src="/favicon.png" alt="Exiger" width={24} height={24} />
             <span>Exiger Supplier Portal</span>
           </div>
           <div className="w-96">
