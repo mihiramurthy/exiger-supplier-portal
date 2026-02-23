@@ -42,7 +42,7 @@ export default function AuthedLayout() {
   console.log("Fetched relationships and permissions: ", data);
 
   return (
-    <CompanyProvider initialData={{}} defaultCompanyId="DEFAULT" initialRelationships={data}>
+    <CompanyProvider initialRelationships={data}>
       <SidebarProvider>
         <div className="relative flex min-h-screen w-full flex-row overflow-hidden p-2">
           <AppSidebar className="fixed left-2 top-2 max-h-[calc(100vh-1rem)]" data={sidebarData} />

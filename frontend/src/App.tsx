@@ -11,26 +11,29 @@ import AdminPage from "./pages/admin";
 import RegisterPage from "./pages/register";
 import RegisterErrorPage from "./pages/register-error";
 import NotFoundPage from "./pages/not-found";
+import { CompanyProvider } from "./components/context/CompanyContext";
 
 export default function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/register/error" element={<RegisterErrorPage />} />
+        <CompanyProvider initialRelationships={[]}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/register/error" element={<RegisterErrorPage />} />
 
-          <Route element={<AuthedLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/admin" element={<AdminPage />} />
-          </Route>
+            <Route element={<AuthedLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+            </Route>
 
-          <Route path="/home" element={<Navigate to="/" replace />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+            <Route path="/home" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </CompanyProvider>
       </BrowserRouter>
       <Toaster position="top-right" />
     </ThemeProvider>
