@@ -1,10 +1,9 @@
-"use client";
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight, ChevronLeft } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
-import { fetchWithAuthClient } from "@/lib/fetch.client";
+import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import {
   Dialog,
   DialogContent,
@@ -41,16 +40,19 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
 
   async function fetchUsers(pageNumber: number) {
-    const response = await fetchWithAuthClient<PaginatedUsersResponse>({
-      path: `/api/admin/users?clientSupplierId=3&page=${pageNumber}&size=${PAGE_SIZE}`, // TODO: Update clientSupplierId later when it is un url
-      method: "GET",
-    });
-
-    if (!response.ok) {
-      console.error("Failed to fetch users:", response.error);
-      return;
+    try {
+      const response = await fetchWithAuth<PaginatedUsersResponse>({
+        path: "/admin/users",
+        params: {
+          clientSupplierId: 3,
+          page: pageNumber,
+          size: PAGE_SIZE,
+        },
+      });
+      setUsersPage(response);
+    } catch (error) {
+      console.error("Failed to fetch users:", error);
     }
-    setUsersPage(response.data);
   }
 
   useEffect(() => {

@@ -126,6 +126,19 @@ public class AdminController {
      * Accepts optional query parameters for filtering by firstName, lastName, email, and userRole.
      * Only users that the requester has admin access to will be returned.
      *
+     * Sorting:
+     * Use ?sort=field,direction
+     * 
+     * Direction can be asc or desc
+     * 
+     * Sortable fields:
+     * - First Name  -> userAccount.firstName
+     * - Last Name   -> userAccount.lastName
+     * - Email       -> userAccount.userEmail
+     * - Role        -> userRole
+     * - Created On  -> dateCreated
+     * - Updated On  -> dateUpdated
+     *
      * @param clientSupplierId required ID of the client-supplier relationship
      * @param firstName optional partial match (case-insensitive) for user's first name
      * @param lastName optional partial match (case-insensitive) for user's last name
@@ -138,6 +151,18 @@ public class AdminController {
     @Operation(
         summary = "Get users belonging to client-supplier relationship",
         description = "Retrieves the necessary information to populate the admin panel users table for a specific client-supplier dashboard. Combines UserAccess information with UserAccount information."
+    )
+    @Parameter(
+        name = "sort",
+        description = """
+            Format: field,direction
+
+            Examples:
+            - userRole,asc
+            - userAccount.lastName,desc
+            - dateCreated,desc
+            """,
+        example = "userAccount.userEmail,asc"
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Users retrieved successfully"),

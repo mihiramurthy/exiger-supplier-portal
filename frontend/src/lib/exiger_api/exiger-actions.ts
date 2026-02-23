@@ -1,5 +1,3 @@
-"use server";
-
 import { getExigerAuthToken } from "../fetchExigerAuthToken";
 import { callExigerAPI } from "./exiger-api-call";
 import { ThirdPartyData } from "../types";
