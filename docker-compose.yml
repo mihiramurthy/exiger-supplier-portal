@@ -26,9 +26,7 @@ services:
     networks:
       - app-network
   db:
-    build:
-      context: .
-      dockerfile: Dockerfile.postgres
+    image: postgres:16
     container_name: exiger-db
     restart: always
     env_file:
