@@ -1,20 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import { z } from "zod";
+import { toast } from "sonner";
 import ZodForm from "@/components/auth/ZodForm";
 import { Button } from "../ui/button";
+import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  DialogTrigger,
 } from "../ui/dialog";
-
-interface AddUserDialogProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
 
 const newUserSchema = z.object({
   firstName: z
@@ -27,18 +22,48 @@ const newUserSchema = z.object({
     .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces"),
   email: z.string().email("Please enter a valid email address"),
 });
-const handleAddUserSubmit = async (data: z.infer<typeof newUserSchema>) => {
-  console.log("Attempting to create new user with data:", data); //TODO: actually submit to backend
-};
 
-export const AddUserDialog: React.FC = () => {
+type NewUserFormData = z.infer<typeof newUserSchema>;
+
+interface AddUserDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: () => void;
+}
+
+export const AddUserDialog: React.FC<AddUserDialogProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+}) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleAddUserSubmit = async (data: NewUserFormData) => {
+    setIsSubmitting(true);
+    try {
+      await fetchWithAuth({
+        path: "/admin/invite",
+        options: {
+          method: "POST",
+          body: JSON.stringify(data),
+          headers: {
+            "Content-Type": "application/json",
+          },
+        },
+      });
+      toast.success("User created successfully");
+      if (onSuccess) onSuccess();
+      onClose();
+    } catch (error) {
+      console.error("Failed to create user:", error);
+      toast.error("Failed to create user");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant={"outline"} className="mb-4">
-          Add New User
-        </Button>
-      </DialogTrigger>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-card">
         <DialogHeader>
           <DialogTitle className="text-3xl font-bold">Create New User</DialogTitle>
@@ -46,10 +71,8 @@ export const AddUserDialog: React.FC = () => {
         <div className="flex-1 overflow-y-auto">
           <ZodForm
             validationSchema={newUserSchema}
-            formSubmit={async (data) => {
-              await handleAddUserSubmit(data);
-            }}
-            buttonText="Create User"
+            formSubmit={handleAddUserSubmit}
+            buttonText={isSubmitting ? "Creating..." : "Create User"}
             className="p-0 border-none shadow-none"
           />
         </div>

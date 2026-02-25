@@ -1,5 +1,4 @@
 "use client";
-
 import React, { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -14,20 +13,32 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface FilterState {
+const USER_ROLES = [
+  { label: "Base", value: "base" },
+  { label: "Admin", value: "admin" },
+  { label: "Inactive", value: "inactive" },
+];
+
+export interface FilterState {
   firstName: string;
   lastName: string;
   email: string;
   status: string | undefined;
 }
 
-export const FilterBar: React.FC = () => {
+interface FilterBarProps {
+  onApply: (filters: FilterState) => void;
+  onReset: () => void;
+}
+
+export const FilterBar: React.FC<FilterBarProps> = ({ onApply, onReset }) => {
   const initialFilters: FilterState = {
     firstName: "",
     lastName: "",
     email: "",
     status: undefined,
   };
+
   const [filters, setFilters] = useState<FilterState>(initialFilters);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -36,41 +47,36 @@ export const FilterBar: React.FC = () => {
   };
 
   const handleSubmit = () => {
-    // onApplyFilters(filters);
-    console.log("Applying filters:", filters); //TODO: actually do the filtering with backend
+    onApply(filters);
   };
 
   const handleReset = () => {
-    setFilters({ ...initialFilters }); //TODO: actually reset the filtering with backend
-    console.log("Resetting filters.");
+    setFilters(initialFilters);
+    onReset();
   };
 
   return (
-    <div className="">
+    <div className="p-4 border rounded-lg bg-card">
       <FieldGroup className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <FieldLabel className="text-lg font-semibold col-span-4">Filter Users</FieldLabel>
         <Field>
           <FieldLabel htmlFor="firstName">First Name</FieldLabel>
           <Input
             id="firstName"
-            type="text"
             value={filters.firstName}
             onChange={handleInputChange}
-            placeholder="Enter first name"
+            placeholder="Search first name..."
           />
         </Field>
-
         <Field>
           <FieldLabel htmlFor="lastName">Last Name</FieldLabel>
           <Input
             id="lastName"
-            type="text"
             value={filters.lastName}
             onChange={handleInputChange}
-            placeholder="Enter last name"
+            placeholder="Search last name..."
           />
         </Field>
-
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input
@@ -78,39 +84,38 @@ export const FilterBar: React.FC = () => {
             type="email"
             value={filters.email}
             onChange={handleInputChange}
-            placeholder="Enter email address"
+            placeholder="Search email..."
           />
         </Field>
-
         <Field>
           <FieldLabel htmlFor="status">User Role</FieldLabel>
           <Select
             key={filters.status}
-            value={filters.status || undefined}
+            value={filters.status}
             onValueChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
           >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select status" />
+            <SelectTrigger>
+              <SelectValue placeholder="All Roles" />
             </SelectTrigger>
-
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>Status</SelectLabel>
-                <SelectItem value="base">Base</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectLabel>Roles</SelectLabel>
+                {USER_ROLES.map((role) => (
+                  <SelectItem key={role.value} value={role.value}>
+                    {role.label}
+                  </SelectItem>
+                ))}
               </SelectGroup>
             </SelectContent>
           </Select>
         </Field>
       </FieldGroup>
-
       <div className="flex justify-end space-x-3 mt-6">
-        <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
-          Filter
-        </Button>
         <Button variant="outline" onClick={handleReset}>
           Reset
+        </Button>
+        <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
+          Apply Filters
         </Button>
       </div>
     </div>
