@@ -9,7 +9,7 @@ export default function AdminButton() {
       <SidebarMenu className="w-full">
         <SidebarMenuItem>
           <SidebarMenuButton asChild className="w-full">
-            <Link to="/admin" className="w-full text-center px-3 py-2 rounded font-medium">
+            <Link to="/admin" className="w-full text-center px-2 py-2 rounded font-medium">
               <UserRoundCog />
               Admin
             </Link>

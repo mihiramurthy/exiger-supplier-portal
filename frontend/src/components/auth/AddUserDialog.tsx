@@ -35,7 +35,7 @@ export const AddUserDialog: React.FC = () => {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant={"outline"} className="mb-4">
+        <Button variant={"outline"}>
           Add New User
         </Button>
       </DialogTrigger>

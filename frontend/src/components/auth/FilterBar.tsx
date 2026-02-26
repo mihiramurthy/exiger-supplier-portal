@@ -34,7 +34,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
     firstName: "",
     lastName: "",
     email: "",
-    userRole: undefined,
+    userRole: "",
     pageSize: PAGE_SIZE,
   };
 
@@ -42,11 +42,15 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setFilters((prev) => ({ ...prev, [id]: value }));
+    const updatedFilters = { ...filters, [id]: value };
+    setFilters(updatedFilters);
+    onFiltersChange(updatedFilters); // trigger backend call when input changes
   };
 
   const handleRoleChange = (newRole: string) => {
-    setFilters((prev) => ({ ...prev, userRole: newRole }));
+    const updatedFilters = {...filters, userRole: newRole};
+    setFilters(updatedFilters);
+    onFiltersChange(updatedFilters); // trigger backend call when role changes
   };
 
   const handlePageSizeChange = (value: string) => {
@@ -138,16 +142,18 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
             </SelectContent>
           </Select>
         </Field>
-      </FieldGroup>
 
-      <div className="flex justify-end space-x-3 mt-6">
-        <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
-          Filter
-        </Button>
-        <Button variant="outline" onClick={handleReset}>
-          Reset
-        </Button>
-      </div>
+        <Field></Field> {/* Empty so filter and reset buttons are in corect position of grid.*/}
+        <Field></Field>
+
+        <Field>
+          <div className="flex justify-end mt-auto space-x-3 pe-2">
+            <Button variant="outline" onClick={handleReset}>
+              Reset
+            </Button>
+          </div>
+        </Field>
+      </FieldGroup>
     </div>
   );
 };

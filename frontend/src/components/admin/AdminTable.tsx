@@ -141,7 +141,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
 
   return (
     <Card>
-      <CardHeader className="text-xl font-bold">User Management</CardHeader>
+      <CardHeader className="text-2xl font-semibold">User Management</CardHeader>
       <CardContent>
         {!usersPage ? (
           <p>Loading users...</p>
@@ -201,7 +201,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
               </tbody>
             </table>
 
-            <div className="flex items-center justify-between mt-4">
+            <div className="flex items-center justify-between">
               {/* PAGINATION */}
               <div className="flex gap-4">
                 <Button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
