@@ -14,20 +14,30 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const PAGE_SIZE = 25;
+
 interface FilterState {
   firstName: string;
   lastName: string;
   email: string;
-  status: string | undefined;
+  userRole: string | undefined;
+  pageSize: number;
 }
 
-export const FilterBar: React.FC = () => {
+interface FilterBarProps {
+  clientSupplierId: number;
+  onFiltersChange: (filters: FilterState) => void;
+}
+
+export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFiltersChange }) => {
   const initialFilters: FilterState = {
     firstName: "",
     lastName: "",
     email: "",
-    status: undefined,
+    userRole: undefined,
+    pageSize: PAGE_SIZE,
   };
+
   const [filters, setFilters] = useState<FilterState>(initialFilters);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -35,14 +45,24 @@ export const FilterBar: React.FC = () => {
     setFilters((prev) => ({ ...prev, [id]: value }));
   };
 
+  const handleRoleChange = (newRole: string) => {
+    setFilters((prev) => ({ ...prev, userRole: newRole }));
+  };
+
+  const handlePageSizeChange = (value: string) => {
+    const updatedFilters = { ...filters, pageSize: parseInt(value) };
+    setFilters(updatedFilters);
+    onFiltersChange(updatedFilters); // trigger backend call when page size changes
+  };
+
   const handleSubmit = () => {
-    // onApplyFilters(filters);
-    console.log("Applying filters:", filters); //TODO: actually do the filtering with backend
+    onFiltersChange(filters);
   };
 
   const handleReset = () => {
-    setFilters({ ...initialFilters }); //TODO: actually reset the filtering with backend
-    console.log("Resetting filters.");
+    const resetFilters = { ...initialFilters };
+    setFilters({ ...initialFilters });
+    onFiltersChange(resetFilters);
   };
 
   return (
@@ -84,11 +104,7 @@ export const FilterBar: React.FC = () => {
 
         <Field>
           <FieldLabel htmlFor="status">User Role</FieldLabel>
-          <Select
-            key={filters.status}
-            value={filters.status || undefined}
-            onValueChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
-          >
+          <Select value={filters.userRole} onValueChange={handleRoleChange}>
             <SelectTrigger className="w-[180px]">
               <SelectValue placeholder="Select status" />
             </SelectTrigger>
@@ -96,9 +112,28 @@ export const FilterBar: React.FC = () => {
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Status</SelectLabel>
-                <SelectItem value="base">Base</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectItem value="BASE">Base</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+
+        <Field>
+          <FieldLabel htmlFor="pageSize">Results Per Page</FieldLabel>
+          <Select value={filters.pageSize.toString()} onValueChange={handlePageSizeChange}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Page Size</SelectLabel>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="25">25</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
