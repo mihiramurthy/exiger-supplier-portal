@@ -4,8 +4,6 @@
 
 | Name                  | Year      | Position            | Email                     | LinkedIn                                                            |
 | --------------------- | --------- | ------------------- | ------------------------- | ------------------------------------------------------------------- |
-<<<<<<< HEAD
-=======
 | Alan Chan             | Sophomore | Project Lead        | alanchan@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/alanchan8/)                   |
 | Will Graham           | Junior    | Tech Lead           | wgraham1@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/will-graham-4623022a8/)       |
 | Suhaan Baru           | Freshman  | Tech Lead           | sbaru1@terpmail.umd.edu   | [Profile](https://www.linkedin.com/in/suhaan-baru-347881321/) 
@@ -26,7 +24,6 @@
 | Name                  | Year      | Position            | Email                     | LinkedIn                                                            |
 | --------------------- | --------- | ------------------- | ------------------------- | ------------------------------------------------------------------- |
 | Alan Chan             | Sophomore | Project Lead        | alanchan@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/alanchan8/)                   |
->>>>>>> 6e3942f (updated members list)
 | Thomas Huitema        | Junior    | Tech Lead           | thuitema@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/thomas-huitema/)              |
 | Will Graham           | Junior    | Tech Lead           | wgraham1@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/will-graham-4623022a8/)       |
 | Alan Chan             | Sophomore | Project Lead        | alanchan@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/alanchan8/)                   |
@@ -40,10 +37,5 @@
 | Mihira Murthy         | Freshman  | Project Manager     | mmurthy1@terpmail.umd.edu | [Profile]()                                                         |
 | Siddhant Jain         | Sophomore | Backend Engineer    | jainsid@terpmail.umd.edu  | [Profile](https://www.linkedin.com/in/sidjain88tx/)                 |
 | Alex Yang             | Sophomore | Backend Engineer    | ayang00@terpmail.umd.edu  | [Profile](https://www.linkedin.com/in/alexyang00/)                  |
-<<<<<<< HEAD
-| Amanda Tsai           | Junior    | Shadow              | atsai123@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/amanda-tsai-105935287/)       |
-| Vincent Liu           | Sophomore | Shadow              | vincentl@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/vincent-liu-cs/)              |
-=======
 | Amanda Tsai           | Junior    | Shadowing Engineer  | atsai123@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/amanda-tsai-105935287/)       |
 | Vincent Liu           | Sophomore | Shadowing Engineer  | vincentl@terpmail.umd.edu | [Profile](https://www.linkedin.com/in/vincent-liu-cs/)              |
->>>>>>> 6e3942f (updated members list)
