@@ -1,130 +1,156 @@
 import React, { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
+import { RiskBadge } from "@/components/ui/risk-badge";
+import { AlphabetFilter } from "./AlphabetFilter";
+import { CatalogSearchBar } from "./CatalogSearchBar";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  type RiskLevel,
+  type ClientUsage,
+  type ProductRow,
+  type SortField,
+  type SortOrder,
+  type ClientSortField,
+  RISK_ORDER,
+} from "./types";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+export type { RiskLevel, ClientUsage, ProductRow, SortField, SortOrder, ClientSortField };
 
-export type RiskLevel = "High" | "Medium" | "Low" | "None";
 
-export type ClientUsage = {
-  clientId: string;
-  clientName: string;
-  /** URL or path to the client's logo image */
-  clientLogoUrl?: string;
-  /** Products this client uses the part for */
-  products: string[];
-  /** Per-client risk ratings */
-  risk: RiskLevel;
-  supplierRisk: RiskLevel;
-};
-
-export type ProductRow = {
-  id: string;
-  /** Human-readable part / SKU identifier shown in the ID search */
-  partId: string;
-  partComponent: string;
-  type: string;
-  clients: ClientUsage[];
-  risk: RiskLevel;
-  supplierRisk: RiskLevel;
-};
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const RISK_DOT: Record<RiskLevel, string> = {
-  High: "bg-red-500",
-  Medium: "bg-yellow-400",
-  Low: "bg-green-500",
-  None: "bg-gray-300",
-};
-
-function RiskBadge({ level }: { level: RiskLevel }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={`inline-block h-2.5 w-2.5 rounded-full shrink-0 ${RISK_DOT[level]}`} />
-      <span className="text-sm font-medium">{level}</span>
-    </span>
-  );
-}
-
-function SortableHeader({
-  children,
-  className,
+//implement clickable column header that cycles none -> ascending -> descending
+//similar to the filters in other pages
+function SortableHead({
+  field,
+  label,
+  sortField,
+  sortOrder,
+  onSort,
 }: {
-  children: React.ReactNode;
-  className?: string;
+  field: SortField;
+  label: string;
+  sortField: SortField | null;
+  sortOrder: SortOrder;
+  onSort: (field: SortField) => void;
 }) {
+  const isActive = sortField === field;
+
+  const Icon = isActive
+    ? sortOrder === "ascending"
+      ? ArrowUp
+      : ArrowDown
+    : ArrowUpDown;
+
   return (
-    <TableHead
-      className={`text-muted-foreground font-semibold select-none ${className ?? ""}`}
-    >
-      <span className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors">
-        {children}
-        <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-      </span>
+    <TableHead>
+      <button
+        onClick={() => onSort(field)}
+        className="flex items-center gap-1 font-semibold text-muted-foreground hover:text-foreground transition-colors select-none"
+      >
+        {label}
+        <Icon className={`w-4 h-4 ${isActive ? "opacity-100" : "opacity-40"}`} />
+      </button>
     </TableHead>
   );
 }
 
-// ─── Sub-header row shown when a part is expanded ─────────────────────────────
+//clickable cell for the expanded sub-header row
+function ClientSortableCell({
+  field,
+  label,
+  sortField,
+  sortOrder,
+  onSort,
+  className,
+}: {
+  field: ClientSortField;
+  label: string;
+  sortField: ClientSortField | null;
+  sortOrder: SortOrder;
+  onSort: (field: ClientSortField) => void;
+  className?: string;
+}) {
+  const isActive = sortField === field;
+  const Icon = isActive
+    ? sortOrder === "ascending"
+      ? ArrowUp
+      : ArrowDown
+    : ArrowUpDown;
 
-function ExpansionSubHeader() {
+  return (
+    <TableCell className={`py-2 ${className ?? ""}`}>
+      <button
+        onClick={() => onSort(field)}
+        className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide hover:text-foreground transition-colors select-none"
+      >
+        {label}
+        <Icon className={`w-3 h-3 ${isActive ? "opacity-100" : "opacity-40"}`} />
+      </button>
+    </TableCell>
+  );
+}
+
+//upon expansion, this sub-header appears with sortable columns
+function ExpansionSubHeader({
+  sortField,
+  sortOrder,
+  onSort,
+}: {
+  sortField: ClientSortField | null;
+  sortOrder: SortOrder;
+  onSort: (field: ClientSortField) => void;
+}) {
   return (
     <TableRow className="bg-muted/50 hover:bg-muted/50 border-b border-border/60">
-      {/* col 1: checkbox spacer */}
+      {/* empty cells */}
       <TableCell className="py-2" />
-      {/* col 2: Part/Component → shows "Client" label */}
-      <TableCell className="py-2">
-        <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide pl-6">
-          Client
-          <ChevronDown className="h-3 w-3 opacity-60" />
-        </span>
-      </TableCell>
-      {/* col 3: Type → empty */}
+      {/* client name column */}
+      <ClientSortableCell
+        field="clientName"
+        label="Client"
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={onSort}
+        className="pl-0"
+      />
+      {/* empty cells 3-4 */}
       <TableCell className="py-2" />
-      {/* col 4: Client (main header) → empty */}
       <TableCell className="py-2" />
-      {/* col 5: Products */}
-      <TableCell className="py-2">
-        <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Products
-          <ChevronDown className="h-3 w-3 opacity-60" />
-        </span>
-      </TableCell>
-      {/* col 6: Risk */}
-      <TableCell className="py-2">
-        <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Risk
-          <ChevronDown className="h-3 w-3 opacity-60" />
-        </span>
-      </TableCell>
-      {/* col 7: Supplier Risk */}
-      <TableCell className="py-2">
-        <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-          Supplier Risk
-          <ChevronDown className="h-3 w-3 opacity-60" />
-        </span>
-      </TableCell>
+      {/* products column */}
+      <ClientSortableCell
+        field="products"
+        label="Products"
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+      {/* risk column */}
+      <ClientSortableCell
+        field="risk"
+        label="Risk"
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
+      {/* supplier risk column */}
+      <ClientSortableCell
+        field="supplierRisk"
+        label="Supplier Risk"
+        sortField={sortField}
+        sortOrder={sortOrder}
+        onSort={onSort}
+      />
     </TableRow>
   );
 }
 
-// ─── Client row in the expanded section ───────────────────────────────────────
-
+//single client row inside an expanded part section
 function ClientExpansionRow({ client }: { client: ClientUsage }) {
   return (
-    <TableRow className="bg-background hover:bg-muted/20 transition-colors border-b border-border/40">
-      {/* col 1: checkbox spacer */}
+    <TableRow className="bg-background hover:bg-muted/20 border-b border-border/40">
       <TableCell />
 
-      {/* col 2: Part/Component → client logo + name */}
+      {/* client logo and name */}
       <TableCell>
         <div className="flex items-center gap-3 pl-6">
           <div className="h-9 w-9 rounded border bg-muted flex items-center justify-center overflow-hidden shrink-0">
@@ -144,13 +170,13 @@ function ClientExpansionRow({ client }: { client: ClientUsage }) {
         </div>
       </TableCell>
 
-      {/* col 3: Type → empty */}
+      {/* empty column "Type" */}
       <TableCell />
 
-      {/* col 4: Client (main header) → empty */}
+      {/* empty column "Client" */}
       <TableCell />
 
-      {/* col 5: Products */}
+      {/* products list */}
       <TableCell>
         <div className="flex flex-col gap-1">
           {client.products.map((product) => (
@@ -161,12 +187,12 @@ function ClientExpansionRow({ client }: { client: ClientUsage }) {
         </div>
       </TableCell>
 
-      {/* col 6: Risk */}
+      {/* risk */}
       <TableCell>
         <RiskBadge level={client.risk} />
       </TableCell>
 
-      {/* col 7: Supplier Risk */}
+      {/* supplier risk */}
       <TableCell>
         <RiskBadge level={client.supplierRisk} />
       </TableCell>
@@ -174,10 +200,7 @@ function ClientExpansionRow({ client }: { client: ClientUsage }) {
   );
 }
 
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-
+//Mock data
 const DEFAULT_ROWS: ProductRow[] = [
   {
     id: "1",
@@ -305,28 +328,81 @@ const DEFAULT_ROWS: ProductRow[] = [
   },
 ];
 
-// ─── Main component ───────────────────────────────────────────────────────────
 
+//main table
 interface ProductTableProps {
   rows?: ProductRow[];
 }
 
 export default function ProductTable({ rows = DEFAULT_ROWS }: ProductTableProps) {
-  // ── Toolbar state ──────────────────────────────────────────────────────────
   const [keyword, setKeyword] = useState("");
   const [idSearch, setIdSearch] = useState("");
   const [activeLetter, setActiveLetter] = useState<string | null>(null);
   const [sortAlpha, setSortAlpha] = useState(false);
-
-  // ── Table state ────────────────────────────────────────────────────────────
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortOrder, setSortOrder] = useState<SortOrder>(null);
+  const [clientSortMap, setClientSortMap] = useState<
+    Map<string, { field: ClientSortField; order: SortOrder }>
+  >(new Map());
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  // ── Derived rows: filter then sort ────────────────────────────────────────
+  function handleSort(field: SortField) {
+    if (sortField !== field) {
+      setSortField(field);
+      setSortOrder("ascending");
+    } else if (sortOrder === "ascending") {
+      setSortOrder("descending");
+    } else if (sortOrder === "descending") {
+      setSortField(null);
+      setSortOrder(null);
+    } else {
+      setSortOrder("ascending");
+    }
+  }
+
+  function handleClientSort(rowId: string, field: ClientSortField) {
+    setClientSortMap((prev) => {
+      const next = new Map(prev);
+      const current = next.get(rowId);
+      if (!current || current.field !== field) {
+        next.set(rowId, { field, order: "ascending" });
+      } else if (current.order === "ascending") {
+        next.set(rowId, { field, order: "descending" });
+      } else {
+        next.delete(rowId);
+      }
+      return next;
+    });
+  }
+
+  function sortClients(rowId: string, clients: ClientUsage[]): ClientUsage[] {
+    const sort = clientSortMap.get(rowId);
+    if (!sort || !sort.order) return clients;
+    const { field, order } = sort;
+    return [...clients].sort((a, b) => {
+      let cmp = 0;
+      switch (field) {
+        case "clientName":
+          cmp = a.clientName.localeCompare(b.clientName);
+          break;
+        case "products":
+          cmp = a.products.length - b.products.length;
+          break;
+        case "risk":
+          cmp = RISK_ORDER[a.risk] - RISK_ORDER[b.risk];
+          break;
+        case "supplierRisk":
+          cmp = RISK_ORDER[a.supplierRisk] - RISK_ORDER[b.supplierRisk];
+          break;
+      }
+      return order === "ascending" ? cmp : -cmp;
+    });
+  }
+
   const visibleRows = useMemo(() => {
     let result = rows;
 
-    // keyword filter — matches part name, type, or any client name
     if (keyword.trim()) {
       const kw = keyword.trim().toLowerCase();
       result = result.filter(
@@ -341,28 +417,53 @@ export default function ProductTable({ rows = DEFAULT_ROWS }: ProductTableProps)
       );
     }
 
-    // part ID filter
     if (idSearch.trim()) {
       const q = idSearch.trim().toLowerCase();
       result = result.filter((r) => r.partId.toLowerCase().includes(q));
     }
 
-    // letter quick-filter
     if (activeLetter) {
       result = result.filter((r) =>
         r.partComponent.toUpperCase().startsWith(activeLetter)
       );
     }
 
-    // alphabetical sort
-    if (sortAlpha) {
+    //column sort: applied after filters, overrides the A-Z toggle
+    if (sortField && sortOrder) {
+      result = [...result].sort((a, b) => {
+        let cmp = 0;
+        switch (sortField) {
+          case "partComponent":
+            cmp = a.partComponent.localeCompare(b.partComponent);
+            break;
+          case "type":
+            cmp = a.type.localeCompare(b.type);
+            break;
+          case "clients":
+            cmp = a.clients.length - b.clients.length;
+            break;
+          case "products":
+            cmp =
+              a.clients.reduce((s, c) => s + c.products.length, 0) -
+              b.clients.reduce((s, c) => s + c.products.length, 0);
+            break;
+          case "risk":
+            cmp = RISK_ORDER[a.risk] - RISK_ORDER[b.risk];
+            break;
+          case "supplierRisk":
+            cmp = RISK_ORDER[a.supplierRisk] - RISK_ORDER[b.supplierRisk];
+            break;
+        }
+        return sortOrder === "ascending" ? cmp : -cmp;
+      });
+    } else if (sortAlpha) {
       result = [...result].sort((a, b) =>
         a.partComponent.localeCompare(b.partComponent)
       );
     }
 
     return result;
-  }, [rows, keyword, idSearch, activeLetter, sortAlpha]);
+  }, [rows, keyword, idSearch, activeLetter, sortAlpha, sortField, sortOrder]);
 
   function toggleExpand(id: string) {
     setExpandedIds((prev) => {
@@ -399,197 +500,160 @@ export default function ProductTable({ rows = DEFAULT_ROWS }: ProductTableProps)
   const allSelected =
     visibleRows.length > 0 && selectedIds.size === visibleRows.length;
 
+  const filtersActive = !!(keyword || idSearch || activeLetter);
+
   return (
-    <div className="w-full flex flex-col gap-0 rounded-xl border bg-card shadow-sm overflow-hidden">
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2 className="text-2xl font-semibold">Product Catalog</h2>
+        </CardTitle>
 
-      {/* ── Toolbar ─────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-2 px-4 pt-4 pb-3 border-b bg-muted/20">
+        <AlphabetFilter
+          sortAlpha={sortAlpha}
+          onToggleSort={() => setSortAlpha((v) => !v)}
+          activeLetter={activeLetter}
+          onLetterClick={(letter) =>
+            setActiveLetter((prev) => (prev === letter ? null : letter))
+          }
+        />
 
-        {/* Row 1: A-Z sort + letter quick-filters */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* A-Z toggle */}
-          <button
-            onClick={() => setSortAlpha((v) => !v)}
-            className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-sm font-semibold border transition-colors ${sortAlpha
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-background text-muted-foreground border-border hover:bg-muted"
-              }`}
-            title="Sort A→Z"
-          >
-            A-Z
-          </button>
+        <CatalogSearchBar
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          idSearch={idSearch}
+          onIdSearchChange={setIdSearch}
+          resultCount={visibleRows.length}
+          filtersActive={filtersActive}
+          onClearFilters={() => {
+            setKeyword("");
+            setIdSearch("");
+            setActiveLetter(null);
+          }}
+        />
+      </CardHeader>
 
-          <div className="h-4 w-px bg-border" />
-
-          {/* Letter quick-filters */}
-          {LETTERS.map((letter) => (
-            <button
-              key={letter}
-              onClick={() =>
-                setActiveLetter((prev) => (prev === letter ? null : letter))
-              }
-              className={`rounded px-1.5 py-0.5 text-sm font-medium transition-colors ${activeLetter === letter
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
-            >
-              {letter}
-            </button>
-          ))}
-        </div>
-
-        {/* Row 2: keyword search + ID search + filter icon */}
-        <div className="flex items-center gap-2">
-          {/* Keyword search */}
-          <div className="relative flex-1">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search parts, clients, products…"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-            />
-          </div>
-
-          {/* Part ID search */}
-          <div className="relative w-52">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Search by part ID…"
-              value={idSearch}
-              onChange={(e) => setIdSearch(e.target.value)}
-              className="w-full rounded-md border border-border bg-background pl-8 pr-3 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-            />
-          </div>
-
-          {/* Filter icon — placeholder for future filters */}
-          <button
-            className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            title="Filters (coming soon)"
-            onClick={() => {/* TODO: open filter panel */ }}
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Active-filter summary */}
-        {(keyword || idSearch || activeLetter) && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>{visibleRows.length} result{visibleRows.length !== 1 ? "s" : ""}</span>
-            <button
-              onClick={() => { setKeyword(""); setIdSearch(""); setActiveLetter(null); }}
-              className="underline hover:text-foreground transition-colors"
-            >
-              Clear filters
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* ── Table ───────────────────────────────────────────────────────────── */}
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/30 hover:bg-muted/30">
-            <TableHead className="w-10">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={toggleSelectAll}
-                className="h-4 w-4 rounded border-gray-300 accent-primary cursor-pointer"
-                aria-label="Select all rows"
-              />
-            </TableHead>
-            <TableHead className="font-semibold text-muted-foreground">Part/Component</TableHead>
-            <TableHead className="font-semibold text-muted-foreground">Type</TableHead>
-            <SortableHeader>Client</SortableHeader>
-            <SortableHeader>Products</SortableHeader>
-            <SortableHeader>Risk</SortableHeader>
-            <SortableHeader>Supplier Risk</SortableHeader>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody>
-          {visibleRows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
-                No parts match your search.
-              </TableCell>
+      <CardContent className="px-0 pb-0">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/30 hover:bg-muted/30">
+              <TableHead className="w-10 px-4">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={toggleSelectAll}
+                  className="h-4 w-4 rounded border-gray-300 accent-primary cursor-pointer"
+                  aria-label="Select all rows"
+                />
+              </TableHead>
+              <SortableHead field="partComponent" label="Part/Component" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableHead field="type" label="Type" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableHead field="clients" label="Client" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableHead field="products" label="Products" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableHead field="risk" label="Risk" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
+              <SortableHead field="supplierRisk" label="Supplier Risk" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
             </TableRow>
-          ) : (
-            visibleRows.map((row) => {
-              const isExpanded = expandedIds.has(row.id);
-              const isSelected = selectedIds.has(row.id);
-              const clientCount = row.clients.length;
-              const productCount = row.clients.reduce(
-                (sum, c) => sum + c.products.length,
-                0
-              );
+          </TableHeader>
 
-              return (
-                <React.Fragment key={row.id}>
-                  {/* ── Main part/component row ── */}
-                  <TableRow
-                    className={`cursor-pointer transition-colors ${isExpanded ? "bg-muted/20" : "hover:bg-muted/10"
-                      }`}
-                    onClick={() => toggleExpand(row.id)}
-                  >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelect(row.id)}
-                        className="h-4 w-4 rounded border-gray-300 accent-primary cursor-pointer"
-                        aria-label={`Select ${row.partComponent}`}
-                      />
-                    </TableCell>
+          <TableBody>
+            {visibleRows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={7}
+                  className="py-12 text-center text-muted-foreground text-sm"
+                >
+                  No parts match your search.
+                </TableCell>
+              </TableRow>
+            ) : (
+              visibleRows.map((row) => {
+                const isExpanded = expandedIds.has(row.id);
+                const isSelected = selectedIds.has(row.id);
+                const clientCount = row.clients.length;
+                const productCount = row.clients.reduce(
+                  (sum, c) => sum + c.products.length,
+                  0
+                );
 
-                    <TableCell>
-                      <div className="flex items-center gap-2 font-medium">
-                        {isExpanded ? (
-                          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                        ) : (
-                          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                        )}
-                        {row.partComponent}
-                      </div>
-                    </TableCell>
+                return (
+                  <React.Fragment key={row.id}>
+                    <TableRow
+                      className={`cursor-pointer transition-colors ${isExpanded ? "bg-muted/20" : ""
+                        }`}
+                      onClick={() => toggleExpand(row.id)}
+                    >
+                      <TableCell
+                        className="px-4"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelect(row.id)}
+                          className="h-4 w-4 rounded border-gray-300 accent-primary cursor-pointer"
+                          aria-label={`Select ${row.partComponent}`}
+                        />
+                      </TableCell>
 
-                    <TableCell className="text-muted-foreground">{row.type}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2 font-medium">
+                          {isExpanded ? (
+                            <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                          ) : (
+                            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                          )}
+                          {row.partComponent}
+                        </div>
+                      </TableCell>
 
-                    <TableCell className="text-muted-foreground">
-                      {clientCount} {clientCount === 1 ? "Client" : "Clients"}
-                    </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {row.type}
+                      </TableCell>
 
-                    <TableCell className="text-muted-foreground">
-                      {productCount} {productCount === 1 ? "Product" : "Products"}
-                    </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {clientCount} {clientCount === 1 ? "Client" : "Clients"}
+                      </TableCell>
 
-                    <TableCell>
-                      <RiskBadge level={row.risk} />
-                    </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {productCount}{" "}
+                        {productCount === 1 ? "Product" : "Products"}
+                      </TableCell>
 
-                    <TableCell>
-                      <RiskBadge level={row.supplierRisk} />
-                    </TableCell>
-                  </TableRow>
+                      <TableCell>
+                        <RiskBadge level={row.risk} />
+                      </TableCell>
 
-                  {/* ── Expanded section: sub-header + client rows ── */}
-                  {isExpanded && (
-                    <>
-                      <ExpansionSubHeader />
-                      {row.clients.map((client) => (
-                        <ClientExpansionRow key={client.clientId} client={client} />
-                      ))}
-                    </>
-                  )}
-                </React.Fragment>
-              );
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                      <TableCell>
+                        <RiskBadge level={row.supplierRisk} />
+                      </TableCell>
+                    </TableRow>
+
+                    {/* expanded section */}
+                    {isExpanded && (() => {
+                      const rowSort = clientSortMap.get(row.id);
+                      return (
+                        <>
+                          <ExpansionSubHeader
+                            sortField={rowSort?.field ?? null}
+                            sortOrder={rowSort?.order ?? null}
+                            onSort={(field) => handleClientSort(row.id, field)}
+                          />
+                          {sortClients(row.id, row.clients).map((client) => (
+                            <ClientExpansionRow
+                              key={client.clientId}
+                              client={client}
+                            />
+                          ))}
+                        </>
+                      );
+                    })()}
+                  </React.Fragment>
+                );
+              })
+            )}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   );
 }
