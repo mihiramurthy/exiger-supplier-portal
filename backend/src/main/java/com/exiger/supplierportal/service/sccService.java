@@ -42,8 +42,11 @@ public class sccService {
             @SuppressWarnings("unchecked")
             Map<String, Object> responseBody = objectMapper.readValue(response.body(), Map.class);
 
+            Map<String, Object> result = new HashMap<>();
+            result.put("nodeId", responseBody.get("nodeId"));
+
             HttpStatus status = HttpStatus.valueOf(response.statusCode());
-            return ResponseEntity.status(status).body(responseBody);
+            return ResponseEntity.status(status).body(result);
         } catch (Exception exception) {
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("error", "Failed to call Product Service");
