@@ -11,7 +11,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -42,8 +44,24 @@ public class sccService {
             @SuppressWarnings("unchecked")
             Map<String, Object> responseBody = objectMapper.readValue(response.body(), Map.class);
 
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> dataArray = (List<Map<String, Object>>) responseBody.get("data");
+            List<Map<String, Object>> nodeIds = new ArrayList<>();
+
+            if (dataArray != null) {
+                for (Map<String, Object> item : dataArray) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> node = (Map<String, Object>) item.get("node");
+                    if (node != null && node.containsKey("nodeId")) {
+                        Map<String, Object> nodeEntry = new HashMap<>();
+                        nodeEntry.put("nodeId", node.get("nodeId"));
+                        nodeIds.add(nodeEntry);
+                    }
+                }
+            }
+
             Map<String, Object> result = new HashMap<>();
-            result.put("nodeId", responseBody.get("nodeId"));
+            result.put("data", nodeIds);
 
             HttpStatus status = HttpStatus.valueOf(response.statusCode());
             return ResponseEntity.status(status).body(result);
