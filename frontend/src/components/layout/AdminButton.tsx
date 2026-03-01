@@ -2,13 +2,17 @@ import { Link } from "react-router-dom";
 import { SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarSeparator } from "../ui/sidebar";
 import { UserRoundCog } from "lucide-react";
 
-export default function AdminButton() {
+interface AdminButtonProps {
+  isActive?: boolean;
+}
+
+export default function AdminButton({ isActive }: AdminButtonProps) {
   return (
     <>
       <SidebarSeparator />
       <SidebarMenu className="w-full">
         <SidebarMenuItem>
-          <SidebarMenuButton asChild className="w-full">
+          <SidebarMenuButton asChild className="w-full" isActive={isActive}>
             <Link to="/admin" className="w-full text-center px-2 py-2 rounded font-medium">
               <UserRoundCog />
               Admin
