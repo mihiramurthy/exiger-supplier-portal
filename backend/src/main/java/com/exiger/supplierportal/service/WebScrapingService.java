@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.scraper.CrawlResult;
 import com.exiger.supplierportal.dto.scraper.ExtractedLink;
+import com.exiger.supplierportal.dto.scraper.ParsedPageDetails;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
 import com.exiger.supplierportal.exception.WebScrapingException;
 import com.exiger.supplierportal.model.ScrapedLink;
@@ -48,6 +49,8 @@ public class WebScrapingService {
     private static final int MAX_PAGES_TO_VISIT = 100;
     /** Delay between requests during crawl (ms) to be polite to servers. */
     private static final int CRAWL_DELAY_MS = 300;
+    /** Max length for content snippet when parsing page details. */
+    private static final int CONTENT_SNIPPET_MAX_LENGTH = 500;
 
     /** File extensions typically used for static/binary assets; links with these are excluded. */
     private static final Set<String> STATIC_EXTENSIONS = Set.of(
@@ -245,6 +248,41 @@ public class WebScrapingService {
             this.url = url;
             this.depth = depth;
         }
+    }
+
+    /**
+     * Fetches a page and parses basic details: title, meta description, h1/h2 headings, content snippet.
+     *
+     * @param urlString absolute URL to fetch
+     * @return parsed page details
+     * @throws WebScrapingException if URL is invalid or fetch fails
+     */
+    public ParsedPageDetails parsePageDetails(String urlString) {
+        validateUrl(urlString);
+        Document doc = fetchHtml(urlString);
+        String pageUrl = doc.baseUri();
+        String title = doc.title();
+        if (title == null) {
+            title = "";
+        }
+        String metaDescription = doc.select("meta[name=description]").attr("content").trim();
+        List<String> h1List = doc.select("h1").eachText();
+        List<String> h2List = doc.select("h2").eachText();
+        String bodyText = "";
+        if (doc.body() != null) {
+            bodyText = doc.body().text().replaceAll("\\s+", " ").trim();
+            if (bodyText.length() > CONTENT_SNIPPET_MAX_LENGTH) {
+                bodyText = bodyText.substring(0, CONTENT_SNIPPET_MAX_LENGTH) + "...";
+            }
+        }
+        return ParsedPageDetails.builder()
+            .pageUrl(pageUrl)
+            .title(title)
+            .metaDescription(metaDescription)
+            .h1Headings(h1List != null ? h1List : List.of())
+            .h2Headings(h2List != null ? h2List : List.of())
+            .contentSnippet(bodyText)
+            .build();
     }
 
     /**
