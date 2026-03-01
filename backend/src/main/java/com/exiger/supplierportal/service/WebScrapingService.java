@@ -136,8 +136,11 @@ public class WebScrapingService {
 
         List<ScrapedPageResult> pages = new ArrayList<>();
         Set<String> visited = new HashSet<>();
+        Set<String> scheduled = new HashSet<>();
         Queue<CrawlJob> queue = new ArrayDeque<>();
+        String startNorm = normalizeForDedup(startUrl);
         queue.add(new CrawlJob(startUrl, 0));
+        scheduled.add(startNorm);
 
         while (!queue.isEmpty() && pages.size() < MAX_PAGES_TO_VISIT) {
             CrawlJob job = queue.poll();
@@ -187,7 +190,8 @@ public class WebScrapingService {
                         continue;
                     }
                     String normLink = normalizeForDedup(linkUrl);
-                    if (!visited.contains(normLink)) {
+                    if (!scheduled.contains(normLink)) {
+                        scheduled.add(normLink);
                         queue.add(new CrawlJob(linkUrl, job.depth + 1));
                     }
                 }
@@ -348,12 +352,18 @@ public class WebScrapingService {
         }
     }
 
+    /**
+     * Normalizes a URL for deduplication: same host + path (trailing slash and query stripped)
+     * so that e.g. https://example.com/about and https://example.com/about/ count as one.
+     */
     private static String normalizeForDedup(String url) {
         try {
             URI uri = URI.create(url).normalize();
             String path = uri.getRawPath();
             if (path == null || path.isEmpty()) {
                 path = "/";
+            } else if (path.length() > 1 && path.endsWith("/")) {
+                path = path.substring(0, path.length() - 1);
             }
             return (uri.getScheme() + "://" + uri.getHost().toLowerCase(Locale.ROOT) + path).toLowerCase(Locale.ROOT);
         } catch (Exception e) {
