@@ -65,6 +65,7 @@ export type Relationship = {
   id: number;
   clientSupplierId: number;
   clientId: string;
+  clientName: string;
   supplierId: string;
   supplierName: string;
   supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";

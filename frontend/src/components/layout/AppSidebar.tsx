@@ -1,5 +1,4 @@
 import * as React from "react";
-
 import {
   Sidebar,
   SidebarContent,
@@ -35,8 +34,9 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation(); // Extracted search from useLocation
   const { relationships, selectedCompanyId } = useCompany();
+
   const isAdmin = relationships.some(
     (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
   );
@@ -77,7 +77,8 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                     className="h-full"
                     isActive={pathname === item.url}
                   >
-                    <Link to={item.url} className="font-medium">
+                    {/* Concatenated search to the url to preserve params */}
+                    <Link to={`${item.url}${search}`} className="font-medium">
                       {item.icon}
                       {item.title}
                     </Link>
@@ -86,15 +87,6 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               ))}
               {isAdmin && <AdminButton />}
             </SidebarMenu>
-          </SidebarGroup>
-
-          <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
-            <div className="flex flex-row items-center justify-center gap-2">
-              <ThemeButton mode="light" />
-              <ThemeButton mode="dark" />
-              <ThemeButton mode="system" />
-            </div>
-            <SignOutButton className="w-fit" />
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
