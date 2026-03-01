@@ -1,6 +1,7 @@
 package com.exiger.supplierportal.controller;
 
 import com.exiger.supplierportal.dto.scraper.CrawlResult;
+import com.exiger.supplierportal.dto.scraper.ParsedPageDetails;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
 import com.exiger.supplierportal.service.WebScrapingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -36,6 +37,14 @@ public class ScraperController {
                 ? webScrapingService.scrapePageAndSave(url)
                 : webScrapingService.scrapePage(url);
         return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Parse page details", description = "Fetches the page and returns basic parsed details: title, meta description, h1/h2 headings, content snippet.")
+    @GetMapping("/parse")
+    public ResponseEntity<ParsedPageDetails> parse(
+            @RequestParam @Parameter(description = "Absolute URL to parse", example = "https://www.gsmwinc.com/") String url) {
+        ParsedPageDetails details = webScrapingService.parsePageDetails(url);
+        return ResponseEntity.ok(details);
     }
 
     @Operation(summary = "Crawl recursively", description = "Starts at the given URL and follows same-host links up to maxDepth. Use save=true to persist each page to the database.")

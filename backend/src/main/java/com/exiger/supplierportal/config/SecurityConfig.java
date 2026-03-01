@@ -56,7 +56,7 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email", "/api/scrape", "/api/scrape/demo", "/api/scrape/crawl").permitAll()
+                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email", "/api/scrape", "/api/scrape/demo", "/api/scrape/crawl", "/api/scrape/parse").permitAll()
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex
