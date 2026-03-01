@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.controller;
 
+import com.exiger.supplierportal.dto.scraper.CrawlResult;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
 import com.exiger.supplierportal.service.WebScrapingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,6 +35,18 @@ public class ScraperController {
         ScrapedPageResult result = save
                 ? webScrapingService.scrapePageAndSave(url)
                 : webScrapingService.scrapePage(url);
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Crawl recursively", description = "Starts at the given URL and follows same-host links up to maxDepth. Use save=true to persist each page to the database.")
+    @GetMapping("/crawl")
+    public ResponseEntity<CrawlResult> crawl(
+            @RequestParam @Parameter(description = "Absolute URL to start from", example = "https://www.gsmwinc.com/") String url,
+            @RequestParam(required = false, defaultValue = "1") @Parameter(description = "Max depth (0 = start page only, 1 = start + its links)") int maxDepth,
+            @RequestParam(required = false, defaultValue = "false") @Parameter(description = "If true, save each visited page to database") boolean save) {
+        CrawlResult result = save
+                ? webScrapingService.crawlAndSave(url, maxDepth)
+                : webScrapingService.crawl(url, maxDepth);
         return ResponseEntity.ok(result);
     }
 
