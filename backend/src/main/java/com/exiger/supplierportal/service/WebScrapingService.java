@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.service;
 
+import com.exiger.supplierportal.dto.scraper.CrawlResult;
 import com.exiger.supplierportal.dto.scraper.ExtractedLink;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
 import com.exiger.supplierportal.exception.WebScrapingException;
@@ -17,10 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.net.URI;
 import java.net.URL;
+import java.util.ArrayDeque;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Queue;
 import java.util.Set;
 
 /**
@@ -37,6 +42,12 @@ public class WebScrapingService {
     private static final int READ_TIMEOUT_MS = 15_000;
     private static final String USER_AGENT = "Mozilla/5.0 (compatible; ExigerSupplierPortal/1.0; +https://www.exiger.com/)";
     private static final int MAX_LINKS_DEFAULT = 500;
+    /** Maximum allowed crawl depth (0 = start page only, 1 = start + its links, etc.). */
+    private static final int MAX_CRAWL_DEPTH_LIMIT = 10;
+    /** Cap on total pages visited in one crawl to avoid runaway. */
+    private static final int MAX_PAGES_TO_VISIT = 100;
+    /** Delay between requests during crawl (ms) to be polite to servers. */
+    private static final int CRAWL_DELAY_MS = 300;
 
     /** File extensions typically used for static/binary assets; links with these are excluded. */
     private static final Set<String> STATIC_EXTENSIONS = Set.of(
@@ -104,6 +115,132 @@ public class WebScrapingService {
         }
         scrapedPageRepository.save(entity);
         return result;
+    }
+
+    /**
+     * Recursively crawls starting from the given URL up to the given depth.
+     * Only same-host links are followed; each URL is visited at most once.
+     *
+     * @param startUrl absolute URL to start from
+     * @param maxDepth maximum depth (0 = start page only, 1 = start page + its same-host links, etc.)
+     * @return crawl result with one entry per page visited
+     * @throws WebScrapingException if start URL is invalid or maxDepth is out of range
+     */
+    public CrawlResult crawl(String startUrl, int maxDepth) {
+        validateUrl(startUrl);
+        validateCrawlDepth(maxDepth);
+        String startHost = getHost(startUrl);
+        if (startHost == null) {
+            throw new WebScrapingException("Could not determine host for URL: " + startUrl);
+        }
+
+        List<ScrapedPageResult> pages = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        Queue<CrawlJob> queue = new ArrayDeque<>();
+        queue.add(new CrawlJob(startUrl, 0));
+
+        while (!queue.isEmpty() && pages.size() < MAX_PAGES_TO_VISIT) {
+            CrawlJob job = queue.poll();
+            String normalized = normalizeForDedup(job.url);
+            if (visited.contains(normalized)) {
+                continue;
+            }
+            visited.add(normalized);
+
+            ScrapedPageResult pageResult;
+            try {
+                Document doc = fetchHtml(job.url);
+                String baseUrl = doc.baseUri();
+                String pageHost = getHost(baseUrl);
+                if (pageHost == null || !pageHost.equalsIgnoreCase(startHost)) {
+                    continue;
+                }
+                List<ExtractedLink> links = extractImportantLinks(doc, baseUrl, true, MAX_LINKS_DEFAULT);
+                pageResult = ScrapedPageResult.builder()
+                    .pageUrl(baseUrl)
+                    .pageTitle(doc.title() != null ? doc.title() : "")
+                    .links(links)
+                    .build();
+            } catch (WebScrapingException e) {
+                continue;
+            }
+
+            pages.add(pageResult);
+
+            if (pages.size() > 1 && CRAWL_DELAY_MS > 0) {
+                try {
+                    TimeUnit.MILLISECONDS.sleep(CRAWL_DELAY_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new WebScrapingException("Crawl interrupted", e);
+                }
+            }
+
+            if (job.depth < maxDepth) {
+                for (ExtractedLink link : pageResult.getLinks()) {
+                    if (!link.isSameHost()) {
+                        continue;
+                    }
+                    String linkUrl = link.getUrl();
+                    String linkHost = getHost(linkUrl);
+                    if (linkHost == null || !linkHost.equalsIgnoreCase(startHost)) {
+                        continue;
+                    }
+                    String normLink = normalizeForDedup(linkUrl);
+                    if (!visited.contains(normLink)) {
+                        queue.add(new CrawlJob(linkUrl, job.depth + 1));
+                    }
+                }
+            }
+        }
+
+        return CrawlResult.builder()
+            .maxDepth(maxDepth)
+            .totalPagesVisited(pages.size())
+            .pages(pages)
+            .build();
+    }
+
+    /**
+     * Recursively crawls from the start URL up to maxDepth (same-host only), then persists
+     * each visited page and its links to the database. Uses a short delay between requests.
+     */
+    @Transactional
+    public CrawlResult crawlAndSave(String startUrl, int maxDepth) {
+        CrawlResult result = crawl(startUrl, maxDepth);
+        for (ScrapedPageResult page : result.getPages()) {
+            ScrapedPage entity = new ScrapedPage();
+            entity.setPageUrl(page.getPageUrl());
+            entity.setPageTitle(page.getPageTitle());
+            entity.setScrapedAt(Instant.now());
+            for (ExtractedLink link : page.getLinks()) {
+                ScrapedLink linkEntity = new ScrapedLink();
+                linkEntity.setScrapedPage(entity);
+                linkEntity.setUrl(link.getUrl());
+                linkEntity.setLinkText(link.getText());
+                linkEntity.setSameHost(link.isSameHost());
+                entity.getLinks().add(linkEntity);
+            }
+            scrapedPageRepository.save(entity);
+        }
+        return result;
+    }
+
+    private void validateCrawlDepth(int maxDepth) {
+        if (maxDepth < 0 || maxDepth > MAX_CRAWL_DEPTH_LIMIT) {
+            throw new WebScrapingException(
+                "maxDepth must be between 0 and " + MAX_CRAWL_DEPTH_LIMIT + ", got: " + maxDepth);
+        }
+    }
+
+    private static final class CrawlJob {
+        final String url;
+        final int depth;
+
+        CrawlJob(String url, int depth) {
+            this.url = url;
+            this.depth = depth;
+        }
     }
 
     /**
