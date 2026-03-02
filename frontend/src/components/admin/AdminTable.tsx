@@ -246,7 +246,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
               <div className="flex items-center gap-4">
                 <PreviousButton onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}/>
                 <div className="text-sm text-muted-foreground whitespace-nowrap">
-                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total users)
+                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total {usersPage.totalElements > 1 ? "users" : "user"})
                 </div>
                 <NextButton 
                   onClick={() =>
