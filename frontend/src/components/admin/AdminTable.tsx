@@ -46,6 +46,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   const [page, setPage] = useState(0);
   const [sortField, setSortField] = useState<BackendSortField>("userAccount.userEmail");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
     firstName: "",
     lastName: "",
@@ -76,7 +77,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
       setUsersPage(response);
     } catch (error) {
       console.error("Failed to fetch users:", error);
-      toast.error("Failed to fetch users");
+      toast.error(error instanceof Error ? error.message: "Failed to fetch users");
     }
   }
 
@@ -224,7 +225,11 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
                 Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total users)
               </div>
 
-              <AddUserDialog />
+              <AddUserDialog
+                isOpen={isAddUserOpen}
+                onClose={() => setIsAddUserOpen(false)}
+                onSuccess={fetchUsers}
+              />
             </div>
           </div>
         )}
