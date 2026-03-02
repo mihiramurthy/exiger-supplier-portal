@@ -169,7 +169,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
           className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
           title="Filters"
           onClick={() => {setFilterBarActive(!filterBarActive)}}>
-          <Funnel className="h-5 w-5" />
+          <Funnel className="h-4 w-4" />
           </button>
           {/* Add New User Button */}
           <Button onClick={() => setIsAddUserOpen(true)}>Add New User</Button>
