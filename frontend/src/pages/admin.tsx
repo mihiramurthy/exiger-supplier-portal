@@ -10,7 +10,7 @@ export default function AdminPage() {
       fetchWithAuth<PaginatedUsersResponse>({
         path: "/admin/users",
         params: {
-          clientSupplierId: 3,
+          clientSupplierId: 3, // hard-coded clientSupplierId
           page: 0,
           size: 30,
         },
@@ -27,7 +27,7 @@ export default function AdminPage() {
 
   return (
     <main>
-      <AdminTable initialMeta={data} />
+      <AdminTable initialMeta={data} clientSupplierId={3} />
     </main>
   );
 }
