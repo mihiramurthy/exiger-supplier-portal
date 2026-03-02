@@ -98,7 +98,6 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   }, [page, sortField, sortOrder, filters]);
 
   const handleFiltersChange = (newFilters: FilterState) => {
-    // Preserve pageSize from AdminTable's state — it's controlled by the footer dropdown, not FilterBar
     setFilters({ ...newFilters, pageSize: filters.pageSize });
     setPage(0); // Reset to first page when filters change
   };
