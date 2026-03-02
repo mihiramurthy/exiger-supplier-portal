@@ -33,9 +33,9 @@ public class ExigerThirdPartyController {
        parameters = {
            @io.swagger.v3.oas.annotations.Parameter(
                name = "id",
-               description = "Numeric ID of the client for which to retrieve third-party reports",
+               description = "Client ID for which to retrieve third-party reports",
                required = true,
-               example = "5050"
+               example = "client_1275"
            )
        }
    )
@@ -47,13 +47,12 @@ public class ExigerThirdPartyController {
    @GetMapping("/third-party/reports/{id}")
    public ResponseEntity<ExigerThirdPartyDataResponse> getThirdPartiesAction(
             @PathVariable
-            @Pattern(regexp = "^\\d+$", message = "ID must be a positive integer")
+            @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Client ID contains invalid characters")
             String id ) {
-        long clientId = Long.parseLong(id);
-        if (clientId <= 0) {
+        if (id == null || id.isBlank()) {
             return ResponseEntity.status(400).body(null);
         }
-       return ResponseEntity.ok(exigerService.getThirdPartiesAction(clientId));
+       return ResponseEntity.ok(exigerService.getThirdPartiesAction(id));
    }
 
 
