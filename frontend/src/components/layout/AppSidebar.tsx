@@ -45,10 +45,18 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
 
   return (
     <>
-      {/* ... trigger logic ... */}
+       {!open && (
+        <SidebarTrigger className="fixed top-3 left-3 z-50 rounded-xl bg-background/80 backdrop-blur-sm border shadow-sm" />
+      )}
       <Sidebar variant="floating" {...props}>
         <SidebarHeader>
-          {/* ... logo logic ... */}
+           <div className="flex flex-row justify-between items-center w-full mb-1">
+            <span className="flex items-center gap-2">
+              <img src="/favicon.png" alt="Exiger" width={20} height={20} />
+              <p className="text-xs font-semibold">Supplier Portal</p>
+            </span>
+            <SidebarTrigger />
+          </div>
           <SidebarMenu>
             <SidebarMenuItem className="my-1">
               <SidebarMenuButton size="lg" asChild>
@@ -82,7 +90,14 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               {isAdmin && <AdminButton isActive={pathname === "/admin"} search={search} />}
             </SidebarMenu>
           </SidebarGroup>
-          {/* ... rest of sidebar ... */}
+           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
+            <div className="flex flex-row items-center justify-center gap-2">
+              <ThemeButton mode="light" />
+              <ThemeButton mode="dark" />
+              <ThemeButton mode="system" />
+            </div>
+            <SignOutButton className="w-fit" />
+            </SidebarGroup>
         </SidebarContent>
       </Sidebar>
     </>
