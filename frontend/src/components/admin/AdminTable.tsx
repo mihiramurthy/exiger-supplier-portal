@@ -157,7 +157,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
     dateAccessUpdated: "Updated On",
   };
 
-  const [filterBarActive, setFilterBarActive] = useState(false);
+  const [filterBarActive, setFilterBarActive] = useState(true);
 
   return (
     <Card>
