@@ -113,16 +113,14 @@ function Tasks() {
 
   //the sorting handler
   const handleSort = (field: SortField) => {
-    setSortField((currentField) => {
-      //toggle order if the same field is clicked
-      if (currentField === field) {
-        setSortOrder((currentOrder) => (currentOrder === "ascending" ? "descending" : "ascending"));
-        return currentField;
-      }
-      // set new field and default to ascending order
+    if (sortField === field) {
+      // toggle order if clicking the same field
+      setSortOrder((currentOrder) => (currentOrder === "ascending" ? "descending" : "ascending"));
+    } else {
+      // new field - set to ascending
+      setSortField(field);
       setSortOrder("ascending");
-      return field;
-    });
+    }
   };
 
   // get the sorted tasks

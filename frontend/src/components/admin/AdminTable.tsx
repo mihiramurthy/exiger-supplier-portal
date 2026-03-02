@@ -1,17 +1,28 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight, ChevronLeft } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown, Funnel } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  PreviousButton,
+  NextButton,
+} from "@/components/ui/page-nav"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import EditAdminForm from "./EditAdminForm";
 import { toast } from "sonner";
 import { AddUserDialog } from "../auth/AddUserDialog";
@@ -87,8 +98,15 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   }, [page, sortField, sortOrder, filters]);
 
   const handleFiltersChange = (newFilters: FilterState) => {
-    setFilters(newFilters);
+    // Preserve pageSize from AdminTable's state — it's controlled by the footer dropdown, not FilterBar
+    setFilters({ ...newFilters, pageSize: filters.pageSize });
     setPage(0); // Reset to first page when filters change
+  };
+
+  const handlePageSizeChange = (value: string) => {
+    const updatedFilters = { ...filters, pageSize: parseInt(value) };
+    setFilters(updatedFilters);
+    setPage(0);
   };
 
   // Map frontend field names to backend field names
@@ -140,15 +158,33 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
     dateAccessUpdated: "Updated On",
   };
 
+  const [filterBarActive, setFilterBarActive] = useState(false);
+
   return (
     <Card>
-      <CardHeader className="text-2xl font-semibold">User Management</CardHeader>
+      <CardHeader className="flex items-center justify-between">
+        <h2 className="text-2xl font-semibold">User Management</h2>
+        <div className="flex items-center gap-2">
+          {/* Filter Button */}
+          <button
+          className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
+          title="Filters"
+          onClick={() => {setFilterBarActive(!filterBarActive)}}>
+          <Funnel className="h-5 w-5" />
+          </button>
+          {/* Add New User Button */}
+          <Button onClick={() => setIsAddUserOpen(true)}>Add New User</Button>
+          <AddUserDialog isOpen={isAddUserOpen} onClose={() => setIsAddUserOpen(false)} onSuccess={fetchUsers} />
+        </div>
+      </CardHeader>
       <CardContent>
         {!usersPage ? (
           <p>Loading users...</p>
         ) : (
           <div className="overflow-x-auto flex flex-col gap-5">
-            <FilterBar clientSupplierId={clientSupplierId} onFiltersChange={handleFiltersChange} />
+
+            {filterBarActive && <FilterBar clientSupplierId={clientSupplierId} onFiltersChange={handleFiltersChange} pageSize={filters.pageSize} />}
+
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b">
@@ -202,34 +238,42 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
               </tbody>
             </table>
 
+            {/* PAGINATION */}
             <div className="flex items-center justify-between">
-              {/* PAGINATION */}
-              <div className="flex gap-4">
-                <Button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
-                  <ChevronLeft />
-                  Previous
-                </Button>
+              {/* Spacer to balance the right side */}
+              <div className="flex-1" />
 
-                <Button
+              {/* Page navigation*/}
+              <div className="flex items-center gap-4">
+                <PreviousButton onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}/>
+                <div className="text-sm text-muted-foreground whitespace-nowrap">
+                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total users)
+                </div>
+                <NextButton 
                   onClick={() =>
                     setPage((p) => (usersPage && p + 1 < usersPage.totalPages ? p + 1 : p))
                   }
                   disabled={page + 1 >= usersPage.totalPages}
-                >
-                  Next
-                  <ChevronRight />
-                </Button>
+                />
               </div>
 
-              <div className="text-sm text-muted-foreground">
-                Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total users)
+              {/* Results per page dropdown selector */}
+              <div className="flex flex-1 items-center gap-2 justify-end">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">Results per page:</span>
+                <Select value={filters.pageSize.toString()} onValueChange={handlePageSizeChange}>
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
-
-              <AddUserDialog
-                isOpen={isAddUserOpen}
-                onClose={() => setIsAddUserOpen(false)}
-                onSuccess={fetchUsers}
-              />
             </div>
           </div>
         )}

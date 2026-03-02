@@ -27,9 +27,10 @@ interface FilterState {
 interface FilterBarProps {
   clientSupplierId: number;
   onFiltersChange: (filters: FilterState) => void;
+  pageSize: number;
 }
 
-export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFiltersChange }) => {
+export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFiltersChange, pageSize }) => {
   const initialFilters: FilterState = {
     firstName: "",
     lastName: "",
@@ -53,26 +54,21 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
     onFiltersChange(updatedFilters); // trigger backend call when role changes
   };
 
-  const handlePageSizeChange = (value: string) => {
-    const updatedFilters = { ...filters, pageSize: parseInt(value) };
-    setFilters(updatedFilters);
-    onFiltersChange(updatedFilters); // trigger backend call when page size changes
-  };
-
-  const handleSubmit = () => {
-    onFiltersChange(filters);
-  };
-
   const handleReset = () => {
-    const resetFilters = { ...initialFilters };
-    setFilters({ ...initialFilters });
+    const resetFilters = { ...initialFilters, pageSize };
+    setFilters(resetFilters);
     onFiltersChange(resetFilters);
   };
 
   return (
     <div className="">
+      <div className="flex items-center justify-between mb-2">
+        <FieldLabel className="text-xl font-semibold">Filter Users</FieldLabel>
+        <Button variant="outline" onClick={handleReset}>
+          Reset
+        </Button>
+      </div>
       <FieldGroup className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <FieldLabel className="text-lg font-semibold col-span-4">Filter Users</FieldLabel>
         <Field>
           <FieldLabel htmlFor="firstName">First Name</FieldLabel>
           <Input
@@ -110,48 +106,18 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
           <FieldLabel htmlFor="status">User Role</FieldLabel>
           <Select value={filters.userRole} onValueChange={handleRoleChange}>
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select status" />
+              <SelectValue placeholder="Select user role" />
             </SelectTrigger>
 
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>Status</SelectLabel>
+                <SelectLabel>Role</SelectLabel>
                 <SelectItem value="BASE">Base</SelectItem>
                 <SelectItem value="ADMIN">Admin</SelectItem>
                 <SelectItem value="INACTIVE">Inactive</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor="pageSize">Results Per Page</FieldLabel>
-          <Select value={filters.pageSize.toString()} onValueChange={handlePageSizeChange}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue />
-            </SelectTrigger>
-
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Page Size</SelectLabel>
-                <SelectItem value="10">10</SelectItem>
-                <SelectItem value="25">25</SelectItem>
-                <SelectItem value="50">50</SelectItem>
-                <SelectItem value="100">100</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Field>
-
-        <Field></Field> {/* Empty so filter and reset buttons are in corect position of grid.*/}
-        <Field></Field>
-
-        <Field>
-          <div className="flex justify-end mt-auto space-x-3 pe-2">
-            <Button variant="outline" onClick={handleReset}>
-              Reset
-            </Button>
-          </div>
         </Field>
       </FieldGroup>
     </div>
