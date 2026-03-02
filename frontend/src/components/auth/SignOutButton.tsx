@@ -15,7 +15,7 @@ function SignOutButton({
   };
 
   return (
-    <Button variant={"secondary"} onClick={handleClick} className={className} {...props}>
+    <Button variant={"outline"} onClick={handleClick} className={className} {...props}>
       {text}
     </Button>
   );
