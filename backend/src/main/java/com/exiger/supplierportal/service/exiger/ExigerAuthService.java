@@ -1,4 +1,4 @@
-package com.exiger.supplierportal.service;
+package com.exiger.supplierportal.service.exiger;
 
 import com.exiger.supplierportal.model.ExigerAuthToken;
 import org.springframework.beans.factory.annotation.Value;

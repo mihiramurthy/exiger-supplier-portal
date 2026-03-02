@@ -1,7 +1,7 @@
 package com.exiger.supplierportal.controller;
 
 
-import com.exiger.supplierportal.service.ExigerThirdPartyService;
+import com.exiger.supplierportal.service.exiger.ExigerThirdPartyService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/exiger")
 @RequiredArgsConstructor
 public class ExigerThirdPartyController {
-   private final ExigerThirdPartyService exigerService;
 
+   private final ExigerThirdPartyService exigerService;
 
    @Operation(
        summary = "Get third-party reports",
