@@ -268,13 +268,7 @@ public class WebScrapingService {
         String metaDescription = doc.select("meta[name=description]").attr("content").trim();
         List<String> h1List = doc.select("h1").eachText();
         List<String> h2List = doc.select("h2").eachText();
-        String bodyText = "";
-        if (doc.body() != null) {
-            bodyText = doc.body().text().replaceAll("\\s+", " ").trim();
-            if (bodyText.length() > CONTENT_SNIPPET_MAX_LENGTH) {
-                bodyText = bodyText.substring(0, CONTENT_SNIPPET_MAX_LENGTH) + "...";
-            }
-        }
+        String bodyText = extractContentSnippet(doc);
         return ParsedPageDetails.builder()
             .pageUrl(pageUrl)
             .title(title)
@@ -283,6 +277,23 @@ public class WebScrapingService {
             .h2Headings(h2List != null ? h2List : List.of())
             .contentSnippet(bodyText)
             .build();
+    }
+
+    /**
+     * Prefer main content (main, article, [role=main]) for snippet so we don't get 500 chars of nav/menu.
+     * Falls back to body if none found or too short.
+     */
+    private String extractContentSnippet(Document doc) {
+        if (doc.body() == null) {
+            return "";
+        }
+        Element main = doc.selectFirst("main, article, [role='main'], #content, .content, .main-content");
+        String text = main != null ? main.text() : doc.body().text();
+        text = text.replaceAll("\\s+", " ").trim();
+        if (text.length() > CONTENT_SNIPPET_MAX_LENGTH) {
+            text = text.substring(0, CONTENT_SNIPPET_MAX_LENGTH) + "...";
+        }
+        return text;
     }
 
     /**
