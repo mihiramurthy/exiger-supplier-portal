@@ -14,8 +14,8 @@ import java.util.List;
 @Service
 public class ExigerAuthService {
 
-    private static final String TOKEN_URL =
-        "https://exigertrust.exiger.com/oauth2/aus1o6xrd5rQebYhn358/v1/token";
+    @Value("${exiger.auth.url}")
+    private String tokenUrl;
 
     @Value("${exiger.client-id}")
     private String clientId;
@@ -51,7 +51,7 @@ public class ExigerAuthService {
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
 
         ResponseEntity<ExigerAuthToken> response = restTemplate.exchange(
-            TOKEN_URL,
+            tokenUrl,
             HttpMethod.POST,
             request,
             ExigerAuthToken.class
