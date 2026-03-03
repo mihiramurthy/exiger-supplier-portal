@@ -100,7 +100,7 @@ export default function ZodForm<T extends ZodObject<any>>({
         {formDescription && <CardDescription>{formDescription}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(handleFormSubmit)}>
+        <form autoComplete="off" onSubmit={handleSubmit(handleFormSubmit)}>
           <FieldGroup>
             {Object.entries(shape).map(([key, field]) => {
               const inputType = getInputType(field as z.ZodType<any>);

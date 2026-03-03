@@ -4,16 +4,8 @@ import { ArrowUp, ArrowDown, ArrowUpDown, Funnel } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  PreviousButton,
-  NextButton,
-} from "@/components/ui/page-nav"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PreviousButton, NextButton } from "@/components/ui/page-nav";
 import {
   Select,
   SelectContent,
@@ -88,7 +80,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
       setUsersPage(response);
     } catch (error) {
       console.error("Failed to fetch users:", error);
-      toast.error(error instanceof Error ? error.message: "Failed to fetch users");
+      toast.error(error instanceof Error ? error.message : "Failed to fetch users");
     }
   }
 
@@ -166,14 +158,21 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
         <div className="flex items-center gap-2">
           {/* Filter Button */}
           <button
-          className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
-          title="Filters"
-          onClick={() => {setFilterBarActive(!filterBarActive)}}>
-          <Funnel className="h-4 w-4" />
+            className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
+            title="Filters"
+            onClick={() => {
+              setFilterBarActive(!filterBarActive);
+            }}
+          >
+            <Funnel className="h-4 w-4" />
           </button>
           {/* Add New User Button */}
           <Button onClick={() => setIsAddUserOpen(true)}>Add New User</Button>
-          <AddUserDialog isOpen={isAddUserOpen} onClose={() => setIsAddUserOpen(false)} onSuccess={fetchUsers} />
+          <AddUserDialog
+            isOpen={isAddUserOpen}
+            onClose={() => setIsAddUserOpen(false)}
+            onSuccess={fetchUsers}
+          />
         </div>
       </CardHeader>
       <CardContent>
@@ -181,8 +180,13 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
           <p>Loading users...</p>
         ) : (
           <div className="overflow-x-auto flex flex-col gap-5">
-
-            {filterBarActive && <FilterBar clientSupplierId={clientSupplierId} onFiltersChange={handleFiltersChange} pageSize={filters.pageSize} />}
+            {filterBarActive && (
+              <FilterBar
+                clientSupplierId={clientSupplierId}
+                onFiltersChange={handleFiltersChange}
+                pageSize={filters.pageSize}
+              />
+            )}
 
             <table className="w-full border-collapse">
               <thead>
@@ -244,11 +248,15 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
 
               {/* Page navigation*/}
               <div className="flex items-center gap-4">
-                <PreviousButton onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}/>
+                <PreviousButton
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                />
                 <div className="text-sm text-muted-foreground whitespace-nowrap">
-                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total {usersPage.totalElements > 1 ? "users" : "user"})
+                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total{" "}
+                  {usersPage.totalElements > 1 ? "users" : "user"})
                 </div>
-                <NextButton 
+                <NextButton
                   onClick={() =>
                     setPage((p) => (usersPage && p + 1 < usersPage.totalPages ? p + 1 : p))
                   }
@@ -258,7 +266,9 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
 
               {/* Results per page dropdown selector */}
               <div className="flex flex-1 items-center gap-2 justify-end">
-                <span className="text-sm text-muted-foreground whitespace-nowrap">Results per page:</span>
+                <span className="text-sm text-muted-foreground whitespace-nowrap">
+                  Results per page:
+                </span>
                 <Select value={filters.pageSize.toString()} onValueChange={handlePageSizeChange}>
                   <SelectTrigger className="w-20">
                     <SelectValue />
