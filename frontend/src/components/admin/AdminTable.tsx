@@ -57,6 +57,13 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
     userRole: undefined,
     pageSize: 25,
   });
+  const initialFilters: FilterState = {
+    firstName: "",
+    lastName: "",
+    email: "",
+    userRole: "",
+    pageSize: filters.pageSize,
+  };
 
   async function fetchUsers() {
     try {
@@ -158,13 +165,13 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
         <div className="flex items-center gap-2">
           {/* Filter Button */}
           <button
-            className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
-            title="Filters"
-            onClick={() => {
-              setFilterBarActive(!filterBarActive);
-            }}
-          >
-            <Funnel className="h-4 w-4" />
+          className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
+          title="Filters"
+          onClick={() => {
+            setFilterBarActive(!filterBarActive);
+            setFilters(initialFilters);
+            }}>
+          <Funnel className="h-4 w-4" />
           </button>
           {/* Add New User Button */}
           <Button onClick={() => setIsAddUserOpen(true)}>Add New User</Button>
