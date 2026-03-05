@@ -45,15 +45,15 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
 
   return (
     <>
-       {!open && (
+      {!open && (
         <SidebarTrigger className="fixed top-3 left-3 z-50 rounded-xl bg-background/80 backdrop-blur-sm border shadow-sm" />
       )}
       <Sidebar variant="floating" {...props}>
         <SidebarHeader>
-           <div className="flex flex-row justify-between items-center w-full mb-1">
+          <div className="flex flex-row justify-between items-center w-full mb-1">
             <span className="flex items-center gap-2">
               <img src="/favicon.png" alt="Exiger" width={20} height={20} />
-              <p className="text-xs font-semibold">Supplier Portal</p>
+              <p className="text-xl font-semibold">Supplier Portal</p>
             </span>
             <SidebarTrigger />
           </div>
@@ -79,7 +79,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                     isActive={pathname === item.url}
                   >
                     {/* PERSISTENCE: Append 'search' to the URL */}
-                    <Link to={`${item.url}${search}`} className="font-medium">
+                    <Link to={`${item.url}${search}`} className="font-medium text-lg">
                       {item.icon}
                       {item.title}
                     </Link>
@@ -90,14 +90,14 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               {isAdmin && <AdminButton isActive={pathname === "/admin"} search={search} />}
             </SidebarMenu>
           </SidebarGroup>
-           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
+          <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
             <div className="flex flex-row items-center justify-center gap-2">
               <ThemeButton mode="light" />
               <ThemeButton mode="dark" />
               <ThemeButton mode="system" />
             </div>
             <SignOutButton className="w-fit" />
-            </SidebarGroup>
+          </SidebarGroup>
         </SidebarContent>
       </Sidebar>
     </>
