@@ -1,6 +1,5 @@
 package com.exiger.supplierportal.service;
 
-import com.exiger.supplierportal.model.ExigerProductNode;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
@@ -58,5 +57,47 @@ public class ExigerSCCService {
         }
 
         return nodeIds;
+    }
+
+    public List<String> getReferenceIds(String clientId, List<String> nodeIds) {
+        String token = exigerAuthService.getExigerAuthToken().getAccessToken();
+        List<String> referenceIds = new ArrayList<>();
+
+        for (String nodeId : nodeIds) {
+            String url = productServiceUrl + "/v1/client/" + clientId + "/PRODUCT/targetNodes?sourceNodeId=" + nodeId;
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(token);
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<String> request = new HttpEntity<>("{}", headers);
+
+            ResponseEntity<JsonNode> response = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                request,
+                JsonNode.class
+            );
+
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                throw new RuntimeException("Failed to fetch target nodes for nodeId: " + nodeId);
+            }
+
+            JsonNode targetNodesEdges = response.getBody().get("targetNodesEdges");
+
+            if (targetNodesEdges != null && targetNodesEdges.isArray()) {
+                for (JsonNode edge : targetNodesEdges) {
+                    JsonNode node = edge.get("node");
+                    if (node != null) {
+                        String nodeType = node.has("nodeType") ? node.get("nodeType").asText() : "";
+                        if (nodeType.equals("Company") || nodeType.equals("Component")) {
+                            referenceIds.add(node.get("referenceId").asText());
+                        }
+                    }
+                }
+            }
+        }
+
+        return referenceIds;
     }
 }
