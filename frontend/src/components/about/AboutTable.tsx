@@ -1,9 +1,8 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { Table, TableBody, TableCell, TableRow } from "../ui/table";
 import { ThirdPartyData } from "@/lib/types";
+import { CalendarDays, User, Mail, FileText, Globe } from "lucide-react";
 
-// props are a subset of thirdpartydata
 type AboutTableProps = Pick<
   ThirdPartyData,
   | "name"
@@ -23,106 +22,81 @@ type AboutTableProps = Pick<
   | "submissionType"
 >;
 
-function AboutTable({
-  name,
-  alternateNames,
-  corporateRegistrationNumber,
-  address,
-  country,
-  website,
-  relationshipStatus,
-  thirdPartyId,
-  city,
-  region,
-  dateUpdated,
-  requestorFullName,
-  requestorEmail,
-  submissionType,
-}: AboutTableProps) {
-  const fields = {
-    "Company Name": name,
-    "Alternate Company Name(s)": alternateNames.join(", "),
-    "Corporate Registration Number": corporateRegistrationNumber,
-    Address: address,
-    City: city,
-    Region: region,
-    Country: country,
-    Website: website,
-    "Relationship Status": relationshipStatus,
-    "3rd-Party ID": String(thirdPartyId),
+function AboutTable(props: AboutTableProps) {
+  const { name, website, dateUpdated, requestorFullName, requestorEmail, submissionType } = props;
+
+  const formatAddress = () => {
+    const parts = [props.address, props.city, props.region, props.postalCode, props.country];
+    return parts.filter(part => part && part.trim() !== "").join(", ");
   };
 
-  // some of the website names don't have https:// prefix, which makes it messed up when you click the link, so need to get fullURL
-  const getFullUrl = (url: string) => {
-    if (!url) {
-      return "";
-    }
-  
-    if (url.startsWith("http://") || url.startsWith("https://")) {
-      return url;
-    }
+  const details = [
+    { label: "Company Name", value: name },
+    { label: "Alternate Name(s)", value: props.alternateNames?.filter(n => n).join(", ") },
+    { label: "Registration No.", value: props.corporateRegistrationNumber },
+    { label: "Address", value: formatAddress() },
+    { label: "Relationship Status", value: props.relationshipStatus },
+    { label: "3rd-Party ID", value: String(props.thirdPartyId) },
+  ];
 
-    // add https
-    return `https://${url}`;
+  const getFullUrl = (url: string) => {
+    if (!url) return "";
+    return url.startsWith("http") ? url : `https://${url}`;
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>About</CardTitle>
+    <Card className="overflow-hidden border-none shadow-md">
+      <CardHeader className="border-b bg-background px-6 py-4">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-semibold uppercase tracking-wider text-primary">Supplier Profile</span>
+          <CardTitle className="text-2xl font-bold">{name || "Supplier Details"}</CardTitle>
+          
+          {website && (
+            <a 
+              href={getFullUrl(website)} 
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              {website}
+            </a>
+          )}
+        </div>
       </CardHeader>
-      <CardContent className="flex h-full">
-        <Table>
-          <TableBody>
-            {Object.entries(fields).map(([label, value]) => (
-              <TableRow key={label}>
-                <TableCell className="font-medium w-1/2 py-4">{label}</TableCell>
-                <TableCell className="text-right py-4">
-                  {label === "Website" && value ? (
-                    <a
-                      href={getFullUrl(value)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                    >
-                      {getFullUrl(value)}
-                    </a>
-                  ) : (
-                    value || "—"
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
 
-        <div className="grid grid-cols-2 text-sm border-l pl-3 ml-3 min-w-xs">
-          {/* Last Updated */}
-          <div className="flex flex-col">
-            <span className="text-gray-600">Last Updated</span>
-            <span className="font-medium">{dateUpdated}</span>
-          </div>
-
-          {/* Profile Requested By */}
-          <div className="flex flex-col">
-            <span className="text-gray-600">Profile requested By</span>
-            <span className="font-medium">{requestorFullName}</span>
-          </div>
-
-          {/* Profile Owner */}
-          <div className="flex flex-col">
-            <span className="text-gray-600">Profile owner</span>
-            <span className="font-medium">{requestorEmail}</span>
-          </div>
-
-          {/* Submission Type */}
-          <div className="flex flex-col">
-            <span className="text-gray-600">Submission Type</span>
-            <span className="font-medium">{submissionType}</span>
+      <CardContent className="p-0">
+        <div className="grid grid-cols-1 divide-y border-b">
+          {details.map((item) => (
+            <div key={item.label} className="grid grid-cols-[180px_1fr] px-6 py-3 hover:bg-muted/30 transition-colors">
+              <span className="text-sm font-medium text-muted-foreground">{item.label}</span>
+              <span className="text-sm font-semibold text-foreground">{item.value || "—"}</span>
+            </div>
+          ))}
+        </div>
+        <div className="bg-muted/40 px-6 py-4">
+          <h4 className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Administration Info</h4>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <MetaBlock icon={<CalendarDays className="h-4 w-4" />} label="Last Updated" value={dateUpdated} />
+            <MetaBlock icon={<User className="h-4 w-4" />} label="Requested By" value={requestorFullName} />
+            <MetaBlock icon={<Mail className="h-4 w-4" />} label="Profile Owner" value={requestorEmail} />
+            <MetaBlock icon={<FileText className="h-4 w-4" />} label="Submission" value={submissionType} />
           </div>
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function MetaBlock({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
+  return (
+    <div className="flex items-start gap-2">
+      <div className="mt-0.5 text-muted-foreground/60">{icon}</div>
+      <div className="flex flex-col">
+        <span className="text-[10px] font-bold uppercase text-muted-foreground/60 leading-tight">{label}</span>
+        <span className="text-xs font-medium text-foreground truncate max-w-[150px]">{value || "—"}</span>
+      </div>
+    </div>
   );
 }
 

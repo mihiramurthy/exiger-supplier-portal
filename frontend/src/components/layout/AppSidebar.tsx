@@ -52,7 +52,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
         <SidebarHeader>
            <div className="flex flex-row justify-between items-center w-full mb-1">
             <span className="flex items-center gap-2">
-              <img src="/favicon.png" alt="Exiger" width={20} height={20} />
+              <img src="/favicon.png" alt="Exiger" width={20} height={20} className="dark:invert dark:brightness-200 transition-all" />
               <p className="text-xs font-semibold">Supplier Portal</p>
             </span>
             <SidebarTrigger />
