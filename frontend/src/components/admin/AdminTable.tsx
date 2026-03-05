@@ -161,7 +161,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   return (
     <Card>
       <CardHeader className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold">User Management</h2>
+        <h2 className="text-3xl font-semibold">User Management</h2>
         <div className="flex items-center gap-2">
           {/* Filter Button */}
           <button
@@ -227,7 +227,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
                           if (!v) setOpenDialogIndex(null);
                         }}
                       >
-                        <Button onClick={() => setOpenDialogIndex(i)}>Edit</Button>
+                        <Button className = "h-7" onClick={() => setOpenDialogIndex(i)}>EDIT</Button>
                         <DialogContent className="bg-card">
                           <DialogHeader>
                             <DialogTitle hidden>Edit User</DialogTitle>

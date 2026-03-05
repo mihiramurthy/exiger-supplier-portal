@@ -75,7 +75,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({ isOpen, onClose, o
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-card">
         <DialogHeader>
-          <DialogTitle className="text-3xl font-bold">Create New User</DialogTitle>
+          <DialogTitle className="text-3xl text-center font-bold">Create New User</DialogTitle>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto">
           <ZodForm

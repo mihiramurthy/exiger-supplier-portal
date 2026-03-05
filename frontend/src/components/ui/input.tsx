@@ -1,10 +1,34 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { XIcon } from "lucide-react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function Input({ className, type, ref: externalRef, ...props }: React.ComponentProps<"input">) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // Merge our internal ref with any external ref (e.g. from RHF's register())
+  const mergedRef = React.useCallback(
+    (node: HTMLInputElement | null) => {
+      (inputRef as React.RefObject<HTMLInputElement | null>).current = node;
+      if (typeof externalRef === "function") externalRef(node);
+      else if (externalRef) (externalRef as React.RefObject<HTMLInputElement | null>).current = node;
+    },
+    [externalRef]
+  );
+
+  function handleClear() {
+    if (!inputRef.current) return;
+    inputRef.current.value = "";
+    props.onChange?.({
+      target: inputRef.current,
+      currentTarget: inputRef.current,
+    } as React.ChangeEvent<HTMLInputElement>);
+  }
+
   return (
+    <div className="relative h-9 w-full min-w-0">
     <input
+      ref={mergedRef}
       type={type}
       data-slot="input"
       className={cn(
@@ -15,6 +39,13 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       )}
       {...props}
     />
+    <button 
+      type="button"
+      className="ring-offset-background focus:ring-ring data-[state=open]:bg-primary data-[state=open]:text-muted-foreground absolute top-2.5 right-2.5 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer"
+      onClick={handleClear}>
+      <XIcon />
+    </button>
+    </div>
   );
 }
 

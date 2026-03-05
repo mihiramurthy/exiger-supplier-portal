@@ -44,7 +44,7 @@ const PurchaseOrdersCard: React.FC = () => {
       <CardHeader>
         <CardTitle>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-foreground">Purchase Orders</h2>
+            <h2 className="text-2xl font-semibold text-foreground">Purchase Orders</h2>
 
             <Link to="/orders" className={buttonVariants({ variant: "link" })}>
               View All
