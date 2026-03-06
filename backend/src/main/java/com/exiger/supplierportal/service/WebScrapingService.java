@@ -4,6 +4,8 @@ import com.exiger.supplierportal.dto.scraper.CrawlResult;
 import com.exiger.supplierportal.dto.scraper.ExtractedLink;
 import com.exiger.supplierportal.dto.scraper.ParsedPageDetails;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
+import com.exiger.supplierportal.dto.scraper.ScrapedPageWithDetails;
+import com.exiger.supplierportal.dto.scraper.WebsiteScrapeResult;
 import com.exiger.supplierportal.exception.WebScrapingException;
 import com.exiger.supplierportal.model.ScrapedLink;
 import com.exiger.supplierportal.model.ScrapedPage;
@@ -51,6 +53,8 @@ public class WebScrapingService {
     private static final int CRAWL_DELAY_MS = 300;
     /** Max length for content snippet when parsing page details. */
     private static final int CONTENT_SNIPPET_MAX_LENGTH = 500;
+    /** Default max pages to visit in one website scrape. */
+    private static final int DEFAULT_WEBSITE_PAGE_LIMIT = 50;
 
     /** File extensions typically used for static/binary assets; links with these are excluded. */
     private static final Set<String> STATIC_EXTENSIONS = Set.of(
@@ -231,6 +235,114 @@ public class WebScrapingService {
             scrapedPageRepository.save(entity);
         }
         return result;
+    }
+
+    /**
+     * Scrapes a website from a start URL: crawls same-host links up to a page limit, and for each
+     * page extracts both links and parsed details (title, meta, headings, snippet). Single unified flow.
+     *
+     * @param startUrl  absolute URL to start from
+     * @param pageLimit max number of pages to visit (1 to MAX_PAGES_TO_VISIT)
+     * @return result with one entry per visited page (details + links)
+     */
+    public WebsiteScrapeResult scrapeWebsite(String startUrl, int pageLimit) {
+        validateUrl(startUrl);
+        validatePageLimit(pageLimit);
+        String startHost = getHost(startUrl);
+        if (startHost == null) {
+            throw new WebScrapingException("Could not determine host for URL: " + startUrl);
+        }
+
+        List<ScrapedPageWithDetails> pages = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        Set<String> scheduled = new HashSet<>();
+        Queue<String> queue = new ArrayDeque<>();
+        String startNorm = normalizeForDedup(startUrl);
+        queue.add(startUrl);
+        scheduled.add(startNorm);
+
+        while (!queue.isEmpty() && pages.size() < pageLimit) {
+            String url = queue.poll();
+            String normalized = normalizeForDedup(url);
+            if (visited.contains(normalized)) {
+                continue;
+            }
+            visited.add(normalized);
+
+            Document doc;
+            try {
+                doc = fetchHtml(url);
+            } catch (WebScrapingException e) {
+                continue;
+            }
+            String baseUrl = doc.baseUri();
+            String pageHost = getHost(baseUrl);
+            if (pageHost == null || !pageHost.equalsIgnoreCase(startHost)) {
+                continue;
+            }
+
+            List<ExtractedLink> links = extractImportantLinks(doc, baseUrl, true, MAX_LINKS_DEFAULT);
+            ScrapedPageWithDetails pageWithDetails = buildPageWithDetails(doc, links);
+            pages.add(pageWithDetails);
+
+            if (pages.size() > 1 && CRAWL_DELAY_MS > 0) {
+                try {
+                    TimeUnit.MILLISECONDS.sleep(CRAWL_DELAY_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new WebScrapingException("Scrape interrupted", e);
+                }
+            }
+
+            for (ExtractedLink link : links) {
+                if (!link.isSameHost()) {
+                    continue;
+                }
+                String linkUrl = link.getUrl();
+                String linkHost = getHost(linkUrl);
+                if (linkHost == null || !linkHost.equalsIgnoreCase(startHost)) {
+                    continue;
+                }
+                String normLink = normalizeForDedup(linkUrl);
+                if (!scheduled.contains(normLink)) {
+                    scheduled.add(normLink);
+                    queue.add(linkUrl);
+                }
+            }
+        }
+
+        return WebsiteScrapeResult.builder()
+            .totalPagesVisited(pages.size())
+            .pages(pages)
+            .build();
+    }
+
+    private void validatePageLimit(int pageLimit) {
+        if (pageLimit < 1 || pageLimit > MAX_PAGES_TO_VISIT) {
+            throw new WebScrapingException(
+                "pageLimit must be between 1 and " + MAX_PAGES_TO_VISIT + ", got: " + pageLimit);
+        }
+    }
+
+    private ScrapedPageWithDetails buildPageWithDetails(Document doc, List<ExtractedLink> links) {
+        String pageUrl = doc.baseUri();
+        String title = doc.title();
+        if (title == null) {
+            title = "";
+        }
+        String metaDescription = doc.select("meta[name=description]").attr("content").trim();
+        List<String> h1List = doc.select("h1").eachText();
+        List<String> h2List = doc.select("h2").eachText();
+        String contentSnippet = extractContentSnippet(doc);
+        return ScrapedPageWithDetails.builder()
+            .pageUrl(pageUrl)
+            .title(title)
+            .metaDescription(metaDescription)
+            .h1Headings(h1List != null ? h1List : List.of())
+            .h2Headings(h2List != null ? h2List : List.of())
+            .contentSnippet(contentSnippet)
+            .links(links != null ? links : List.of())
+            .build();
     }
 
     private void validateCrawlDepth(int maxDepth) {
