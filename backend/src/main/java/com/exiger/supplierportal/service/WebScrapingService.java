@@ -31,9 +31,11 @@ import java.util.Queue;
 import java.util.Set;
 
 /**
- * Service for fetching web pages and extracting links.
- * Works with any URL: fetches HTML, parses it, and returns important same-host links
- * (excluding static assets and non-http(s) schemes). Can persist results to the database.
+ * Web scraper for supplier (and other) websites. Used to gather full page details for
+ * due diligence: crawls same-host pages, extracts full main content (stored in full in DB),
+ * meta description, headings, and links. No truncation of stored content; snippet is for
+ * API/display only. Uniqueness: each URL is visited at most once per run; each link is
+ * stored at most once per page (deduped by normalized URL and DB unique constraint).
  */
 @Service
 public class WebScrapingService {
@@ -151,17 +153,24 @@ public class WebScrapingService {
         for (ScrapedPageWithDetails page : result.getPages()) {
             ScrapedPage entity = new ScrapedPage();
             entity.setPageUrl(page.getPageUrl());
-            entity.setPageTitle(page.getTitle());
-            entity.setMetaDescription(page.getMetaDescription());
-            entity.setContentSnippet(page.getContentSnippet());
+            entity.setPageTitle(page.getTitle() != null ? page.getTitle() : "");
+            entity.setMetaDescription(page.getMetaDescription() != null ? page.getMetaDescription() : "");
+            entity.setContentSnippet(page.getContentSnippet() != null ? page.getContentSnippet() : "");
+            entity.setContentFull(page.getContentFull() != null ? page.getContentFull() : "");
             entity.setH1HeadingsJson(listToJson(page.getH1Headings()));
             entity.setH2HeadingsJson(listToJson(page.getH2Headings()));
             entity.setScrapedAt(Instant.now());
+            Set<String> seenLinkUrls = new HashSet<>();
             for (ExtractedLink link : page.getLinks()) {
+                String normUrl = normalizeForDedup(link.getUrl());
+                if (seenLinkUrls.contains(normUrl)) {
+                    continue;
+                }
+                seenLinkUrls.add(normUrl);
                 ScrapedLink linkEntity = new ScrapedLink();
                 linkEntity.setScrapedPage(entity);
                 linkEntity.setUrl(link.getUrl());
-                linkEntity.setLinkText(link.getText());
+                linkEntity.setLinkText(link.getText() != null ? link.getText() : "");
                 linkEntity.setSameHost(link.isSameHost());
                 entity.getLinks().add(linkEntity);
             }
@@ -197,7 +206,10 @@ public class WebScrapingService {
         String metaDescription = doc.select("meta[name=description]").attr("content").trim();
         List<String> h1List = doc.select("h1").eachText();
         List<String> h2List = doc.select("h2").eachText();
-        String contentSnippet = extractContentSnippet(doc);
+        String contentFull = extractFullContent(doc);
+        String contentSnippet = contentFull.length() > CONTENT_SNIPPET_MAX_LENGTH
+            ? contentFull.substring(0, CONTENT_SNIPPET_MAX_LENGTH) + "..."
+            : contentFull;
         return ScrapedPageWithDetails.builder()
             .pageUrl(pageUrl)
             .title(title)
@@ -205,25 +217,21 @@ public class WebScrapingService {
             .h1Headings(h1List != null ? h1List : List.of())
             .h2Headings(h2List != null ? h2List : List.of())
             .contentSnippet(contentSnippet)
+            .contentFull(contentFull)
             .links(links != null ? links : List.of())
             .build();
     }
 
     /**
-     * Prefer main content (main, article, [role=main]) for snippet so we don't get 500 chars of nav/menu.
-     * Falls back to body if none found or too short.
+     * Full main-content text (no truncation). Used for DB storage.
      */
-    private String extractContentSnippet(Document doc) {
+    private String extractFullContent(Document doc) {
         if (doc.body() == null) {
             return "";
         }
         Element main = doc.selectFirst("main, article, [role='main'], #content, .content, .main-content");
         String text = main != null ? main.text() : doc.body().text();
-        text = text.replaceAll("\\s+", " ").trim();
-        if (text.length() > CONTENT_SNIPPET_MAX_LENGTH) {
-            text = text.substring(0, CONTENT_SNIPPET_MAX_LENGTH) + "...";
-        }
-        return text;
+        return text.replaceAll("\\s+", " ").trim();
     }
 
     /**

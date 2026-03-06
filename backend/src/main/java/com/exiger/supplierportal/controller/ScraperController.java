@@ -14,9 +14,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Web scraper: single endpoint to scrape a website (crawl + parse each page). Demo at /api/scrape/demo.
+ * Web scraper for supplier (and related) websites. Used to capture full page content and links
+ * for supplier details/due diligence. Single flow: crawl + parse; full content stored when save=true.
  */
-@Tag(name = "Scraper", description = "Scrape a website: crawl same-host pages and extract details and links")
+@Tag(name = "Scraper", description = "Scrape supplier websites: crawl same-host pages, extract full content and links; persist for supplier details")
 @RestController
 @RequestMapping("/api/scrape")
 @RequiredArgsConstructor

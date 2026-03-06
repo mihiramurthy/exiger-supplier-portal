@@ -33,8 +33,11 @@ public class ScrapedPageWithDetails {
     @Schema(description = "Text of all <h2> elements in order")
     private List<String> h2Headings;
 
-    @Schema(description = "First portion of main content (truncated)")
+    @Schema(description = "First portion of main content (truncated for display)")
     private String contentSnippet;
+
+    @Schema(description = "Full main-content text (not truncated); may be large")
+    private String contentFull;
 
     @Schema(description = "Links extracted from this page (same-host, non-static)")
     private List<ExtractedLink> links;
