@@ -26,6 +26,18 @@ public class ScrapedPage {
     @Column(name = "page_title", length = 1024)
     private String pageTitle;
 
+    @Column(name = "meta_description", length = 2048)
+    private String metaDescription;
+
+    @Column(name = "content_snippet", columnDefinition = "TEXT")
+    private String contentSnippet;
+
+    @Column(name = "h1_headings", columnDefinition = "TEXT")
+    private String h1HeadingsJson;
+
+    @Column(name = "h2_headings", columnDefinition = "TEXT")
+    private String h2HeadingsJson;
+
     @Column(name = "scraped_at", nullable = false)
     private Instant scrapedAt;
 
