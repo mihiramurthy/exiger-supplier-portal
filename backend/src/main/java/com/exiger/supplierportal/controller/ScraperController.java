@@ -3,6 +3,7 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.scraper.CrawlResult;
 import com.exiger.supplierportal.dto.scraper.ParsedPageDetails;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
+import com.exiger.supplierportal.dto.scraper.WebsiteScrapeResult;
 import com.exiger.supplierportal.service.WebScrapingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -36,6 +37,18 @@ public class ScraperController {
         ScrapedPageResult result = save
                 ? webScrapingService.scrapePageAndSave(url)
                 : webScrapingService.scrapePage(url);
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Scrape website", description = "Crawls from start URL (same-host only) up to limit pages; for each page returns parsed details and links. Use save=true to persist to the database.")
+    @GetMapping("/website")
+    public ResponseEntity<WebsiteScrapeResult> scrapeWebsite(
+            @RequestParam @Parameter(description = "Absolute URL to start from", example = "https://www.gsmwinc.com/") String url,
+            @RequestParam(required = false, defaultValue = "50") @Parameter(description = "Max pages to visit (1-100)") int limit,
+            @RequestParam(required = false, defaultValue = "false") @Parameter(description = "If true, save each page and its links to database") boolean save) {
+        WebsiteScrapeResult result = save
+                ? webScrapingService.scrapeWebsiteAndSave(url, limit)
+                : webScrapingService.scrapeWebsite(url, limit);
         return ResponseEntity.ok(result);
     }
 
