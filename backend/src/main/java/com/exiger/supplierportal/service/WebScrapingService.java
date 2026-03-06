@@ -1,9 +1,6 @@
 package com.exiger.supplierportal.service;
 
-import com.exiger.supplierportal.dto.scraper.CrawlResult;
 import com.exiger.supplierportal.dto.scraper.ExtractedLink;
-import com.exiger.supplierportal.dto.scraper.ParsedPageDetails;
-import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
 import com.exiger.supplierportal.dto.scraper.ScrapedPageWithDetails;
 import com.exiger.supplierportal.dto.scraper.WebsiteScrapeResult;
 import com.exiger.supplierportal.exception.WebScrapingException;
@@ -47,16 +44,12 @@ public class WebScrapingService {
     private static final int READ_TIMEOUT_MS = 15_000;
     private static final String USER_AGENT = "Mozilla/5.0 (compatible; ExigerSupplierPortal/1.0; +https://www.exiger.com/)";
     private static final int MAX_LINKS_DEFAULT = 500;
-    /** Maximum allowed crawl depth (0 = start page only, 1 = start + its links, etc.). */
-    private static final int MAX_CRAWL_DEPTH_LIMIT = 10;
-    /** Cap on total pages visited in one crawl to avoid runaway. */
+    /** Cap on total pages visited in one website scrape. */
     private static final int MAX_PAGES_TO_VISIT = 100;
-    /** Delay between requests during crawl (ms) to be polite to servers. */
+    /** Delay between requests (ms) to be polite to servers. */
     private static final int CRAWL_DELAY_MS = 300;
-    /** Max length for content snippet when parsing page details. */
+    /** Max length for content snippet. */
     private static final int CONTENT_SNIPPET_MAX_LENGTH = 500;
-    /** Default max pages to visit in one website scrape. */
-    private static final int DEFAULT_WEBSITE_PAGE_LIMIT = 50;
 
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
@@ -67,179 +60,6 @@ public class WebScrapingService {
         "mp4", "webm", "mp3", "wav", "ogg", "avi", "mov",
         "zip", "tar", "gz", "rar", "7z", "exe", "dmg", "apk"
     );
-
-    /**
-     * Fetches the page at the given URL, parses the HTML, and extracts important links.
-     * Important links are same-host, non-static (no common asset extensions), and non-empty.
-     *
-     * @param urlString absolute URL of the page to scrape (e.g. https://www.example.com/)
-     * @return scraped page result with title and list of extracted links
-     * @throws WebScrapingException if the URL is invalid, fetch fails, or parsing fails
-     */
-    public ScrapedPageResult scrapePage(String urlString) {
-        return scrapePage(urlString, MAX_LINKS_DEFAULT, true);
-    }
-
-    /**
-     * Fetches the page at the given URL and extracts links with configurable options.
-     *
-     * @param urlString    absolute URL of the page to scrape
-     * @param maxLinks     maximum number of links to return
-     * @param sameHostOnly if true, only links targeting the same host are included
-     * @return scraped page result with title and extracted links
-     * @throws WebScrapingException if the URL is invalid, fetch fails, or parsing fails
-     */
-    public ScrapedPageResult scrapePage(String urlString, int maxLinks, boolean sameHostOnly) {
-        validateUrl(urlString);
-        Document document = fetchHtml(urlString);
-        String baseUrl = document.baseUri();
-        String pageTitle = document.title();
-        List<ExtractedLink> links = extractImportantLinks(document, baseUrl, sameHostOnly, maxLinks);
-        return ScrapedPageResult.builder()
-            .pageUrl(baseUrl)
-            .pageTitle(pageTitle != null ? pageTitle : "")
-            .links(links)
-            .build();
-    }
-
-    /**
-     * Fetches the page at the given URL, extracts important links, and persists the result to the database.
-     *
-     * @param urlString absolute URL of the page to scrape
-     * @return scraped page result with title and extracted links (same as in-memory scrape)
-     * @throws WebScrapingException if the URL is invalid, fetch fails, or parsing fails
-     */
-    @Transactional
-    public ScrapedPageResult scrapePageAndSave(String urlString) {
-        ScrapedPageResult result = scrapePage(urlString);
-        ScrapedPage entity = new ScrapedPage();
-        entity.setPageUrl(result.getPageUrl());
-        entity.setPageTitle(result.getPageTitle());
-        entity.setScrapedAt(Instant.now());
-        for (ExtractedLink link : result.getLinks()) {
-            ScrapedLink linkEntity = new ScrapedLink();
-            linkEntity.setScrapedPage(entity);
-            linkEntity.setUrl(link.getUrl());
-            linkEntity.setLinkText(link.getText());
-            linkEntity.setSameHost(link.isSameHost());
-            entity.getLinks().add(linkEntity);
-        }
-        scrapedPageRepository.save(entity);
-        return result;
-    }
-
-    /**
-     * Recursively crawls starting from the given URL up to the given depth.
-     * Only same-host links are followed; each URL is visited at most once.
-     *
-     * @param startUrl absolute URL to start from
-     * @param maxDepth maximum depth (0 = start page only, 1 = start page + its same-host links, etc.)
-     * @return crawl result with one entry per page visited
-     * @throws WebScrapingException if start URL is invalid or maxDepth is out of range
-     */
-    public CrawlResult crawl(String startUrl, int maxDepth) {
-        validateUrl(startUrl);
-        validateCrawlDepth(maxDepth);
-        String startHost = getHost(startUrl);
-        if (startHost == null) {
-            throw new WebScrapingException("Could not determine host for URL: " + startUrl);
-        }
-
-        List<ScrapedPageResult> pages = new ArrayList<>();
-        Set<String> visited = new HashSet<>();
-        Set<String> scheduled = new HashSet<>();
-        Queue<CrawlJob> queue = new ArrayDeque<>();
-        String startNorm = normalizeForDedup(startUrl);
-        queue.add(new CrawlJob(startUrl, 0));
-        scheduled.add(startNorm);
-
-        while (!queue.isEmpty() && pages.size() < MAX_PAGES_TO_VISIT) {
-            CrawlJob job = queue.poll();
-            String normalized = normalizeForDedup(job.url);
-            if (visited.contains(normalized)) {
-                continue;
-            }
-            visited.add(normalized);
-
-            ScrapedPageResult pageResult;
-            try {
-                Document doc = fetchHtml(job.url);
-                String baseUrl = doc.baseUri();
-                String pageHost = getHost(baseUrl);
-                if (pageHost == null || !pageHost.equalsIgnoreCase(startHost)) {
-                    continue;
-                }
-                List<ExtractedLink> links = extractImportantLinks(doc, baseUrl, true, MAX_LINKS_DEFAULT);
-                pageResult = ScrapedPageResult.builder()
-                    .pageUrl(baseUrl)
-                    .pageTitle(doc.title() != null ? doc.title() : "")
-                    .links(links)
-                    .build();
-            } catch (WebScrapingException e) {
-                continue;
-            }
-
-            pages.add(pageResult);
-
-            if (pages.size() > 1 && CRAWL_DELAY_MS > 0) {
-                try {
-                    TimeUnit.MILLISECONDS.sleep(CRAWL_DELAY_MS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    throw new WebScrapingException("Crawl interrupted", e);
-                }
-            }
-
-            if (job.depth < maxDepth) {
-                for (ExtractedLink link : pageResult.getLinks()) {
-                    if (!link.isSameHost()) {
-                        continue;
-                    }
-                    String linkUrl = link.getUrl();
-                    String linkHost = getHost(linkUrl);
-                    if (linkHost == null || !linkHost.equalsIgnoreCase(startHost)) {
-                        continue;
-                    }
-                    String normLink = normalizeForDedup(linkUrl);
-                    if (!scheduled.contains(normLink)) {
-                        scheduled.add(normLink);
-                        queue.add(new CrawlJob(linkUrl, job.depth + 1));
-                    }
-                }
-            }
-        }
-
-        return CrawlResult.builder()
-            .maxDepth(maxDepth)
-            .totalPagesVisited(pages.size())
-            .pages(pages)
-            .build();
-    }
-
-    /**
-     * Recursively crawls from the start URL up to maxDepth (same-host only), then persists
-     * each visited page and its links to the database. Uses a short delay between requests.
-     */
-    @Transactional
-    public CrawlResult crawlAndSave(String startUrl, int maxDepth) {
-        CrawlResult result = crawl(startUrl, maxDepth);
-        for (ScrapedPageResult page : result.getPages()) {
-            ScrapedPage entity = new ScrapedPage();
-            entity.setPageUrl(page.getPageUrl());
-            entity.setPageTitle(page.getPageTitle());
-            entity.setScrapedAt(Instant.now());
-            for (ExtractedLink link : page.getLinks()) {
-                ScrapedLink linkEntity = new ScrapedLink();
-                linkEntity.setScrapedPage(entity);
-                linkEntity.setUrl(link.getUrl());
-                linkEntity.setLinkText(link.getText());
-                linkEntity.setSameHost(link.isSameHost());
-                entity.getLinks().add(linkEntity);
-            }
-            scrapedPageRepository.save(entity);
-        }
-        return result;
-    }
 
     /**
      * Scrapes a website from a start URL: crawls same-host links up to a page limit, and for each
@@ -386,52 +206,6 @@ public class WebScrapingService {
             .h2Headings(h2List != null ? h2List : List.of())
             .contentSnippet(contentSnippet)
             .links(links != null ? links : List.of())
-            .build();
-    }
-
-    private void validateCrawlDepth(int maxDepth) {
-        if (maxDepth < 0 || maxDepth > MAX_CRAWL_DEPTH_LIMIT) {
-            throw new WebScrapingException(
-                "maxDepth must be between 0 and " + MAX_CRAWL_DEPTH_LIMIT + ", got: " + maxDepth);
-        }
-    }
-
-    private static final class CrawlJob {
-        final String url;
-        final int depth;
-
-        CrawlJob(String url, int depth) {
-            this.url = url;
-            this.depth = depth;
-        }
-    }
-
-    /**
-     * Fetches a page and parses basic details: title, meta description, h1/h2 headings, content snippet.
-     *
-     * @param urlString absolute URL to fetch
-     * @return parsed page details
-     * @throws WebScrapingException if URL is invalid or fetch fails
-     */
-    public ParsedPageDetails parsePageDetails(String urlString) {
-        validateUrl(urlString);
-        Document doc = fetchHtml(urlString);
-        String pageUrl = doc.baseUri();
-        String title = doc.title();
-        if (title == null) {
-            title = "";
-        }
-        String metaDescription = doc.select("meta[name=description]").attr("content").trim();
-        List<String> h1List = doc.select("h1").eachText();
-        List<String> h2List = doc.select("h2").eachText();
-        String bodyText = extractContentSnippet(doc);
-        return ParsedPageDetails.builder()
-            .pageUrl(pageUrl)
-            .title(title)
-            .metaDescription(metaDescription)
-            .h1Headings(h1List != null ? h1List : List.of())
-            .h2Headings(h2List != null ? h2List : List.of())
-            .contentSnippet(bodyText)
             .build();
     }
 
