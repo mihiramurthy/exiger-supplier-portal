@@ -10,6 +10,8 @@ import com.exiger.supplierportal.exception.WebScrapingException;
 import com.exiger.supplierportal.model.ScrapedLink;
 import com.exiger.supplierportal.model.ScrapedPage;
 import com.exiger.supplierportal.repository.ScrapedPageRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -55,6 +57,8 @@ public class WebScrapingService {
     private static final int CONTENT_SNIPPET_MAX_LENGTH = 500;
     /** Default max pages to visit in one website scrape. */
     private static final int DEFAULT_WEBSITE_PAGE_LIMIT = 50;
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     /** File extensions typically used for static/binary assets; links with these are excluded. */
     private static final Set<String> STATIC_EXTENSIONS = Set.of(
@@ -315,6 +319,46 @@ public class WebScrapingService {
             .totalPagesVisited(pages.size())
             .pages(pages)
             .build();
+    }
+
+    /**
+     * Scrapes the website from the start URL (same as scrapeWebsite) and persists each page
+     * and its links to the database, including parsed fields (meta description, snippet, headings).
+     */
+    @Transactional
+    public WebsiteScrapeResult scrapeWebsiteAndSave(String startUrl, int pageLimit) {
+        WebsiteScrapeResult result = scrapeWebsite(startUrl, pageLimit);
+        for (ScrapedPageWithDetails page : result.getPages()) {
+            ScrapedPage entity = new ScrapedPage();
+            entity.setPageUrl(page.getPageUrl());
+            entity.setPageTitle(page.getTitle());
+            entity.setMetaDescription(page.getMetaDescription());
+            entity.setContentSnippet(page.getContentSnippet());
+            entity.setH1HeadingsJson(listToJson(page.getH1Headings()));
+            entity.setH2HeadingsJson(listToJson(page.getH2Headings()));
+            entity.setScrapedAt(Instant.now());
+            for (ExtractedLink link : page.getLinks()) {
+                ScrapedLink linkEntity = new ScrapedLink();
+                linkEntity.setScrapedPage(entity);
+                linkEntity.setUrl(link.getUrl());
+                linkEntity.setLinkText(link.getText());
+                linkEntity.setSameHost(link.isSameHost());
+                entity.getLinks().add(linkEntity);
+            }
+            scrapedPageRepository.save(entity);
+        }
+        return result;
+    }
+
+    private static String listToJson(List<String> list) {
+        if (list == null || list.isEmpty()) {
+            return "[]";
+        }
+        try {
+            return OBJECT_MAPPER.writeValueAsString(list);
+        } catch (JsonProcessingException e) {
+            return "[]";
+        }
     }
 
     private void validatePageLimit(int pageLimit) {
