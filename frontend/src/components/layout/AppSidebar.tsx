@@ -53,7 +53,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
           <div className="flex flex-row justify-between items-center w-full mb-1">
             <span className="flex items-center gap-2">
               <img src="/favicon.png" alt="Exiger" width={20} height={20} />
-              <p className="text-xl font-semibold">Supplier Portal</p>
+              <p className="text-2xl font-semibold">Supplier Portal</p>
             </span>
             <SidebarTrigger />
           </div>
@@ -79,8 +79,10 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                     isActive={pathname === item.url}
                   >
                     {/* PERSISTENCE: Append 'search' to the URL */}
-                    <Link to={`${item.url}${search}`} className="font-medium text-lg">
-                      {item.icon}
+                    <Link to={`${item.url}${search}`} className="font-medium text-xl flex items-center gap-3">
+                      <span className="text-xl flex-shrink-0">
+                        {item.icon}
+                      </span>
                       {item.title}
                     </Link>
                   </SidebarMenuButton>

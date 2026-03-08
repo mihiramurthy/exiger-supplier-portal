@@ -28,7 +28,7 @@ export default function CustomerDropdown() {
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border bg-background shadow-sm">
             <Users className="h-4 w-4 text-muted-foreground" />
           </div>
-          <span className="truncate text-sm font-semibold">
+          <span className="truncate text-xl font-semibold">
             {displayName}
           </span>
         </div>
