@@ -85,7 +85,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              {isAdmin && <AdminButton />}
+              {isAdmin && <AdminButton isActive={pathname.startsWith("/admin")} search={search} />}
             </SidebarMenu>
           </SidebarGroup>
         </SidebarContent>
