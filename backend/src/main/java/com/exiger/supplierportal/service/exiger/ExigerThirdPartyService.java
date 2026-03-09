@@ -22,6 +22,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -134,7 +135,7 @@ public class ExigerThirdPartyService {
                 continue;
             }
 
-            Optional<JsonNode> componentData = exigerSCCService.getComponentByReferenceId(clientId, referenceId);
+            var componentData = exigerSCCService.getComponentByReferenceId(clientId, referenceId);
             componentData.ifPresent(component -> row.put("componentDetails", component));
 
             if (componentData.isEmpty()) {
@@ -144,25 +145,15 @@ public class ExigerThirdPartyService {
     }
 
     private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId) {
-        Optional<JsonNode> locationData = exigerSCCService.getLocationByReferenceId(clientId, locationReferenceId);
+        Optional<ExigerSCCLocationResponse> locationData = exigerSCCService.getLocationByReferenceId(clientId, locationReferenceId);
         if (locationData.isEmpty()) {
             return;
         }
 
-        JsonNode locationNode = locationData.get();
-        row.put("locationDetails", locationNode);
+        ExigerSCCLocationResponse location = locationData.get();
+        row.put("locationDetails", location);
 
-        JsonNode locationObject = locationNode.get("location");
-        if (locationObject == null || locationObject.isNull()) {
-            return;
-        }
-
-        JsonNode companyIdNode = locationObject.get("companyId");
-        if (companyIdNode == null || companyIdNode.isNull()) {
-            return;
-        }
-
-        String companyId = companyIdNode.asText();
+        String companyId = location.getCompanyId();
         if (companyId == null || companyId.isBlank()) {
             return;
         }

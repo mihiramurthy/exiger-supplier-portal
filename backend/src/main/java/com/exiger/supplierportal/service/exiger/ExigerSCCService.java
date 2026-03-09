@@ -1,7 +1,11 @@
 package com.exiger.supplierportal.service.exiger;
 
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -23,6 +27,7 @@ public class ExigerSCCService {
 
     private final RestTemplate restTemplate;
     private final ExigerAuthService authService;
+    private final ObjectMapper objectMapper;
 
     @Value("${exiger.api.base-url}")
     private String exigerApiBaseUrl;
@@ -34,19 +39,22 @@ public class ExigerSCCService {
     private String exigerCompanyBaseUrl;
 
 
-    public Optional<JsonNode> getComponentByReferenceId(String clientId, String componentReferenceId) {
+    public Optional<ExigerSCCComponentResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerComponentBaseUrl) + "/v1/client/" + clientId + "/components/" + componentReferenceId;
-        return executeLookup(endpoint, "component").flatMap(response -> extractEntityById(response, componentReferenceId));
+        return executeLookup(endpoint, "component")
+                .flatMap(response -> extractEntityById(response, componentReferenceId, "component", ExigerSCCComponentResponse.class));
     }
 
-    public Optional<JsonNode> getLocationByReferenceId(String clientId, String locationReferenceId) {
+    public Optional<ExigerSCCLocationResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/location/" + locationReferenceId;
-        return executeLookup(endpoint, "location").flatMap(response -> extractEntityById(response, locationReferenceId));
+        return executeLookup(endpoint, "location")
+                .flatMap(response -> extractEntityById(response, locationReferenceId, "location", ExigerSCCLocationResponse.class));
     }
 
-    public Optional<JsonNode> getCompanyByReferenceId(String clientId, String companyReferenceId) {
+    public Optional<ExigerSCCCompanyReponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/company/" + companyReferenceId;
-        return executeLookup(endpoint, "company").flatMap(response -> extractEntityById(response, companyReferenceId));
+        return executeLookup(endpoint, "company")
+                .flatMap(response -> extractEntityById(response, companyReferenceId, "company", ExigerSCCCompanyReponse.class));
     }
 
     private Optional<JsonNode> executeLookup(String endpoint, String dataType) {
@@ -69,7 +77,7 @@ public class ExigerSCCService {
         }
     }
 
-    private Optional<JsonNode> extractEntityById(JsonNode response, String key) {
+    private <T> Optional<T> extractEntityById(JsonNode response, String key, String entityNodeName, Class<T> targetType) {
         if (response == null || key == null || key.isBlank()) {
             return Optional.empty();
         }
@@ -77,7 +85,13 @@ public class ExigerSCCService {
         if (value == null || value.isNull()) {
             return Optional.empty();
         }
-        return Optional.of(value);
+
+        JsonNode entityNode = value.has(entityNodeName) ? value.get(entityNodeName) : value;
+        if (entityNode == null || entityNode.isNull()) {
+            return Optional.empty();
+        }
+
+        return Optional.of(objectMapper.convertValue(entityNode, targetType));
     }
 
     private HttpHeaders buildJsonHeaders(String accessToken) {

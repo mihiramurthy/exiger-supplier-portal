@@ -3,7 +3,9 @@ package com.exiger.supplierportal.dto.clientsupplier.response;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
 
+@Data
 public class ExigerSCCLocationResponse {
     @Schema(description = "Location ID associated with the company")
     private String locationId;

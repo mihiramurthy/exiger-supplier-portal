@@ -4,7 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
 
+@Data
 public class ExigerSCCCompanyReponse {
     @Schema(description = "Unique identifier for the company")
     private String companyId;
