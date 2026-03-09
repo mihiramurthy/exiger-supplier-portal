@@ -1,5 +1,5 @@
 import * as React from "react";
-import ExigerLogo from "./ExigerLogo";
+import ExigerLogo from '@/components/layout/ExigerLogo';
 
 import {
   Sidebar,
