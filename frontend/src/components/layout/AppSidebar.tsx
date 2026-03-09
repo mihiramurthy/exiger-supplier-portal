@@ -87,8 +87,16 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              {isAdmin && <AdminButton isActive={pathname.startsWith("/admin")} search={search} />}
+              {isAdmin && <AdminButton isActive={pathname === "/admin"} search={search} />}
             </SidebarMenu>
+          </SidebarGroup>
+          <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
+            <div className="flex flex-row items-center justify-center gap-2">
+              <ThemeButton mode="light" />
+              <ThemeButton mode="dark" />
+              <ThemeButton mode="system" />
+            </div>
+            <SignOutButton className="w-fit" />
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
