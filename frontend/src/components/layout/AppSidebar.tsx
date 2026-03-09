@@ -1,4 +1,6 @@
 import * as React from "react";
+import ExigerLogo from "./ExigerLogo";
+
 import {
   Sidebar,
   SidebarContent,
@@ -51,8 +53,8 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
         <SidebarHeader>
           <div className="flex flex-row justify-between items-center w-full mb-1">
             <span className="flex items-center gap-2">
-              <img src="/favicon.png" alt="Exiger" width={20} height={20} />
-              <p className="text-xs font-semibold">Supplier Portal</p>
+              <ExigerLogo />
+              <p className="text-lg font-semibold">Supplier Portal</p>
             </span>
             <SidebarTrigger />
           </div>
