@@ -134,7 +134,7 @@ function Tasks() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 className="text-2xl font-semibold">
+          <h2 className="text-3xl font-semibold">
             {makePossessive(selectedCompanyId)} Task Overview
           </h2>
         </CardTitle>
