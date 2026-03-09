@@ -16,8 +16,9 @@ public class SupplierFieldOverride {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "profile_id", nullable = false)
-    private Long profileId;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "profile_id", nullable = false)
+    private SupplierAboutPageProfile profile;
 
     @Column(name = "entity_type", nullable = false, length = 100)
     private String entityType;

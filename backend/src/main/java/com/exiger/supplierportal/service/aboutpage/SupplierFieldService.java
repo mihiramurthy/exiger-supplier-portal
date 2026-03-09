@@ -96,7 +96,7 @@ public class SupplierFieldService {
             entityManager.merge(entity);
 
             // 7. Upsert override record
-            upsertOverride(profile.getId(), entityType, entityId, fieldName);
+            upsertOverride(profile, entityType, entityId, fieldName);
 
             return FieldUpdateResult.success(entityType, entityId, fieldName, updatedValue);
 
@@ -196,7 +196,7 @@ public class SupplierFieldService {
                 "Unsupported field type: " + targetType.getSimpleName() + " for field '" + fieldName + "'");
     }
 
-    private void upsertOverride(Long profileId, String entityType, Long entityId, String fieldName) {
+    private void upsertOverride(SupplierAboutPageProfile profile, String entityType, Long entityId, String fieldName) {
         Optional<SupplierFieldOverride> existing = overrideRepository
                 .findByEntityTypeAndEntityIdAndFieldName(entityType, entityId, fieldName);
 
@@ -205,7 +205,7 @@ public class SupplierFieldService {
             override = existing.get();
         } else {
             override = new SupplierFieldOverride();
-            override.setProfileId(profileId);
+            override.setProfile(profile);
             override.setEntityType(entityType);
             override.setEntityId(entityId);
             override.setFieldName(fieldName);
