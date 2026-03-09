@@ -4,6 +4,7 @@ import com.exiger.supplierportal.dto.clientsupplier.request.FieldUpdateRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.PatchFieldsRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.FieldUpdateResult;
 import com.exiger.supplierportal.dto.clientsupplier.response.PatchFieldsResponse;
+import com.exiger.supplierportal.exception.ProfileNotFoundException;
 import com.exiger.supplierportal.model.aboutpage.SupplierAboutPageProfile;
 import com.exiger.supplierportal.model.aboutpage.SupplierFieldOverride;
 import com.exiger.supplierportal.model.aboutpage.SupplierLegalIdentity;
@@ -36,8 +37,7 @@ public class SupplierFieldService {
         // TODO: Check if the supplier (by supplierId) is an admin. If not, reject with 403 Forbidden.
 
         SupplierAboutPageProfile profile = profileRepository.findBySupplierId(supplierId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Supplier profile not found for supplierId: " + supplierId));
+                .orElseThrow(() -> new ProfileNotFoundException(supplierId));
 
         List<FieldUpdateResult> results = new ArrayList<>();
 
