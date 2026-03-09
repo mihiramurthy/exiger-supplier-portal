@@ -2,6 +2,7 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { ThirdPartyData } from "@/lib/types";
 import { CalendarDays, User, Mail, FileText, Globe } from "lucide-react";
+import { getInsightScoreShape } from "@/lib/utils/insightScore";
 
 type AboutTableProps = Pick<
   ThirdPartyData,
@@ -16,6 +17,7 @@ type AboutTableProps = Pick<
   | "postalCode"
   | "city"
   | "region"
+  | "insightScore"
   | "dateUpdated"
   | "requestorFullName"
   | "requestorEmail"
@@ -23,7 +25,7 @@ type AboutTableProps = Pick<
 >;
 
 function AboutTable(props: AboutTableProps) {
-  const { name, website, dateUpdated, requestorFullName, requestorEmail, submissionType } = props;
+  const { name, website, insightScore, dateUpdated, requestorFullName, requestorEmail, submissionType } = props;
 
   const formatAddress = () => {
     const parts = [props.address, props.city, props.region, props.postalCode, props.country];
@@ -45,23 +47,26 @@ function AboutTable(props: AboutTableProps) {
   };
 
   return (
-    <Card className="overflow-hidden border-none shadow-md">
-      <CardHeader className="border-b bg-background px-6 py-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold uppercase tracking-wider text-primary">Supplier Profile</span>
-          <CardTitle className="text-2xl font-bold">{name || "Supplier Details"}</CardTitle>
+    <Card className="h-full overflow-hidden border-none shadow-md">
+      <CardHeader className="px-6 py-4">
+        <div className="flex items-center gap-4">
+          <div className={`h-16 w-16 shrink-0 ${getInsightScoreShape(insightScore || "Pending")}`} />
+          <div className="flex flex-col gap-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-primary">Supplier Profile</span>
+            <CardTitle className="text-2xl font-bold">{name || "Supplier Details"}</CardTitle>
           
-          {website && (
-            <a 
-              href={getFullUrl(website)} 
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors"
-            >
-              <Globe className="h-3.5 w-3.5" />
-              {website}
-            </a>
-          )}
+            {website && (
+              <a
+                href={getFullUrl(website)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary transition-colors"
+              >
+                <Globe className="h-3.5 w-3.5" />
+                {website}
+              </a>
+            )}
+          </div>
         </div>
       </CardHeader>
 
@@ -88,7 +93,15 @@ function AboutTable(props: AboutTableProps) {
   );
 }
 
-function MetaBlock({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
+function MetaBlock({
+  icon,
+  label,
+  value,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value?: string;
+}) {
   return (
     <div className="flex items-start gap-2">
       <div className="mt-0.5 text-muted-foreground/60">{icon}</div>
