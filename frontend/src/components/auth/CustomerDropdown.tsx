@@ -1,5 +1,5 @@
-import { ChevronDown, Users } from "lucide-react";
-import { useCompany } from "../context/CompanyContext";
+"use client";
+import * as React from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,62 +7,48 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useCompany } from "../context/CompanyContext";
+import { Button } from "../ui/button";
+import { ChevronDown } from "lucide-react";
 
-export default function CustomerDropdown() {
+function CustomerDropdown() {
   const { selectedCompanyId, setSelectedCompany, relationships } = useCompany();
 
-  // Find label for current selection based on clientSupplierId
-  const currentSelection = relationships.find(
-    (rel) => rel.clientSupplierId.toString() === selectedCompanyId
+  // Find the active relationship to extract the human-readable name
+  const activeRelationship = relationships.find(
+    (r) => r.clientId === selectedCompanyId
   );
 
-  const displayName =
+  // Determine what to display on the trigger button
+  const displayLabel =
     selectedCompanyId === "DEFAULT"
       ? "All Customers"
-      : currentSelection?.supplierName || "Select Supplier";
+      : activeRelationship?.clientName || "Unknown Client";
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center justify-between px-2 py-1 outline-hidden cursor-pointer">
-        <div className="flex items-center gap-2 overflow-hidden">
-          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border bg-background shadow-sm">
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </div>
-          <span className="truncate text-sm font-semibold">
-            {displayName}
-          </span>
-        </div>
-        <ChevronDown className="h-4 w-4 opacity-50" />
+      <DropdownMenuTrigger asChild>
+        <Button variant="secondary" className="w-full justify-between">
+          <span className="truncate">{displayLabel}</span>
+          <ChevronDown className="h-4 w-4 opacity-50" />
+        </Button>
       </DropdownMenuTrigger>
-
-      <DropdownMenuContent className="w-64" align="start" side="bottom" sideOffset={8}>
+      <DropdownMenuContent className="w-full min-w-60">
         <DropdownMenuRadioGroup
-          value={selectedCompanyId}
+          value={selectedCompanyId || "DEFAULT"}
           onValueChange={setSelectedCompany}
         >
-          {/* Default "All" option */}
-          <DropdownMenuRadioItem
-            value="DEFAULT"
-            className="cursor-pointer font-medium"
-          >
+          <DropdownMenuRadioItem key="default" value="DEFAULT">
             All Customers
           </DropdownMenuRadioItem>
 
-          <div className="h-px bg-border my-1" />
-
-          {/* Dynamic Supplier List */}
-          {relationships.map((rel) => (
+          {relationships.map((relationship) => (
             <DropdownMenuRadioItem
-              key={rel.clientSupplierId}
-              value={rel.clientSupplierId.toString()}
-              className="cursor-pointer"
+              key={relationship.clientId}
+              value={relationship.clientId}
             >
-              <div className="flex flex-col">
-                <span className="font-medium">{rel.supplierName}</span>
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                  ID: {rel.supplierId}
-                </span>
-              </div>
+              {/* Display the human-readable name here */}
+              {relationship.clientName || "Unknown Client"}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -70,3 +56,5 @@ export default function CustomerDropdown() {
     </DropdownMenu>
   );
 }
+
+export default CustomerDropdown;

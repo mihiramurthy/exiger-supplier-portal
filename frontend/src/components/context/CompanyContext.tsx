@@ -15,64 +15,71 @@ const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
 
 export const CompanyProvider = ({
   children,
-  initialData = {},
+  initialData,
   defaultCompanyId = "DEFAULT",
   initialRelationships = [],
 }: {
   children: ReactNode;
-  initialData?: Record<string, CompanyData>;
+  initialData: Record<string, CompanyData>;
   defaultCompanyId: string | "DEFAULT";
   initialRelationships?: Relationship[];
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [data, setData] = useState<Record<string, CompanyData>>(initialData);
+
+  // Initialize state from URL if present, otherwise fallback to default
+  const urlParamId = searchParams.get("supplierClientId");
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | "DEFAULT">(
+    urlParamId || defaultCompanyId
+  );
+
+  const [data, setData] = useState<Record<string, CompanyData>>({});
   const [relationships, setRelationships] = useState<Relationship[]>(initialRelationships);
 
-  // Get ID from URL
-  const urlIdRaw = searchParams.get("supplierClientId");
-
-  // Validate against relationships (converting URL string to number for comparison)
-  const validatedId = useMemo(() => {
-    if (!urlIdRaw) return defaultCompanyId;
-
-    const exists = relationships.some(
-      (rel) => rel.clientSupplierId.toString() === urlIdRaw
-    );
-
-    return exists ? urlIdRaw : defaultCompanyId;
-  }, [urlIdRaw, relationships, defaultCompanyId]);
-
-  // Use the validated ID for the app state
-  const selectedCompanyId = validatedId;
-
-  // If URL has an invalid ID, remove it
+  // Change URL
   useEffect(() => {
-    if (urlIdRaw && validatedId === defaultCompanyId && relationships.length > 0) {
-      setSearchParams((prev) => {
-        prev.delete("supplierClientId");
-        return prev;
-      }, { replace: true });
+    const idFromUrl = searchParams.get("supplierClientId") || "DEFAULT";
+    if (idFromUrl !== selectedCompanyId) {
+      setSelectedCompanyId(idFromUrl);
     }
-  }, [urlIdRaw, validatedId, defaultCompanyId, relationships, setSearchParams]);
+  }, [searchParams]);
 
-  const setSelectedCompany = (id: string) => {
-    setSearchParams((prev) => {
-      if (id === defaultCompanyId) {
-        prev.delete("supplierClientId");
-      } else {
-        prev.set("supplierClientId", id);
+  // Handle invalid IDs
+  useEffect(() => {
+    if (relationships.length > 0 && selectedCompanyId !== "DEFAULT") {
+      const isValid = relationships.some((rel) => rel.clientId === selectedCompanyId);
+      if (!isValid) {
+        setSelectedCompany("DEFAULT");
       }
-      return prev;
-    });
+    }
+  }, [relationships, selectedCompanyId]);
+
+  const setSelectedCompany = (companyId: string) => {
+    setSelectedCompanyId(companyId);
+
+    // Update URL query params
+    setSearchParams(
+      (prevParams) => {
+        if (companyId === "DEFAULT") {
+          prevParams.delete("supplierClientId");
+        } else {
+          prevParams.set("supplierClientId", companyId);
+        }
+        return prevParams;
+      },
+      { replace: true }
+    );
   };
 
   const companyData = useMemo(() => {
-    if (selectedCompanyId === defaultCompanyId) return null;
+    if (!selectedCompanyId) return null;
     return data[selectedCompanyId] || null;
-  }, [selectedCompanyId, data, defaultCompanyId]);
+  }, [selectedCompanyId, data]);
 
-  const setCompanyData = (id: string, companyData: CompanyData) => {
-    setData((prev) => ({ ...prev, [id]: companyData }));
+  const setCompanyData = (companyId: string, companyData: CompanyData) => {
+    setData((prevData) => ({
+      ...prevData,
+      [companyId]: companyData,
+    }));
   };
 
   return (
@@ -93,6 +100,8 @@ export const CompanyProvider = ({
 
 export const useCompany = () => {
   const context = useContext(CompanyContext);
-  if (!context) throw new Error("useCompany must be used within CompanyProvider");
+  if (!context) {
+    throw new Error("useCompany must be used within a CompanyProvider");
+  }
   return context;
 };
