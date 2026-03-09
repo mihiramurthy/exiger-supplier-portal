@@ -5,6 +5,8 @@ import ZodForm from "@/components/auth/ZodForm";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import { useCompany } from "@/components/context/CompanyContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Check, Copy } from "lucide-react";
+import { Button } from "../ui/button";
 
 const newUserSchema = z.object({
   firstName: z
@@ -26,14 +28,22 @@ interface AddUserDialogProps {
   onSuccess?: () => void;
 }
 
-export const AddUserDialog: React.FC<AddUserDialogProps> = ({ isOpen, onClose, onSuccess }) => {
+interface InviteResponse {
+  registrationUrl: string;
+  expiresAt: string;
+  inviteeEmail: string;
+  inviterEmail: string;
+}
+
+function AddUserDialog({ isOpen, onClose, onSuccess }: AddUserDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { relationships, selectedCompanyId } = useCompany();
+  const [inviteResponse, setInviteResponse] = useState<InviteResponse | null>(null);
+  const [copied, setCopied] = useState(false); // for copying registration link
 
   const handleAddUserSubmit = async (formData: NewUserFormData) => {
     setIsSubmitting(true);
     try {
-      // Build payload expected by the backend
       const rel = relationships.find((r) => r.clientSupplierId.toString() === selectedCompanyId);
 
       if (!rel) throw new Error("No client-supplier relationship selected");
@@ -46,7 +56,7 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({ isOpen, onClose, o
         userRole: "BASE",
       };
 
-      await fetchWithAuth({
+      const response = await fetchWithAuth<InviteResponse>({
         path: "/admin/invite",
         options: {
           method: "POST",
@@ -56,9 +66,9 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({ isOpen, onClose, o
           },
         },
       });
-      toast.success("User created successfully");
-      if (onSuccess) onSuccess(); // if onSuccess fn. exists, call it
-      onClose();
+
+      // Show the invitation link instead of closing immediately
+      setInviteResponse(response);
     } catch (err: any) {
       console.error("Failed to create user:", err);
       const message =
@@ -71,6 +81,67 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({ isOpen, onClose, o
     }
   };
 
+  const handleCopyLink = () => {
+    if (inviteResponse) {
+      navigator.clipboard.writeText(inviteResponse.registrationUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast.success("Link copied to clipboard");
+    }
+  };
+
+  const handleConfirmDone = () => {
+    setInviteResponse(null);
+    if (onSuccess) onSuccess(); // Refresh the AdminTable
+    onClose();
+  };
+
+  if (inviteResponse) {
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => !open && handleConfirmDone()}>
+        <DialogContent className="bg-card">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-bold">Invitation Link Generated</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Send this link to <span className="font-semibold">{inviteResponse.inviteeEmail}</span>{" "}
+              to complete registration.
+            </p>
+
+            <div className="bg-muted p-4 rounded-lg break-all">
+              <p className="text-xs text-muted-foreground mb-2">Registration Link:</p>
+              <p className="text-sm font-mono">{inviteResponse.registrationUrl}</p>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              This link expires at {new Date(inviteResponse.expiresAt).toLocaleString()}
+            </p>
+
+            <div className="flex gap-2">
+              <Button onClick={handleCopyLink} className="flex-1 gap-2" variant="outline">
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Copy Link
+                  </>
+                )}
+              </Button>
+              <Button onClick={handleConfirmDone} className="flex-1">
+                Done
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  // Show form for initial user entry
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="bg-card">
@@ -88,4 +159,6 @@ export const AddUserDialog: React.FC<AddUserDialogProps> = ({ isOpen, onClose, o
       </DialogContent>
     </Dialog>
   );
-};
+}
+
+export default AddUserDialog;

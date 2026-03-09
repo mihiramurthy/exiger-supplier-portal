@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import EditAdminForm from "./EditAdminForm";
 import { toast } from "sonner";
-import { AddUserDialog } from "../auth/AddUserDialog";
+import AddUserDialog from "../auth/AddUserDialog";
 import { FilterBar } from "../auth/FilterBar";
 
 // Backend sort field mapping
