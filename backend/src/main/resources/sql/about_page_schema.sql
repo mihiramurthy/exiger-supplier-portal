@@ -4,8 +4,7 @@
 
 CREATE TABLE supplier_about_page_profile (
     id BIGSERIAL PRIMARY KEY,
-    client_supplier_id BIGINT NOT NULL UNIQUE,
-    supplier_id VARCHAR(255) NOT NULL,
+    supplier_id VARCHAR(255) NOT NULL UNIQUE,
     template_version VARCHAR(100),
     overall_criticality_tier VARCHAR(50),
     composite_risk_score DECIMAL(8, 3),
@@ -13,15 +12,8 @@ CREATE TABLE supplier_about_page_profile (
     recommended_action VARCHAR(255),
     executive_summary TEXT,
     created_at TIMESTAMPTZ,
-    updated_at TIMESTAMPTZ,
-    CONSTRAINT fk_sapp_client_supplier
-        FOREIGN KEY (client_supplier_id)
-        REFERENCES client_supplier (id)
-        ON DELETE CASCADE
+    updated_at TIMESTAMPTZ
 );
-
-CREATE INDEX idx_sapp_supplier_id
-    ON supplier_about_page_profile (supplier_id);
 
 CREATE TABLE supplier_legal_identity (
     id BIGSERIAL PRIMARY KEY,

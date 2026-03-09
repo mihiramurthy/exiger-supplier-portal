@@ -31,12 +31,12 @@ public class SupplierFieldController {
         @ApiResponse(responseCode = "400", description = "Invalid request body"),
         @ApiResponse(responseCode = "404", description = "Supplier profile not found")
     })
-    @PatchMapping("/{clientSupplierId}/fields")
+    @PatchMapping("/{supplierId}/fields")
     public ResponseEntity<PatchFieldsResponse> patchFields(
-            @PathVariable Long clientSupplierId,
+            @PathVariable String supplierId,
             @Valid @RequestBody PatchFieldsRequest request) {
         // TODO: Check if user is admin (super admin restriction will come later)
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplierId, request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(supplierId, request);
         return ResponseEntity.ok(response);
     }
 }

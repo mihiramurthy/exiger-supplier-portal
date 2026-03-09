@@ -4,10 +4,7 @@ import com.exiger.supplierportal.dto.clientsupplier.request.FieldUpdateRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.PatchFieldsRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.FieldUpdateResult;
 import com.exiger.supplierportal.dto.clientsupplier.response.PatchFieldsResponse;
-import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.exception.ProfileNotFoundException;
-import com.exiger.supplierportal.model.Client;
-import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.aboutpage.SupplierAboutPageProfile;
 import com.exiger.supplierportal.model.aboutpage.SupplierFieldOverride;
 import com.exiger.supplierportal.model.aboutpage.SupplierLegalIdentity;
@@ -41,26 +38,12 @@ class SupplierFieldServiceTest {
     @Autowired
     private EntityManager entityManager;
 
-    private ClientSupplier clientSupplier;
     private SupplierAboutPageProfile profile;
     private SupplierLegalIdentity legalIdentity;
 
     @BeforeEach
     void setUp() {
-        Client client = new Client();
-        client.setClientId("C-FIELD-TEST");
-        client.setClientName("Field Test Client");
-        entityManager.persist(client);
-
-        clientSupplier = new ClientSupplier();
-        clientSupplier.setClient(client);
-        clientSupplier.setSupplierId("SUP-FIELD-TEST");
-        clientSupplier.setSupplierName("Field Test Supplier");
-        clientSupplier.setStatus(SupplierStatus.INVITED);
-        entityManager.persist(clientSupplier);
-
         profile = new SupplierAboutPageProfile();
-        profile.setClientSupplier(clientSupplier);
         profile.setSupplierId("SUP-FIELD-TEST");
         entityManager.persist(profile);
 
@@ -80,7 +63,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", legalIdentity.getId(), "legalName", "Updated Name")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         assertThat(response.getResults().get(0).getStatus()).isEqualTo("success");
@@ -108,7 +91,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("nonexistent_type", 1L, "someField", "value")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         FieldUpdateResult result = response.getResults().get(0);
@@ -125,7 +108,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", legalIdentity.getId(), "nonExistentField", "value")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         FieldUpdateResult result = response.getResults().get(0);
@@ -139,20 +122,7 @@ class SupplierFieldServiceTest {
     @Test
     void patchFields_WhenEntityBelongsToDifferentProfile_ShouldReturnOwnershipError() {
         // Set up a second profile with its own legal identity
-        Client otherClient = new Client();
-        otherClient.setClientId("C-OTHER-FIELD");
-        otherClient.setClientName("Other Client");
-        entityManager.persist(otherClient);
-
-        ClientSupplier otherClientSupplier = new ClientSupplier();
-        otherClientSupplier.setClient(otherClient);
-        otherClientSupplier.setSupplierId("SUP-OTHER-FIELD");
-        otherClientSupplier.setSupplierName("Other Supplier");
-        otherClientSupplier.setStatus(SupplierStatus.INVITED);
-        entityManager.persist(otherClientSupplier);
-
         SupplierAboutPageProfile otherProfile = new SupplierAboutPageProfile();
-        otherProfile.setClientSupplier(otherClientSupplier);
         otherProfile.setSupplierId("SUP-OTHER-FIELD");
         entityManager.persist(otherProfile);
 
@@ -167,7 +137,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", otherLegalIdentity.getId(), "legalName", "Hijacked")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         FieldUpdateResult result = response.getResults().get(0);
@@ -190,7 +160,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("nonexistent_type", 99L, "someField", "bad")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(2);
 
@@ -219,7 +189,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", 999999L, "legalName", "Should Fail")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(2);
         assertThat(response.getResults().get(0).getStatus()).isEqualTo("success");
@@ -241,7 +211,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("profile", profile.getId(), "updatedAt", "2024-01-01T00:00:00Z")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
 
         assertThat(response.getResults()).hasSize(2);
         response.getResults().forEach(result -> {
@@ -258,9 +228,9 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", legalIdentity.getId(), "legalName", "value")
         );
 
-        assertThatThrownBy(() -> supplierFieldService.patchFields(Long.MAX_VALUE, request))
+        assertThatThrownBy(() -> supplierFieldService.patchFields("SUP-DOES-NOT-EXIST", request))
                 .isInstanceOf(ProfileNotFoundException.class)
-                .hasMessageContaining("clientSupplierId");
+                .hasMessageContaining("supplierId");
     }
 
     // ========== HELPERS ==========

@@ -1,6 +1,5 @@
 package com.exiger.supplierportal.model.aboutpage;
 
-import com.exiger.supplierportal.model.ClientSupplier;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -10,18 +9,14 @@ import java.time.Instant;
 @Entity
 @Data
 @Table(name = "supplier_about_page_profile", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"client_supplier_id"})
+    @UniqueConstraint(columnNames = {"supplier_id"})
 })
 public class SupplierAboutPageProfile {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "client_supplier_id", nullable = false)
-    private ClientSupplier clientSupplier;
-
-    @Column(name = "supplier_id", nullable = false)
+    @Column(name = "supplier_id", nullable = false, unique = true)
     private String supplierId;
 
     @Column(name = "template_version")

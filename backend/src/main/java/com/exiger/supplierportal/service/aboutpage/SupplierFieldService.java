@@ -49,11 +49,11 @@ public class SupplierFieldService {
         requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    public PatchFieldsResponse patchFields(Long clientSupplierId, PatchFieldsRequest request) {
+    public PatchFieldsResponse patchFields(String supplierId, PatchFieldsRequest request) {
         // TODO: Check if the user is an admin. If not, reject with 403 Forbidden.
 
-        SupplierAboutPageProfile profile = profileRepository.findByClientSupplierId(clientSupplierId)
-                .orElseThrow(() -> new ProfileNotFoundException(clientSupplierId));
+        SupplierAboutPageProfile profile = profileRepository.findBySupplierId(supplierId)
+                .orElseThrow(() -> new ProfileNotFoundException(supplierId));
 
         String correlationId = UUID.randomUUID().toString();
         List<FieldUpdateResult> results = new ArrayList<>();
