@@ -8,5 +8,5 @@ import java.util.Optional;
 
 @Repository
 public interface SupplierAboutPageProfileRepository extends JpaRepository<SupplierAboutPageProfile, Long> {
-    Optional<SupplierAboutPageProfile> findBySupplierId(String supplierId);
+    Optional<SupplierAboutPageProfile> findByClientSupplierId(Long clientSupplierId);
 }

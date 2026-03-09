@@ -9,10 +9,15 @@ import com.exiger.supplierportal.model.aboutpage.SupplierAboutPageProfile;
 import com.exiger.supplierportal.model.aboutpage.SupplierFieldOverride;
 import com.exiger.supplierportal.model.aboutpage.SupplierLegalIdentity;
 import com.exiger.supplierportal.repository.aboutpage.*;
+import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
@@ -22,87 +27,112 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class SupplierFieldService {
 
+    private static final Logger log = LoggerFactory.getLogger(SupplierFieldService.class);
+
     private final SupplierAboutPageProfileRepository profileRepository;
     private final SupplierFieldOverrideRepository overrideRepository;
     private final FieldRegistry fieldRegistry;
     private final EntityManager entityManager;
+    private final PlatformTransactionManager transactionManager;
 
-    @Transactional
-    public PatchFieldsResponse patchFields(String supplierId, PatchFieldsRequest request) {
-        // TODO: Check if the supplier (by supplierId) is an admin. If not, reject with 403 Forbidden.
+    private TransactionTemplate requiresNewTx;
 
-        SupplierAboutPageProfile profile = profileRepository.findBySupplierId(supplierId)
-                .orElseThrow(() -> new ProfileNotFoundException(supplierId));
+    @PostConstruct
+    void init() {
+        requiresNewTx = new TransactionTemplate(transactionManager);
+        requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
 
+    public PatchFieldsResponse patchFields(Long clientSupplierId, PatchFieldsRequest request) {
+        // TODO: Check if the user is an admin. If not, reject with 403 Forbidden.
+
+        SupplierAboutPageProfile profile = profileRepository.findByClientSupplierId(clientSupplierId)
+                .orElseThrow(() -> new ProfileNotFoundException(clientSupplierId));
+
+        String correlationId = UUID.randomUUID().toString();
         List<FieldUpdateResult> results = new ArrayList<>();
 
         for (FieldUpdateRequest fieldUpdate : request.getFields()) {
-            results.add(processFieldUpdate(profile, fieldUpdate));
+            results.add(processFieldUpdate(profile.getId(), fieldUpdate, correlationId));
         }
 
         return new PatchFieldsResponse(results);
     }
 
-    private FieldUpdateResult processFieldUpdate(SupplierAboutPageProfile profile, FieldUpdateRequest fieldUpdate) {
+    private FieldUpdateResult processFieldUpdate(Long profileId, FieldUpdateRequest fieldUpdate, String correlationId) {
         String entityType = fieldUpdate.getEntityType();
         Long entityId = fieldUpdate.getEntityId();
         String fieldName = fieldUpdate.getFieldName();
         Object updatedValue = fieldUpdate.getUpdatedValue();
 
+        // 1. Validate entityType and fieldName before touching the DB
+        if (!fieldRegistry.hasEntityType(entityType)) {
+            return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
+                    "Unknown entity type: '" + entityType + "'");
+        }
+
+        FieldRegistry.EntityFieldInfo info = fieldRegistry.getEntityFieldInfo(entityType);
+        Map<String, Class<?>> validFields = info.getFields();
+
+        if (!validFields.containsKey(fieldName)) {
+            return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
+                    "Field '" + fieldName + "' does not exist on entity '" + entityType + "'");
+        }
+
+        // 2. Convert value before opening a transaction (throws IllegalArgumentException with controlled messages)
+        Class<?> expectedType = validFields.get(fieldName);
+        Object convertedValue;
         try {
-            // 1. Validate entityType
-            if (!fieldRegistry.hasEntityType(entityType)) {
-                return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
-                        "Unknown entity type: '" + entityType + "'");
-            }
-
-            FieldRegistry.EntityFieldInfo info = fieldRegistry.getEntityFieldInfo(entityType);
-            Map<String, Class<?>> validFields = info.getFields();
-
-            // 2. Validate fieldName
-            if (!validFields.containsKey(fieldName)) {
-                return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
-                        "Field '" + fieldName + "' does not exist on entity '" + entityType + "'");
-            }
-
-            // 3. Load entity and verify ownership
-            Class<?> entityClass = info.getEntityClass();
-            Object entity = entityManager.find(entityClass, entityId);
-            if (entity == null) {
-                return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
-                        "Entity '" + entityType + "' with id " + entityId + " not found");
-            }
-
-            if (!verifyOwnership(entity, entityType, profile)) {
-                return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
-                        "Entity '" + entityType + "' with id " + entityId + " does not belong to this supplier profile");
-            }
-
-            // 4. Convert and validate value
-            Class<?> expectedType = validFields.get(fieldName);
-            Object convertedValue = convertValue(updatedValue, expectedType, fieldName);
-
-            // 5. Set the field value using reflection
-            Field field = entityClass.getDeclaredField(fieldName);
-            field.setAccessible(true);
-            field.set(entity, convertedValue);
-
-            // 6. Save entity
-            entityManager.merge(entity);
-
-            // 7. Upsert override record
-            upsertOverride(profile, entityType, entityId, fieldName);
-
-            return FieldUpdateResult.success(entityType, entityId, fieldName, updatedValue);
-
-        } catch (Exception e) {
+            convertedValue = convertValue(updatedValue, expectedType, fieldName);
+        } catch (IllegalArgumentException e) {
+            // Safe to surface: message is always authored by convertValue, not a raw library exception
             return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue, e.getMessage());
         }
+
+        // 3. Run the DB write in its own transaction so a failure here does not affect other fields
+        return requiresNewTx.execute(status -> {
+            try {
+                Class<?> entityClass = info.getEntityClass();
+                Object entity = entityManager.find(entityClass, entityId);
+                if (entity == null) {
+                    status.setRollbackOnly();
+                    return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
+                            "Entity '" + entityType + "' with id " + entityId + " not found");
+                }
+
+                // Re-attach profile as a reference within this transaction for FK assignment
+                SupplierAboutPageProfile profileRef =
+                        entityManager.getReference(SupplierAboutPageProfile.class, profileId);
+
+                if (!verifyOwnership(entity, entityType, profileRef)) {
+                    status.setRollbackOnly();
+                    return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
+                            "Entity '" + entityType + "' with id " + entityId + " does not belong to this supplier profile");
+                }
+
+                Field field = entityClass.getDeclaredField(fieldName);
+                field.setAccessible(true);
+                field.set(entity, convertedValue);
+                entityManager.merge(entity);
+
+                upsertOverride(profileRef, entityType, entityId, fieldName);
+
+                return FieldUpdateResult.success(entityType, entityId, fieldName, updatedValue);
+
+            } catch (Exception e) {
+                status.setRollbackOnly();
+                log.warn("[{}] Unexpected error updating {}.{} (entityId={}): {}",
+                        correlationId, entityType, fieldName, entityId, e.getMessage(), e);
+                return FieldUpdateResult.error(entityType, entityId, fieldName, updatedValue,
+                        "An unexpected error occurred while updating field '" + fieldName + "' (ref: " + correlationId + ")");
+            }
+        });
     }
 
     private boolean verifyOwnership(Object entity, String entityType, SupplierAboutPageProfile profile) {

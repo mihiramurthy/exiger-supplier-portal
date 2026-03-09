@@ -47,10 +47,10 @@ class SupplierFieldControllerTest {
         );
 
         FieldUpdateResult result = FieldUpdateResult.success("legal_identity", 1L, "legalName", "Acme Corp");
-        when(supplierFieldService.patchFields(eq("sup-1"), any(PatchFieldsRequest.class)))
+        when(supplierFieldService.patchFields(eq(1L), any(PatchFieldsRequest.class)))
                 .thenReturn(new PatchFieldsResponse(List.of(result)));
 
-        mockMvc.perform(patch("/api/suppliers/sup-1/fields")
+        mockMvc.perform(patch("/api/suppliers/1/fields")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -67,7 +67,7 @@ class SupplierFieldControllerTest {
         PatchFieldsRequest request = new PatchFieldsRequest();
         request.setFields(List.of());
 
-        mockMvc.perform(patch("/api/suppliers/sup-1/fields")
+        mockMvc.perform(patch("/api/suppliers/1/fields")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
@@ -75,7 +75,7 @@ class SupplierFieldControllerTest {
 
     @Test
     void patchFields_WhenRequestBodyMissing_ShouldReturn400() throws Exception {
-        mockMvc.perform(patch("/api/suppliers/sup-1/fields")
+        mockMvc.perform(patch("/api/suppliers/1/fields")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadRequest());
     }
@@ -88,14 +88,14 @@ class SupplierFieldControllerTest {
                 makeFieldUpdate("legal_identity", 1L, "legalName", "Acme Corp")
         );
 
-        when(supplierFieldService.patchFields(eq("unknown-sup"), any(PatchFieldsRequest.class)))
-                .thenThrow(new ProfileNotFoundException("unknown-sup"));
+        when(supplierFieldService.patchFields(eq(999L), any(PatchFieldsRequest.class)))
+                .thenThrow(new ProfileNotFoundException(999L));
 
-        mockMvc.perform(patch("/api/suppliers/unknown-sup/fields")
+        mockMvc.perform(patch("/api/suppliers/999/fields")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Supplier profile not found for supplierId: unknown-sup"));
+                .andExpect(jsonPath("$.message").value("Supplier profile not found for clientSupplierId: 999"));
     }
 
     // ========== MIXED RESULTS (ONE BAD FIELD DOESN'T BLOCK OTHERS) ==========
@@ -112,10 +112,10 @@ class SupplierFieldControllerTest {
                 FieldUpdateResult.error("unknown_type", 99L, "someField", "value", "Unknown entity type: 'unknown_type'")
         );
 
-        when(supplierFieldService.patchFields(eq("sup-1"), any(PatchFieldsRequest.class)))
+        when(supplierFieldService.patchFields(eq(1L), any(PatchFieldsRequest.class)))
                 .thenReturn(new PatchFieldsResponse(results));
 
-        mockMvc.perform(patch("/api/suppliers/sup-1/fields")
+        mockMvc.perform(patch("/api/suppliers/1/fields")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())

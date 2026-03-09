@@ -5,8 +5,8 @@ package com.exiger.supplierportal.exception;
  */
 public class ProfileNotFoundException extends RuntimeException {
 
-    public ProfileNotFoundException(Long profileId) {
-        super("Supplier profile not found for profileId: " + profileId);
+    public ProfileNotFoundException(Long clientSupplierId) {
+        super("Supplier profile not found for clientSupplierId: " + clientSupplierId);
     }
 
     public ProfileNotFoundException(String supplierId) {

@@ -41,6 +41,7 @@ class SupplierFieldServiceTest {
     @Autowired
     private EntityManager entityManager;
 
+    private ClientSupplier clientSupplier;
     private SupplierAboutPageProfile profile;
     private SupplierLegalIdentity legalIdentity;
 
@@ -51,7 +52,7 @@ class SupplierFieldServiceTest {
         client.setClientName("Field Test Client");
         entityManager.persist(client);
 
-        ClientSupplier clientSupplier = new ClientSupplier();
+        clientSupplier = new ClientSupplier();
         clientSupplier.setClient(client);
         clientSupplier.setSupplierId("SUP-FIELD-TEST");
         clientSupplier.setSupplierName("Field Test Supplier");
@@ -79,7 +80,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", legalIdentity.getId(), "legalName", "Updated Name")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields("SUP-FIELD-TEST", request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         assertThat(response.getResults().get(0).getStatus()).isEqualTo("success");
@@ -107,7 +108,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("nonexistent_type", 1L, "someField", "value")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields("SUP-FIELD-TEST", request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         FieldUpdateResult result = response.getResults().get(0);
@@ -124,7 +125,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", legalIdentity.getId(), "nonExistentField", "value")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields("SUP-FIELD-TEST", request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         FieldUpdateResult result = response.getResults().get(0);
@@ -166,7 +167,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", otherLegalIdentity.getId(), "legalName", "Hijacked")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields("SUP-FIELD-TEST", request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
 
         assertThat(response.getResults()).hasSize(1);
         FieldUpdateResult result = response.getResults().get(0);
@@ -189,7 +190,7 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("nonexistent_type", 99L, "someField", "bad")
         );
 
-        PatchFieldsResponse response = supplierFieldService.patchFields("SUP-FIELD-TEST", request);
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
 
         assertThat(response.getResults()).hasSize(2);
 
@@ -208,6 +209,47 @@ class SupplierFieldServiceTest {
         assertThat(updated.getLegalName()).isEqualTo("Good Update");
     }
 
+    @Test
+    void patchFields_WhenOneDbFailureAndOneSuccess_ShouldCommitSuccessAndIsolateFailure() {
+        // The second update targets a valid entity type but a non-existent ID,
+        // so it fails inside its own REQUIRES_NEW transaction.
+        // The first update must still be committed independently.
+        PatchFieldsRequest request = makeRequest(
+                makeFieldUpdate("legal_identity", legalIdentity.getId(), "legalName", "Isolated Update"),
+                makeFieldUpdate("legal_identity", 999999L, "legalName", "Should Fail")
+        );
+
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+
+        assertThat(response.getResults()).hasSize(2);
+        assertThat(response.getResults().get(0).getStatus()).isEqualTo("success");
+        assertThat(response.getResults().get(1).getStatus()).isEqualTo("error");
+        assertThat(response.getResults().get(1).getError()).contains("not found");
+
+        // The first update must be committed even though the second failed
+        entityManager.clear();
+        SupplierLegalIdentity updated = entityManager.find(SupplierLegalIdentity.class, legalIdentity.getId());
+        assertThat(updated.getLegalName()).isEqualTo("Isolated Update");
+    }
+
+    // ========== AUDIT FIELD REJECTION ==========
+
+    @Test
+    void patchFields_WhenFieldIsAuditField_ShouldReturnErrorResult() {
+        PatchFieldsRequest request = makeRequest(
+                makeFieldUpdate("profile", profile.getId(), "createdAt", "2024-01-01T00:00:00Z"),
+                makeFieldUpdate("profile", profile.getId(), "updatedAt", "2024-01-01T00:00:00Z")
+        );
+
+        PatchFieldsResponse response = supplierFieldService.patchFields(clientSupplier.getId(), request);
+
+        assertThat(response.getResults()).hasSize(2);
+        response.getResults().forEach(result -> {
+            assertThat(result.getStatus()).isEqualTo("error");
+            assertThat(result.getError()).contains("does not exist on entity");
+        });
+    }
+
     // ========== PROFILE NOT FOUND ==========
 
     @Test
@@ -216,9 +258,9 @@ class SupplierFieldServiceTest {
                 makeFieldUpdate("legal_identity", legalIdentity.getId(), "legalName", "value")
         );
 
-        assertThatThrownBy(() -> supplierFieldService.patchFields("NON-EXISTENT-SUP", request))
+        assertThatThrownBy(() -> supplierFieldService.patchFields(Long.MAX_VALUE, request))
                 .isInstanceOf(ProfileNotFoundException.class)
-                .hasMessageContaining("NON-EXISTENT-SUP");
+                .hasMessageContaining("clientSupplierId");
     }
 
     // ========== HELPERS ==========
