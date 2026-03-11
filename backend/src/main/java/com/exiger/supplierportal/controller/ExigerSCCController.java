@@ -1,6 +1,6 @@
 package com.exiger.supplierportal.controller;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
@@ -102,7 +102,7 @@ public class ExigerSCCController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping("/client/{clientId}/company/{referenceId}")
-    public ResponseEntity<ExigerSCCCompanyReponse> getCompanyByReferenceId(
+    public ResponseEntity<ExigerSCCCompanyResponse> getCompanyByReferenceId(
             @PathVariable
             @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Client ID contains invalid characters")
             String clientId,
