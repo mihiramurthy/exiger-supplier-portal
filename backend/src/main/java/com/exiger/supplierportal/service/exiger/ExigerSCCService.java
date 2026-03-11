@@ -1,6 +1,6 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
@@ -51,10 +51,10 @@ public class ExigerSCCService {
                 .flatMap(response -> extractEntityById(response, locationReferenceId, "location", ExigerSCCLocationResponse.class));
     }
 
-    public Optional<ExigerSCCCompanyReponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
+    public Optional<ExigerSCCCompanyResponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/company/" + companyReferenceId;
         return executeLookup(endpoint, "company")
-                .flatMap(response -> extractEntityById(response, companyReferenceId, "company", ExigerSCCCompanyReponse.class));
+                .flatMap(response -> extractEntityById(response, companyReferenceId, "company", ExigerSCCCompanyResponse.class));
     }
 
     private Optional<JsonNode> executeLookup(String endpoint, String dataType) {
