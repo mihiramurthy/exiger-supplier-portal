@@ -13,7 +13,7 @@ public class ExigerSCCComponentResponse {
     private String createdDate;
 
     @Schema(description = "Date component was last updated")
-    private String lastmodifiedDate;
+    private String lastModifiedDate;
 
     @Schema(description = "Component part number")
     private String partNumber;

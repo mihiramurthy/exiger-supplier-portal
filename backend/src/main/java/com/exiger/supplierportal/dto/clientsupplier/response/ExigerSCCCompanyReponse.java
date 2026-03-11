@@ -16,7 +16,7 @@ public class ExigerSCCCompanyResponse {
     private String createdDate;
 
     @Schema(description = "Date when the company record was last updated")
-    private String lastmodifiedDate;
+    private String lastModifiedDate;
 
     @Schema(description = "Additional attributes for the company")
     private Map<String, Object> customAttributesData;
