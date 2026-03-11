@@ -6,8 +6,9 @@ import java.util.Map;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+@Schema(description = "Response object for Exiger SCC Company data")
 @Data
-public class ExigerSCCCompanyReponse {
+public class ExigerSCCCompanyResponse {
     @Schema(description = "Unique identifier for the company")
     private String companyId;
 
