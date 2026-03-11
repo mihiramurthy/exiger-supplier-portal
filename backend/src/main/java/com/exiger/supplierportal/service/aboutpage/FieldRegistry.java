@@ -54,7 +54,7 @@ public class FieldRegistry {
 
     private void registerEntity(String entityType, Class<?> entityClass) {
         Map<String, Class<?>> fieldMap = new LinkedHashMap<>();
-        Set<String> excludedFields = Set.of("id", "createdAt", "updatedAt");
+        Set<String> excludedFields = Set.of("id", "createdAt", "updatedAt", "supplierId");
 
         for (Field field : entityClass.getDeclaredFields()) {
             if (excludedFields.contains(field.getName())) {

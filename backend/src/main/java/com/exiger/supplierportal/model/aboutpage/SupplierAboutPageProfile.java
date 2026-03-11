@@ -16,7 +16,7 @@ public class SupplierAboutPageProfile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "supplier_id", nullable = false, unique = true)
+    @Column(name = "supplier_id", nullable = false)
     private String supplierId;
 
     @Column(name = "template_version")

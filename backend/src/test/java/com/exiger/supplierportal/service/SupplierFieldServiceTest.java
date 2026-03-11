@@ -11,12 +11,14 @@ import com.exiger.supplierportal.model.aboutpage.SupplierLegalIdentity;
 import com.exiger.supplierportal.repository.aboutpage.SupplierFieldOverrideRepository;
 import com.exiger.supplierportal.service.aboutpage.SupplierFieldService;
 import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,7 +28,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@Transactional
 class SupplierFieldServiceTest {
 
     @Autowired
@@ -38,6 +39,9 @@ class SupplierFieldServiceTest {
     @Autowired
     private EntityManager entityManager;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private SupplierAboutPageProfile profile;
     private SupplierLegalIdentity legalIdentity;
 
@@ -45,14 +49,34 @@ class SupplierFieldServiceTest {
     void setUp() {
         profile = new SupplierAboutPageProfile();
         profile.setSupplierId("SUP-FIELD-TEST");
-        entityManager.persist(profile);
 
         legalIdentity = new SupplierLegalIdentity();
-        legalIdentity.setProfile(profile);
         legalIdentity.setLegalName("Original Name");
-        entityManager.persist(legalIdentity);
 
-        entityManager.flush();
+        // Commit setup data so REQUIRES_NEW transactions in the service can see it
+        new TransactionTemplate(transactionManager).execute(status -> {
+            entityManager.persist(profile);
+            legalIdentity.setProfile(profile);
+            entityManager.persist(legalIdentity);
+            return null;
+        });
+    }
+
+    @AfterEach
+    void tearDown() {
+        // Clean up committed test data (not covered by rollback since setUp committed it)
+        new TransactionTemplate(transactionManager).execute(status -> {
+            entityManager.createQuery(
+                    "DELETE FROM SupplierFieldOverride o WHERE o.profile.supplierId IN ('SUP-FIELD-TEST', 'SUP-OTHER-FIELD')")
+                    .executeUpdate();
+            entityManager.createQuery(
+                    "DELETE FROM SupplierLegalIdentity l WHERE l.profile.supplierId IN ('SUP-FIELD-TEST', 'SUP-OTHER-FIELD')")
+                    .executeUpdate();
+            entityManager.createQuery(
+                    "DELETE FROM SupplierAboutPageProfile p WHERE p.supplierId IN ('SUP-FIELD-TEST', 'SUP-OTHER-FIELD')")
+                    .executeUpdate();
+            return null;
+        });
     }
 
     // ========== SUCCESSFUL UPDATE ==========
@@ -70,7 +94,6 @@ class SupplierFieldServiceTest {
         assertThat(response.getResults().get(0).getFieldName()).isEqualTo("legalName");
 
         // Verify the entity was updated in the DB
-        entityManager.flush();
         entityManager.clear();
         SupplierLegalIdentity updated = entityManager.find(SupplierLegalIdentity.class, legalIdentity.getId());
         assertThat(updated.getLegalName()).isEqualTo("Updated Name");
@@ -121,16 +144,19 @@ class SupplierFieldServiceTest {
 
     @Test
     void patchFields_WhenEntityBelongsToDifferentProfile_ShouldReturnOwnershipError() {
-        // Set up a second profile with its own legal identity
+        // Set up a second profile with its own legal identity (must be committed for REQUIRES_NEW to see it)
         SupplierAboutPageProfile otherProfile = new SupplierAboutPageProfile();
         otherProfile.setSupplierId("SUP-OTHER-FIELD");
-        entityManager.persist(otherProfile);
 
         SupplierLegalIdentity otherLegalIdentity = new SupplierLegalIdentity();
-        otherLegalIdentity.setProfile(otherProfile);
         otherLegalIdentity.setLegalName("Other Name");
-        entityManager.persist(otherLegalIdentity);
-        entityManager.flush();
+
+        new TransactionTemplate(transactionManager).execute(status -> {
+            entityManager.persist(otherProfile);
+            otherLegalIdentity.setProfile(otherProfile);
+            entityManager.persist(otherLegalIdentity);
+            return null;
+        });
 
         // Try to patch the other supplier's legal identity using the first profile's supplierId
         PatchFieldsRequest request = makeRequest(
@@ -145,7 +171,6 @@ class SupplierFieldServiceTest {
         assertThat(result.getError()).contains("does not belong to this supplier profile");
 
         // Verify the other profile's entity was NOT modified
-        entityManager.flush();
         entityManager.clear();
         SupplierLegalIdentity unchanged = entityManager.find(SupplierLegalIdentity.class, otherLegalIdentity.getId());
         assertThat(unchanged.getLegalName()).isEqualTo("Other Name");
@@ -173,7 +198,6 @@ class SupplierFieldServiceTest {
         assertThat(badResult.getEntityType()).isEqualTo("nonexistent_type");
 
         // Verify the valid field was actually persisted despite the bad one
-        entityManager.flush();
         entityManager.clear();
         SupplierLegalIdentity updated = entityManager.find(SupplierLegalIdentity.class, legalIdentity.getId());
         assertThat(updated.getLegalName()).isEqualTo("Good Update");
@@ -200,6 +224,49 @@ class SupplierFieldServiceTest {
         entityManager.clear();
         SupplierLegalIdentity updated = entityManager.find(SupplierLegalIdentity.class, legalIdentity.getId());
         assertThat(updated.getLegalName()).isEqualTo("Isolated Update");
+    }
+
+    // ========== PROFILE ENTITY TYPE ==========
+
+    @Test
+    void patchFields_WhenEntityTypeIsProfile_ShouldUpdateProfileField() {
+        PatchFieldsRequest request = makeRequest(
+                makeFieldUpdate("profile", profile.getId(), "executiveSummary", "Updated summary")
+        );
+
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
+
+        assertThat(response.getResults()).hasSize(1);
+        assertThat(response.getResults().get(0).getStatus()).isEqualTo("success");
+        assertThat(response.getResults().get(0).getFieldName()).isEqualTo("executiveSummary");
+
+        entityManager.clear();
+        SupplierAboutPageProfile updated = entityManager.find(SupplierAboutPageProfile.class, profile.getId());
+        assertThat(updated.getExecutiveSummary()).isEqualTo("Updated summary");
+
+        Optional<SupplierFieldOverride> override = overrideRepository
+                .findByEntityTypeAndEntityIdAndFieldName("profile", profile.getId(), "executiveSummary");
+        assertThat(override).isPresent();
+        assertThat(override.get().getUserOverridden()).isTrue();
+    }
+
+    @Test
+    void patchFields_WhenFieldIsSupplierIdOnProfile_ShouldReturnErrorResult() {
+        PatchFieldsRequest request = makeRequest(
+                makeFieldUpdate("profile", profile.getId(), "supplierId", "SUP-HIJACKED")
+        );
+
+        PatchFieldsResponse response = supplierFieldService.patchFields(profile.getSupplierId(), request);
+
+        assertThat(response.getResults()).hasSize(1);
+        FieldUpdateResult result = response.getResults().get(0);
+        assertThat(result.getStatus()).isEqualTo("error");
+        assertThat(result.getError()).contains("does not exist on entity");
+
+        // Verify the supplierId was NOT changed
+        entityManager.clear();
+        SupplierAboutPageProfile unchanged = entityManager.find(SupplierAboutPageProfile.class, profile.getId());
+        assertThat(unchanged.getSupplierId()).isEqualTo("SUP-FIELD-TEST");
     }
 
     // ========== AUDIT FIELD REJECTION ==========
