@@ -1,9 +1,11 @@
 package com.exiger.supplierportal.security;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import lombok.RequiredArgsConstructor;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
+import com.exiger.supplierportal.repository.UserAccountRepository;
 import com.exiger.supplierportal.util.AuthenticationUtils;
 import com.exiger.supplierportal.model.ClientSupplier;
 import org.springframework.security.core.Authentication;
@@ -19,6 +21,11 @@ public class AccessEvaluator {
     
     private final UserAccessRepository userAccessRepository;
     private final ClientSupplierRepository clientSupplierRepository;
+    private final UserAccountRepository userAccountRepository;
+
+    private boolean hasGlobalRole(String userEmail, GlobalRole role) {
+        return userAccountRepository.existsByUserEmailAndGlobalRole(userEmail, role);
+    }
     
     /**
      * Checks if user has ADMIN role for a specific supplier-client relationship
@@ -35,6 +42,17 @@ public class AccessEvaluator {
         }
 
         String userEmail = AuthenticationUtils.getUserEmail(authentication);
+
+        if (hasGlobalRole(userEmail, GlobalRole.DEACTIVATED)) {
+            return false;
+        }
+
+        if (hasGlobalRole(userEmail, GlobalRole.SUPER_ADMIN)) {
+            return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
+                userEmail,
+                clientSupplierId
+            );
+        }
         
         return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
             userEmail,
@@ -58,6 +76,10 @@ public class AccessEvaluator {
         }
 
         String userEmail = AuthenticationUtils.getUserEmail(authentication);
+
+        if (hasGlobalRole(userEmail, GlobalRole.DEACTIVATED)) {
+            return false;
+        }
 
         return !userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
             userEmail,

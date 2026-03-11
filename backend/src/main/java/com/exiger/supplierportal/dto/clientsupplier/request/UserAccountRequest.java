@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.clientsupplier.request;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import lombok.Data;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -23,4 +24,7 @@ public class UserAccountRequest {
     @Schema(description = "Last name of user", example = "Doe")
     @NotBlank
     private String lastName;
+
+    @Schema(description = "Optional account-level global role", example = "SUPER_ADMIN")
+    private GlobalRole globalRole;
 }

@@ -1,5 +1,5 @@
 import * as React from "react";
-import ExigerLogo from '@/components/layout/ExigerLogo';
+import ExigerLogo from "@/components/layout/ExigerLogo";
 
 import {
   Sidebar,
@@ -74,11 +74,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
             <SidebarMenu className="gap-2">
               {data.navMain.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    className="h-full"
-                    isActive={pathname === item.url}
-                  >
+                  <SidebarMenuButton asChild className="h-full" isActive={pathname === item.url}>
                     {/* Concatenated search to the url to preserve params */}
                     <Link to={`${item.url}${search}`} className="font-medium">
                       {item.icon}

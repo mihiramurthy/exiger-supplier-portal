@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.repository;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -37,4 +38,13 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, String
      * @return The user with the given email, or null if not found.
      */
     Optional<UserAccount> findByUserEmail(String userEmail);
+
+    /**
+     * Check whether a user has the provided global role.
+     *
+     * @param userEmail user email
+     * @param globalRole global role to verify
+     * @return true if the user exists and has the role
+     */
+    boolean existsByUserEmailAndGlobalRole(String userEmail, GlobalRole globalRole);
 }
