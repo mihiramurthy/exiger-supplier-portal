@@ -9,12 +9,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCompany } from "../context/CompanyContext";
 import { Button } from "../ui/button";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, UserRoundCog } from "lucide-react";
 
 function CustomerDropdown() {
   const { selectedCompanyId, setSelectedCompany, relationships } = useCompany();
 
-  // Find the active relationship to extract the human-readable name
+  // Find the active relationship to extract the human-readable name and role
   const activeRelationship = relationships.find(
     (r) => r.clientId === selectedCompanyId
   );
@@ -25,12 +25,21 @@ function CustomerDropdown() {
       ? "All Customers"
       : activeRelationship?.clientName || "Unknown Client";
 
+  // Check if the currently selected company has admin privileges
+  const isActiveAdmin = activeRelationship?.userRole === "ADMIN";
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" className="w-full justify-between">
-          <span className="truncate">{displayLabel}</span>
-          <ChevronDown className="h-4 w-4 opacity-50" />
+        <Button variant="secondary" className="w-full justify-between gap-2">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <span className="truncate">{displayLabel}</span>
+            {/* Conditionally render admin icon on the trigger button */}
+            {isActiveAdmin && (
+              <UserRoundCog className="h-4 w-4 opacity-70 shrink-0" />
+            )}
+          </div>
+          <ChevronDown className="h-4 w-4 opacity-50 shrink-0" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-full min-w-60">
@@ -47,8 +56,17 @@ function CustomerDropdown() {
               key={relationship.clientId}
               value={relationship.clientId}
             >
-              {/* Display the human-readable name here */}
-              {relationship.clientName || "Unknown Client"}
+              <div className="flex w-full items-center justify-between gap-2">
+                {/* Display the human-readable name here */}
+                <span className="truncate">
+                  {relationship.clientName || "Unknown Client"}
+                </span>
+
+                {/* Conditionally render the admin icon in the list */}
+                {relationship.userRole === "ADMIN" && (
+                  <UserRoundCog className="h-4 w-4 opacity-50 shrink-0" />
+                )}
+              </div>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
