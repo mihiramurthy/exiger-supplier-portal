@@ -5,6 +5,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Locale;
 
 
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -30,19 +33,27 @@ public class ExigerThirdPartyService {
 
    private final RestTemplate restTemplate;
    private final ExigerAuthService authService;
+    private final ExigerSCCService exigerSCCService;
 
 
    @Value("${exiger.api.base-url}")
    private String exigerApiBaseUrl;
 
+   
+    private enum ReferenceKind {
+        COMPONENT,
+        LOCATION,
+        COMPANY,
+        UNKNOWN
+    }
 
-   public ExigerThirdPartyDataResponse getThirdPartiesAction(long id) {
+   public ExigerThirdPartyDataResponse getThirdPartiesAction(String clientId) {
        String endpoint = getRequiredBaseUrl() + "/v1/reports/thirdparties";
        String accessToken = getRequiredAccessToken();
 
 
        Map<String, Object> bodyParams = new HashMap<>();
-       bodyParams.put("clientId", id);
+    bodyParams.put("clientId", clientId);
        bodyParams.put("pageNumber", 1);
 
 
@@ -65,6 +76,8 @@ public class ExigerThirdPartyService {
                emptyResponse.setData(Collections.emptyList());
                return emptyResponse;
            }
+
+           enrichReferenceData(payload.getData(), clientId);
 
 
            return payload;
@@ -95,6 +108,138 @@ public class ExigerThirdPartyService {
             throw new ExigerServiceUnavailableException("Failed to call Exiger API", ex);
         }
     }
+
+    private void enrichReferenceData(List<Map<String, Object>> rows, String clientId) {
+        for (Map<String, Object> row : rows) {
+            String referenceId = getValueIgnoreCase(row, "referenceId");
+            if (referenceId == null || referenceId.isBlank()) {
+                continue;
+            }
+
+            ReferenceKind referenceKind = resolveReferenceKind(row, referenceId);
+
+            if (referenceKind == ReferenceKind.COMPONENT) {
+                exigerSCCService.getComponentByReferenceId(clientId, referenceId)
+                        .ifPresent(component -> row.put("componentDetails", component));
+                continue;
+            }
+
+            if (referenceKind == ReferenceKind.LOCATION) {
+                enrichLocationAndCompanyData(row, clientId, referenceId);
+                continue;
+            }
+
+            if (referenceKind == ReferenceKind.COMPANY) {
+                exigerSCCService.getCompanyByReferenceId(clientId, referenceId)
+                        .ifPresent(company -> row.put("companyDetails", company));
+                continue;
+            }
+
+            var componentData = exigerSCCService.getComponentByReferenceId(clientId, referenceId);
+            componentData.ifPresent(component -> row.put("componentDetails", component));
+
+            if (componentData.isEmpty()) {
+                enrichLocationAndCompanyData(row, clientId, referenceId);
+            }
+        }
+    }
+
+    private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId) {
+        Optional<ExigerSCCLocationResponse> locationData = exigerSCCService.getLocationByReferenceId(clientId, locationReferenceId);
+        if (locationData.isEmpty()) {
+            return;
+        }
+
+        ExigerSCCLocationResponse location = locationData.get();
+        row.put("locationDetails", location);
+
+        String companyId = location.getCompanyId();
+        if (companyId == null || companyId.isBlank()) {
+            return;
+        }
+
+        exigerSCCService.getCompanyByReferenceId(clientId, companyId)
+                .ifPresent(company -> row.put("companyDetails", company));
+    }
+
+    private ReferenceKind resolveReferenceKind(Map<String, Object> row, String referenceId) {
+        if (referenceId == null || referenceId.isBlank()) {
+            return ReferenceKind.UNKNOWN;
+        }
+
+        String normalizedReferenceId = referenceId.toLowerCase(Locale.ROOT);
+        if (normalizedReferenceId.startsWith("sdx_cmpnt_")) {
+            return ReferenceKind.COMPONENT;
+        }
+        if (normalizedReferenceId.startsWith("sdx_loc_")) {
+            return ReferenceKind.LOCATION;
+        }
+        if (normalizedReferenceId.startsWith("sdx_cmpny_")) {
+            return ReferenceKind.COMPANY;
+        }
+
+        String nodeType = getNodeType(row);
+        if ("PRODUCT".equalsIgnoreCase(nodeType) || "COMPONENT".equalsIgnoreCase(nodeType)) {
+            return ReferenceKind.COMPONENT;
+        }
+        if ("COMPANY".equalsIgnoreCase(nodeType) || "LOCATION".equalsIgnoreCase(nodeType)) {
+            return ReferenceKind.LOCATION;
+        }
+
+        String referenceType = getValueIgnoreCase(row, "referenceType", "entityType", "type", "objectType");
+        if (isComponentReference(referenceType)) {
+            return ReferenceKind.COMPONENT;
+        }
+        if (isLocationOrCompanyReference(referenceType)) {
+            return ReferenceKind.LOCATION;
+        }
+        return ReferenceKind.UNKNOWN;
+    }
+
+    private String getNodeType(Map<String, Object> row) {
+        Object nodeValue = row.get("node");
+        if (!(nodeValue instanceof Map<?, ?> nodeMap)) {
+            return null;
+        }
+        Object nodeTypeValue = nodeMap.get("nodeType");
+        if (nodeTypeValue == null) {
+            return null;
+        }
+        return String.valueOf(nodeTypeValue).trim();
+    }
+
+    private String getValueIgnoreCase(Map<String, Object> row, String... keys) {
+        for (String key : keys) {
+            for (Map.Entry<String, Object> entry : row.entrySet()) {
+                if (!entry.getKey().equalsIgnoreCase(key)) {
+                    continue;
+                }
+                Object value = entry.getValue();
+                if (value == null) {
+                    return null;
+                }
+                return String.valueOf(value).trim();
+            }
+        }
+        return null;
+    }
+
+    private boolean isComponentReference(String referenceType) {
+        if (referenceType == null || referenceType.isBlank()) {
+            return false;
+        }
+        String normalizedType = referenceType.toLowerCase();
+        return normalizedType.contains("component");
+    }
+
+    private boolean isLocationOrCompanyReference(String referenceType) {
+        if (referenceType == null || referenceType.isBlank()) {
+            return false;
+        }
+        String normalizedType = referenceType.toLowerCase();
+        return normalizedType.contains("company") || normalizedType.contains("location");
+    }
+
 
     private HttpHeaders buildJsonHeaders(String accessToken) {
         HttpHeaders headers = new HttpHeaders();
