@@ -21,7 +21,7 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
@@ -114,7 +114,7 @@ public class ExigerThirdPartyService {
     private void enrichReferenceData(List<Map<String, Object>> rows, String clientId) {
         Map<String, Optional<ExigerSCCComponentResponse>> componentCache = new HashMap<>();
         Map<String, Optional<ExigerSCCLocationResponse>> locationCache = new HashMap<>();
-        Map<String, Optional<ExigerSCCCompanyReponse>> companyCache = new HashMap<>();
+        Map<String, Optional<ExigerSCCCompanyResponse>> companyCache = new HashMap<>();
 
         for (Map<String, Object> row : rows) {
             String referenceId = getValueIgnoreCase(row, "referenceId");
@@ -152,7 +152,7 @@ public class ExigerThirdPartyService {
 
     private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId,
             Map<String, Optional<ExigerSCCLocationResponse>> locationCache,
-            Map<String, Optional<ExigerSCCCompanyReponse>> companyCache) {
+            Map<String, Optional<ExigerSCCCompanyResponse>> companyCache) {
         Optional<ExigerSCCLocationResponse> locationData = cachedLocation(clientId, locationReferenceId, locationCache);
         if (locationData.isEmpty()) {
             return;
@@ -180,8 +180,8 @@ public class ExigerThirdPartyService {
         return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getLocationByReferenceId(clientId, id));
     }
 
-    private Optional<ExigerSCCCompanyReponse> cachedCompany(String clientId, String referenceId,
-            Map<String, Optional<ExigerSCCCompanyReponse>> cache) {
+    private Optional<ExigerSCCCompanyResponse> cachedCompany(String clientId, String referenceId,
+            Map<String, Optional<ExigerSCCCompanyResponse>> cache) {
         return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getCompanyByReferenceId(clientId, id));
     }
 
