@@ -21,6 +21,8 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
@@ -110,6 +112,10 @@ public class ExigerThirdPartyService {
     }
 
     private void enrichReferenceData(List<Map<String, Object>> rows, String clientId) {
+        Map<String, Optional<ExigerSCCComponentResponse>> componentCache = new HashMap<>();
+        Map<String, Optional<ExigerSCCLocationResponse>> locationCache = new HashMap<>();
+        Map<String, Optional<ExigerSCCCompanyReponse>> companyCache = new HashMap<>();
+
         for (Map<String, Object> row : rows) {
             String referenceId = getValueIgnoreCase(row, "referenceId");
             if (referenceId == null || referenceId.isBlank()) {
@@ -119,33 +125,35 @@ public class ExigerThirdPartyService {
             ReferenceKind referenceKind = resolveReferenceKind(row, referenceId);
 
             if (referenceKind == ReferenceKind.COMPONENT) {
-                exigerSCCService.getComponentByReferenceId(clientId, referenceId)
+                cachedComponent(clientId, referenceId, componentCache)
                         .ifPresent(component -> row.put("componentDetails", component));
                 continue;
             }
 
             if (referenceKind == ReferenceKind.LOCATION) {
-                enrichLocationAndCompanyData(row, clientId, referenceId);
+                enrichLocationAndCompanyData(row, clientId, referenceId, locationCache, companyCache);
                 continue;
             }
 
             if (referenceKind == ReferenceKind.COMPANY) {
-                exigerSCCService.getCompanyByReferenceId(clientId, referenceId)
+                cachedCompany(clientId, referenceId, companyCache)
                         .ifPresent(company -> row.put("companyDetails", company));
                 continue;
             }
 
-            var componentData = exigerSCCService.getComponentByReferenceId(clientId, referenceId);
+            var componentData = cachedComponent(clientId, referenceId, componentCache);
             componentData.ifPresent(component -> row.put("componentDetails", component));
 
             if (componentData.isEmpty()) {
-                enrichLocationAndCompanyData(row, clientId, referenceId);
+                enrichLocationAndCompanyData(row, clientId, referenceId, locationCache, companyCache);
             }
         }
     }
 
-    private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId) {
-        Optional<ExigerSCCLocationResponse> locationData = exigerSCCService.getLocationByReferenceId(clientId, locationReferenceId);
+    private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId,
+            Map<String, Optional<ExigerSCCLocationResponse>> locationCache,
+            Map<String, Optional<ExigerSCCCompanyReponse>> companyCache) {
+        Optional<ExigerSCCLocationResponse> locationData = cachedLocation(clientId, locationReferenceId, locationCache);
         if (locationData.isEmpty()) {
             return;
         }
@@ -158,8 +166,23 @@ public class ExigerThirdPartyService {
             return;
         }
 
-        exigerSCCService.getCompanyByReferenceId(clientId, companyId)
+        cachedCompany(clientId, companyId, companyCache)
                 .ifPresent(company -> row.put("companyDetails", company));
+    }
+
+    private Optional<ExigerSCCComponentResponse> cachedComponent(String clientId, String referenceId,
+            Map<String, Optional<ExigerSCCComponentResponse>> cache) {
+        return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getComponentByReferenceId(clientId, id));
+    }
+
+    private Optional<ExigerSCCLocationResponse> cachedLocation(String clientId, String referenceId,
+            Map<String, Optional<ExigerSCCLocationResponse>> cache) {
+        return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getLocationByReferenceId(clientId, id));
+    }
+
+    private Optional<ExigerSCCCompanyReponse> cachedCompany(String clientId, String referenceId,
+            Map<String, Optional<ExigerSCCCompanyReponse>> cache) {
+        return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getCompanyByReferenceId(clientId, id));
     }
 
     private ReferenceKind resolveReferenceKind(Map<String, Object> row, String referenceId) {
