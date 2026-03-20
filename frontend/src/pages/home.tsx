@@ -8,7 +8,7 @@ const HomePage = () => {
       <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
         <Card className="p-10 flex flex-col gap-15">
           <div className="flex items-center gap-4 self-center font-medium text-2xl">
-            <ExigerLogo />
+            <ExigerLogo width={50} height={50} />
             <span>Exiger Supplier Portal</span>
           </div>
           <SignInButton />
