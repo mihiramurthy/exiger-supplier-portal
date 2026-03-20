@@ -1,4 +1,4 @@
-package com.exiger.supplierportal.controller;
+package com.exiger.supplierportal.controller.exiger;
 
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;

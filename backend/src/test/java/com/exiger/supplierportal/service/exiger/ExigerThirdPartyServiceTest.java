@@ -1,6 +1,6 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
@@ -162,7 +162,7 @@ class ExigerThirdPartyServiceTest {
         String referenceId = "sdx_cmpny_77777";
         mockThirdPartyResponse(rowWithReferenceId(referenceId));
         when(exigerSCCService.getCompanyByReferenceId(CLIENT_ID, referenceId))
-                .thenReturn(Optional.of(new ExigerSCCCompanyReponse()));
+                .thenReturn(Optional.of(new ExigerSCCCompanyResponse()));
 
         service.getThirdPartiesAction(CLIENT_ID);
 
@@ -347,7 +347,7 @@ class ExigerThirdPartyServiceTest {
         Map<String, Object> row = rowWithReferenceId(referenceId);
         mockThirdPartyResponse(row);
 
-        ExigerSCCCompanyReponse company = new ExigerSCCCompanyReponse();
+        ExigerSCCCompanyResponse company = new ExigerSCCCompanyResponse();
         when(exigerSCCService.getCompanyByReferenceId(CLIENT_ID, referenceId))
                 .thenReturn(Optional.of(company));
 
