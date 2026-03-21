@@ -36,7 +36,7 @@ function CustomerDropdown() {
             <span className="truncate">{displayLabel}</span>
             {/* Conditionally render admin icon on the trigger button */}
             {isActiveAdmin && (
-              <UserRoundCog className="h-4 w-4 opacity-70 shrink-0" />
+              <UserRoundCog className="h-4 w-4 opacity-100 shrink-0" />
             )}
           </div>
           <ChevronDown className="h-4 w-4 opacity-50 shrink-0" />
@@ -64,7 +64,7 @@ function CustomerDropdown() {
 
                 {/* Conditionally render the admin icon in the list */}
                 {relationship.userRole === "ADMIN" && (
-                  <UserRoundCog className="h-4 w-4 opacity-50 shrink-0" />
+                  <UserRoundCog className="h-4 w-4 opacity-100 shrink-0" />
                 )}
               </div>
             </DropdownMenuRadioItem>
