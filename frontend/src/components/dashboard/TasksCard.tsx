@@ -110,9 +110,22 @@ function Tasks() {
   //the sorting state
   const [sortField, setSortField] = useState<SortField | null>("dueDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
-  const { selectedCompanyId } = useCompany();
 
   //the sorting handler
+   const { selectedCompanyId, relationships } = useCompany();
+
+  const activeRelationship = relationships.find(
+    (rel) => rel.clientId === selectedCompanyId
+  );
+
+  // Determine what name to display
+  const displayLabel =
+    selectedCompanyId === "DEFAULT"
+      ? "All Customers"
+      : activeRelationship?.clientName || "Unknown Client";
+
+  // the sorting handler
+
   const handleSort = (field: SortField) => {
     setSortField((currentField) => {
       //toggle order if the same field is clicked
@@ -138,7 +151,7 @@ function Tasks() {
       <CardHeader>
         <CardTitle>
           <h2 className="text-2xl font-semibold">
-            {makePossessive(selectedCompanyId)} Task Overview
+            {makePossessive(displayLabel)} Task Overview
           </h2>
         </CardTitle>
       </CardHeader>
