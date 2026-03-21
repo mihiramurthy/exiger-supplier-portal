@@ -12,12 +12,13 @@ const getStatusClasses = (status: string) => {
     case "completed":
       return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100";
     case "in-progress":
-      return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100";
-    case "pending":
-    case "not started":
       return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100";
+    case "not started":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100";
+    case "pending":
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
     default:
-      return "bg-gray-100 text-gray-600";
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
   }
 };
 
@@ -74,53 +75,70 @@ export const makePossessive = (name: string) => {
 };
 
 function Tasks() {
-  // mock data
+  //mock data
   const [tasks] = useState<TaskData[]>([
-    { id: "1", task: "Purchase order details", company: "Company A", dueDate: "2025-11-20", status: "pending" },
-    { id: "2", task: "Legal agreement", company: "Company B", dueDate: "2025-11-10", status: "completed" },
-    { id: "3", task: "Supplier onboarding questionnaire", company: "Company C", dueDate: "2025-11-25", status: "in-progress" },
-    { id: "4", task: "Required documents", company: "Company A", dueDate: "2025-11-15", status: "pending" },
+    {
+      id: "1",
+      task: "Purchase order details",
+      company: "Company A",
+      dueDate: "2025-11-20",
+      status: "not started",
+    },
+    {
+      id: "2",
+      task: "Legal agreement",
+      company: "Company B",
+      dueDate: "2025-11-10",
+      status: "completed",
+    },
+    {
+      id: "3",
+      task: "Supplier onboarding questionnaire",
+      company: "Company C",
+      dueDate: "2025-11-25",
+      status: "in-progress",
+    },
+    {
+      id: "4",
+      task: "Required documents",
+      company: "Company A",
+      dueDate: "2025-11-15",
+      status: "pending",
+    },
   ]);
 
-  // the sorting state
+  //the sorting state
   const [sortField, setSortField] = useState<SortField | null>("dueDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
+  const { selectedCompanyId } = useCompany();
 
-  const { selectedCompanyId, relationships } = useCompany();
-
-  const activeRelationship = relationships.find(
-    (rel) => rel.clientId === selectedCompanyId
-  );
-
-  // Determine what name to display
-  const displayLabel =
-    selectedCompanyId === "DEFAULT"
-      ? "All Customers"
-      : activeRelationship?.clientName || "Unknown Client";
-
-  // the sorting handler
+  //the sorting handler
   const handleSort = (field: SortField) => {
     setSortField((currentField) => {
+      //toggle order if the same field is clicked
       if (currentField === field) {
         setSortOrder((currentOrder) => (currentOrder === "ascending" ? "descending" : "ascending"));
         return currentField;
       }
+      // set new field and default to ascending order
       setSortOrder("ascending");
       return field;
     });
   };
 
+  // get the sorted tasks
   const sortedTasks = useMemo(
     () => sortTasks(tasks, sortField, sortOrder),
     [tasks, sortField, sortOrder]
   );
 
+  // copied and modified from TasksTable component to remove Company column
   return (
     <Card>
       <CardHeader>
         <CardTitle>
           <h2 className="text-2xl font-semibold">
-            {makePossessive(displayLabel)} Task Overview
+            {makePossessive(selectedCompanyId)} Task Overview
           </h2>
         </CardTitle>
       </CardHeader>
@@ -142,6 +160,7 @@ function Tasks() {
                     />
                   </button>
                 </th>
+
                 <th className="text-left py-3 px-4">
                   <button
                     onClick={() => handleSort("dueDate" as SortField)}
@@ -155,6 +174,7 @@ function Tasks() {
                     />
                   </button>
                 </th>
+
                 <th className="text-left py-3 px-4">
                   <button
                     onClick={() => handleSort("status" as SortField)}
@@ -174,6 +194,7 @@ function Tasks() {
               {sortedTasks.map((task) => (
                 <tr key={task.id} className="border-b hover:bg-muted/50 transition-colors">
                   <td className="py-3 px-4">{task.task}</td>
+
                   <td className="py-3 px-4">
                     {new Date(task.dueDate).toLocaleDateString("en-US", {
                       year: "numeric",
@@ -181,14 +202,15 @@ function Tasks() {
                       day: "numeric",
                     })}
                   </td>
+
                   <td className="py-3 px-4">
                     <span
                       className={cn(
-                        "px-3 py-1 rounded-full text-sm font-medium",
+                        "px-3 py-1 rounded-full text-sm font-semibold",
                         getStatusClasses(task.status)
                       )}
                     >
-                      {task.status.charAt(0).toUpperCase() + task.status.slice(1)}
+                      {task.status.replace(/(^|[\s-])\S/g, (s) => s.toUpperCase())}
                     </span>
                   </td>
                 </tr>
