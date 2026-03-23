@@ -76,10 +76,34 @@ export const makePossessive = (name: string) => {
 function Tasks() {
   // mock data
   const [tasks] = useState<TaskData[]>([
-    { id: "1", task: "Purchase order details", company: "Company A", dueDate: "2025-11-20", status: "pending" },
-    { id: "2", task: "Legal agreement", company: "Company B", dueDate: "2025-11-10", status: "completed" },
-    { id: "3", task: "Supplier onboarding questionnaire", company: "Company C", dueDate: "2025-11-25", status: "in-progress" },
-    { id: "4", task: "Required documents", company: "Company A", dueDate: "2025-11-15", status: "pending" },
+    {
+      id: "1",
+      task: "Purchase order details",
+      company: "Company A",
+      dueDate: "2025-11-20",
+      status: "pending",
+    },
+    {
+      id: "2",
+      task: "Legal agreement",
+      company: "Company B",
+      dueDate: "2025-11-10",
+      status: "completed",
+    },
+    {
+      id: "3",
+      task: "Supplier onboarding questionnaire",
+      company: "Company C",
+      dueDate: "2025-11-25",
+      status: "in-progress",
+    },
+    {
+      id: "4",
+      task: "Required documents",
+      company: "Company A",
+      dueDate: "2025-11-15",
+      status: "pending",
+    },
   ]);
 
   // the sorting state
@@ -88,9 +112,7 @@ function Tasks() {
 
   const { selectedCompanyId, relationships } = useCompany();
 
-  const activeRelationship = relationships.find(
-    (rel) => rel.clientId === selectedCompanyId
-  );
+  const activeRelationship = relationships.find((rel) => rel.clientId === selectedCompanyId);
 
   // Determine what name to display
   const displayLabel =
@@ -106,7 +128,8 @@ function Tasks() {
         return currentField;
       }
       setSortOrder("ascending");
-    }
+      return field;
+    });
   };
 
   const sortedTasks = useMemo(
@@ -118,9 +141,7 @@ function Tasks() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 className="text-2xl font-semibold">
-            {makePossessive(displayLabel)} Task Overview
-          </h2>
+          <h2 className="text-2xl font-semibold">{makePossessive(displayLabel)} Task Overview</h2>
         </CardTitle>
       </CardHeader>
       <CardContent>

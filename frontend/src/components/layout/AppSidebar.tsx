@@ -1,5 +1,5 @@
 import * as React from "react";
-import ExigerLogo from '@/components/layout/ExigerLogo';
+import ExigerLogo from "@/components/layout/ExigerLogo";
 
 import {
   Sidebar,
@@ -58,7 +58,6 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
   return (
     <>
       {!open && (
-      {!open && (
         <SidebarTrigger className="fixed top-3 left-3 z-50 rounded-xl bg-background/80 backdrop-blur-sm border shadow-sm" />
       )}
 
@@ -87,11 +86,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
             <SidebarMenu className="gap-2">
               {data.navMain.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    className="h-full"
-                    isActive={pathname === item.url}
-                  >
+                  <SidebarMenuButton asChild className="h-full" isActive={pathname === item.url}>
                     {/* Concatenated search to the url to preserve params */}
                     <Link to={`${item.url}${search}`} className="font-medium">
                       {item.icon}
@@ -103,7 +98,6 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               {isAdmin && <AdminButton isActive={pathname === "/admin"} search={search} />}
             </SidebarMenu>
           </SidebarGroup>
-          <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
             <div className="flex flex-row items-center justify-center gap-2">
               <ThemeButton mode="light" />
