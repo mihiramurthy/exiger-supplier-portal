@@ -1,4 +1,16 @@
-# Stage 1: Build Vite app
+# Stage 1: Development image with Vite dev server
+FROM node:20-alpine AS dev
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm install
+COPY . .
+
+EXPOSE 3000
+
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
+# Stage 2: Build Vite app
 FROM node:20-alpine AS build
 WORKDIR /app
 
@@ -8,7 +20,7 @@ COPY . .
 #npm run build does not work
 RUN npx vite build
 
-# Stage 2: Serve static build
+# Stage 3: Serve static build
 FROM nginx:1.27-alpine AS runner
 
 COPY --from=build /app/dist /usr/share/nginx/html

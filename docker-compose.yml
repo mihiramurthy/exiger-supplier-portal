@@ -15,12 +15,22 @@ services:
       - 8.8.4.4
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: dev
     container_name: exiger-frontend
+    working_dir: /app
+    command: npm run dev -- --host 0.0.0.0
     ports:
       - "3000:3000"
     env_file:
       - ./frontend/.env
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "250"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     depends_on:
       - backend
     networks:
