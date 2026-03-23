@@ -11,15 +11,17 @@ type TasksTableProps = {
 };
 
 const getStatusClasses = (status: TaskData["status"]) => {
-  switch (status) {
-    case "pending":
-      return "bg-gray-100 text-gray-800";
-    case "in-progress":
-      return "bg-amber-100 text-amber-800";
+  switch (status.toLowerCase()) {
     case "completed":
-      return "bg-green-100 text-green-800";
+      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100";
+    case "in-progress":
+      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100";
+    case "not started":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100";
+    case "pending":
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
     default:
-      return "bg-gray-100 text-gray-800";
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
   }
 };
 
@@ -100,9 +102,9 @@ function TasksTable({ tasks, sortField, sortOrder, onSort }: TasksTableProps) {
                   </td>
                   <td className="py-3 px-4">
                     <span
-                      className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusClasses(task.status)}`}
+                      className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusClasses(task.status)}`}
                     >
-                      {task.status.charAt(0).toUpperCase() + task.status.slice(1)}
+                      {task.status.replace(/(^|[\s-])\S/g, (s) => s.toUpperCase())}
                     </span>
                   </td>
                 </tr>

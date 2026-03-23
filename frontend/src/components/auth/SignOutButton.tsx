@@ -1,5 +1,6 @@
 import React from "react";
 import { Button } from "../ui/button";
+import { cn } from "@/lib/utils";
 
 function SignOutButton({
   text = "Sign Out",
@@ -15,7 +16,16 @@ function SignOutButton({
   };
 
   return (
-    <Button variant={"outline"} onClick={handleClick} className={className} {...props}>
+    <Button
+      variant={"secondary"}
+      onClick={handleClick}
+      className={cn(
+        "hover:bg-primary hover:text-primary-foreground transition-colors",
+        "dark:hover:bg-primary dark:hover:text-primary-foreground transition-colors",
+        className
+      )}
+      {...props}
+    >
       {text}
     </Button>
   );
