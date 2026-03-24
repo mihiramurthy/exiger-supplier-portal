@@ -5,5 +5,5 @@ export type TaskData = {
   task: string;
   company: string;
   dueDate: string;
-  status: "pending" | "in-progress" | "completed";
+  status: "pending" | "in-progress" | "completed" | "not started";
 };
