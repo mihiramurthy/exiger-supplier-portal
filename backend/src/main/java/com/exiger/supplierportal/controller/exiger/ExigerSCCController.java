@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Exiger SCC API", description = "Operations for Exiger SCC reference lookups")
 @RestController
 @RequestMapping("/api/exiger/scc")
+@Validated
 @RequiredArgsConstructor
 @Slf4j
 public class ExigerSCCController {
@@ -43,11 +45,6 @@ public class ExigerSCCController {
             @PathVariable
             @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Reference ID contains invalid characters")
             String referenceId) {
-
-                if (!isValidIdentifier(clientId) || !isValidIdentifier(referenceId)) {
-                        return ResponseEntity.badRequest().build();
-                }
-
                 try {
                         return exigerSCCService.getComponentByReferenceId(clientId, referenceId)
                                         .map(ResponseEntity::ok)
@@ -76,11 +73,6 @@ public class ExigerSCCController {
             @PathVariable
             @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Reference ID contains invalid characters")
             String referenceId) {
-
-                if (!isValidIdentifier(clientId) || !isValidIdentifier(referenceId)) {
-                        return ResponseEntity.badRequest().build();
-                }
-
                 try {
                         return exigerSCCService.getLocationByReferenceId(clientId, referenceId)
                                         .map(ResponseEntity::ok)
@@ -109,11 +101,6 @@ public class ExigerSCCController {
             @PathVariable
             @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Reference ID contains invalid characters")
             String referenceId) {
-
-                if (!isValidIdentifier(clientId) || !isValidIdentifier(referenceId)) {
-                        return ResponseEntity.badRequest().build();
-                }
-
                 try {
                         return exigerSCCService.getCompanyByReferenceId(clientId, referenceId)
                                         .map(ResponseEntity::ok)
@@ -126,8 +113,4 @@ public class ExigerSCCController {
                         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
                 }
     }
-
-        private boolean isValidIdentifier(String value) {
-                return value != null && !value.isBlank() && value.matches("^[A-Za-z0-9_-]+$");
-        }
 }
