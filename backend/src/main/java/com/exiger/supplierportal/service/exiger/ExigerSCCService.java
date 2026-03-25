@@ -7,6 +7,7 @@ import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -31,6 +32,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ExigerSCCService {
 
     private final RestTemplate restTemplate;
@@ -101,9 +103,9 @@ public class ExigerSCCService {
             HttpStatus status = HttpStatus.valueOf(response.statusCode());
             return ResponseEntity.status(status).body(result);
         } catch (Exception exception) {
+            log.error("Failed to retrieve node IDs for clientId={}", clientId, exception);
             Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("error", "Failed to call Product Service");
-            errorResponse.put("message", exception.getMessage());
+            errorResponse.put("error", "An internal error occurred while retrieving node IDs");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
         }
     }
