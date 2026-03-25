@@ -226,10 +226,13 @@ public class ExigerSCCService {
             }
             return Optional.of(response.getBody());
         } catch (HttpStatusCodeException ex) {
-            if (ex.getStatusCode().is4xxClientError()) {
+            if (ex.getStatusCode() == HttpStatus.NOT_FOUND) {
                 return Optional.empty();
             }
-            throw new ExigerServiceUnavailableException("Exiger " + dataType + " lookup failed", ex);
+            throw new ExigerServiceUnavailableException(
+                    "Exiger " + dataType + " lookup failed with status " + ex.getStatusCode(),
+                    ex
+            );
         } catch (RestClientException ex) {
             throw new ExigerServiceUnavailableException("Failed to call Exiger " + dataType + " endpoint", ex);
         }
