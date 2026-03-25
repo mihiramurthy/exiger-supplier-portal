@@ -105,7 +105,8 @@ public class ExigerSCCService {
         } catch (Exception exception) {
             log.error("Failed to retrieve node IDs for clientId={}", clientId, exception);
             Map<String, Object> errorResponse = new HashMap<>();
-            errorResponse.put("error", "An internal error occurred while retrieving node IDs");
+            errorResponse.put("error", "Failed to call Product Service");
+            errorResponse.put("message", "An internal error occurred while retrieving node IDs");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
         }
     }
