@@ -67,7 +67,7 @@ public class ExigerSCCService {
             String jsonBody = objectMapper.writeValueAsString(requestBody);
 
             // Obtain bearer token for SCC/Product Service calls
-            String accessToken = exigerAuthService.getToken();
+            String accessToken = exigerAuthService.getExigerAuthToken().getAccessToken();
 
             HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
