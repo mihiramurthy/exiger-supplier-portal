@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-@Service
+@Service("exigerSccExigerService")
 @RequiredArgsConstructor
 @Slf4j
 public class ExigerSCCService {
