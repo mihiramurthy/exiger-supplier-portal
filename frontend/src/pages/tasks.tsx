@@ -3,8 +3,18 @@ import { makePossessive } from "@/components/dashboard/TasksCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function TasksPage() {
-  const { selectedCompanyId } = useCompany();
-  const companyName = selectedCompanyId === "DEFAULT" ? "All Customers'" : makePossessive(selectedCompanyId);
+  const { selectedCompanyId, relationships } = useCompany();
+
+  const activeRelationship = relationships.find(
+    (rel) => rel.clientId === selectedCompanyId
+  );
+
+  const rawClientName = activeRelationship?.clientName || "Unknown Client";
+
+  const companyName =
+    selectedCompanyId === "DEFAULT"
+      ? "All Customers'"
+      : makePossessive(rawClientName);
 
   return (
     <Card className="h-full">

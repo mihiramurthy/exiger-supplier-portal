@@ -11,6 +11,7 @@ import AdminPage from "./pages/admin";
 import RegisterPage from "./pages/register";
 import RegisterErrorPage from "./pages/register-error";
 import NotFoundPage from "./pages/not-found";
+import ProductCatalogPage from "./pages/product-catalog";
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
           <Route element={<AuthedLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/product-catalog" element={<ProductCatalogPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>
