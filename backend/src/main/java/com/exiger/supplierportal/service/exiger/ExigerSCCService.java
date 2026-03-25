@@ -182,7 +182,8 @@ public class ExigerSCCService {
                     JsonNode node = edge.get("node");
                     if (node != null) {
                         String nodeType = node.has("nodeType") ? node.get("nodeType").asText() : "";
-                        if (nodeType.equals("Company") || nodeType.equals("Component")) {
+                        if (("Company".equalsIgnoreCase(nodeType) || "Component".equalsIgnoreCase(nodeType))
+                            && node.hasNonNull("referenceId")) {
                             referenceIds.add(node.get("referenceId").asText());
                         }
                     }
