@@ -22,7 +22,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 
@@ -145,15 +145,21 @@ public class ExigerThirdPartyService {
     }
 
     private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId) {
-        Optional<ExigerSCCLocationResponse> locationData = exigerSCCService.getLocationByReferenceId(clientId, locationReferenceId);
+        Optional<ExigerSCCLocationLookupResponse> locationData = exigerSCCService.getLocationByReferenceId(clientId, locationReferenceId);
         if (locationData.isEmpty()) {
             return;
         }
 
-        ExigerSCCLocationResponse location = locationData.get();
-        row.put("locationDetails", location);
+        ExigerSCCLocationLookupResponse locationLookup = locationData.get();
+        row.put("locationDetails", locationLookup);
 
-        String companyId = location.getCompanyId();
+        ExigerSCCLocationLookupResponse.LocationEnvelope locationEnvelope =
+                locationLookup.getLocations().get(locationReferenceId);
+        if (locationEnvelope == null || locationEnvelope.getLocation() == null) {
+            return;
+        }
+
+        String companyId = locationEnvelope.getLocation().getCompanyId();
         if (companyId == null || companyId.isBlank()) {
             return;
         }

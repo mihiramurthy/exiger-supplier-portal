@@ -1,8 +1,8 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,22 +39,22 @@ public class ExigerSCCService {
     private String exigerCompanyBaseUrl;
 
 
-    public Optional<ExigerSCCComponentResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
+    public Optional<ExigerSCCComponentLookupResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerComponentBaseUrl) + "/v1/client/" + clientId + "/components/" + componentReferenceId;
         return executeLookup(endpoint, "component")
-                .flatMap(response -> extractEntityById(response, componentReferenceId, "component", ExigerSCCComponentResponse.class));
+                .flatMap(response -> extractLookupResponse(response, componentReferenceId, ExigerSCCComponentLookupResponse.class));
     }
 
-    public Optional<ExigerSCCLocationResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
+    public Optional<ExigerSCCLocationLookupResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/location/" + locationReferenceId;
         return executeLookup(endpoint, "location")
-                .flatMap(response -> extractEntityById(response, locationReferenceId, "location", ExigerSCCLocationResponse.class));
+                .flatMap(response -> extractLookupResponse(response, locationReferenceId, ExigerSCCLocationLookupResponse.class));
     }
 
-    public Optional<ExigerSCCCompanyResponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
+    public Optional<ExigerSCCCompanyLookupResponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/company/" + companyReferenceId;
         return executeLookup(endpoint, "company")
-                .flatMap(response -> extractEntityById(response, companyReferenceId, "company", ExigerSCCCompanyResponse.class));
+                .flatMap(response -> extractLookupResponse(response, companyReferenceId, ExigerSCCCompanyLookupResponse.class));
     }
 
     private Optional<JsonNode> executeLookup(String endpoint, String dataType) {
@@ -77,21 +77,15 @@ public class ExigerSCCService {
         }
     }
 
-    private <T> Optional<T> extractEntityById(JsonNode response, String key, String entityNodeName, Class<T> targetType) {
+    private <T> Optional<T> extractLookupResponse(JsonNode response, String key, Class<T> targetType) {
         if (response == null || key == null || key.isBlank()) {
             return Optional.empty();
         }
-        JsonNode value = response.get(key);
-        if (value == null || value.isNull()) {
+        if (!response.has(key) || response.get(key).isNull()) {
             return Optional.empty();
         }
 
-        JsonNode entityNode = value.has(entityNodeName) ? value.get(entityNodeName) : value;
-        if (entityNode == null || entityNode.isNull()) {
-            return Optional.empty();
-        }
-
-        return Optional.of(objectMapper.convertValue(entityNode, targetType));
+        return Optional.of(objectMapper.convertValue(response, targetType));
     }
 
     private HttpHeaders buildJsonHeaders(String accessToken) {
