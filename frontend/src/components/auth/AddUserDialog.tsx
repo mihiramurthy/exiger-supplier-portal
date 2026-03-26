@@ -44,7 +44,10 @@ function AddUserDialog({ isOpen, onClose, onSuccess }: AddUserDialogProps) {
   const handleAddUserSubmit = async (formData: NewUserFormData) => {
     setIsSubmitting(true);
     try {
-      const rel = relationships.find((r) => r.clientSupplierId.toString() === selectedCompanyId);
+      const rel = relationships.find(
+        (r) =>
+          r.clientId === selectedCompanyId || r.clientSupplierId.toString() === selectedCompanyId
+      );
 
       if (!rel) throw new Error("No client-supplier relationship selected");
 
