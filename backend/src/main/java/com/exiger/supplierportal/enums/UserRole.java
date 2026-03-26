@@ -9,5 +9,5 @@ package com.exiger.supplierportal.enums;
  * DEACTIVATED: deactivated status, account can no longer be accessed
  */
 public enum UserRole {
-    BASE, ADMIN, INACTIVE, SUPERADMIN, DEACTIVATED
+    BASE, ADMIN, INACTIVE
 }
