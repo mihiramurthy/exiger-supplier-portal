@@ -16,14 +16,32 @@ function Input({ className, type, ref: externalRef, ...props }: React.ComponentP
     [externalRef]
   );
 
+  const [hasValue, setHasValue] = React.useState(
+    () => Boolean(props.value ?? props.defaultValue ?? "")
+  );
+
+  React.useEffect(() => {
+    if (inputRef.current?.value) setHasValue(true);
+  }, []);
+
+  React.useEffect(() => {
+    if (props.value !== undefined) setHasValue(Boolean(props.value));
+  }, [props.value]);
+
   function handleClear() {
     if (!inputRef.current) return;
     inputRef.current.value = "";
+    setHasValue(false);
     props.onChange?.({
       target: inputRef.current,
       currentTarget: inputRef.current,
     } as React.ChangeEvent<HTMLInputElement>);
   }
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setHasValue(e.target.value.length > 0);
+    props.onChange?.(e);
+  };
 
   return (
     <div className="relative h-9 w-full min-w-0">
@@ -38,13 +56,17 @@ function Input({ className, type, ref: externalRef, ...props }: React.ComponentP
         className
       )}
       {...props}
+      onChange={handleChange}
     />
-    <button 
-      type="button"
-      className="ring-offset-background focus:ring-ring data-[state=open]:bg-primary data-[state=open]:text-muted-foreground absolute top-2.5 right-2.5 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer"
-      onClick={handleClear}>
-      <XIcon />
-    </button>
+    {hasValue && (
+      <button
+        type="button"
+        className="ring-offset-background focus:ring-ring data-[state=open]:bg-primary data-[state=open]:text-muted-foreground absolute top-2.5 right-2.5 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer"
+        onClick={handleClear}
+      >
+        <XIcon />
+      </button>
+    )}
     </div>
   );
 }

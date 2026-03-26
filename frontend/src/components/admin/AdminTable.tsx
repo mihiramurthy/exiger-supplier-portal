@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ArrowUp, ArrowDown, ArrowUpDown, Funnel } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/select";
 import EditAdminForm from "./EditAdminForm";
 import { toast } from "sonner";
-import AddUserDialog from "../auth/AddUserDialog";
 import { FilterBar } from "../auth/FilterBar";
 
 // Backend sort field mapping
@@ -49,7 +48,6 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   const [page, setPage] = useState(0);
   const [sortField, setSortField] = useState<BackendSortField>("userAccount.userEmail");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
-  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
     firstName: "",
     lastName: "",
@@ -156,44 +154,21 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
     dateAccessUpdated: "Updated On",
   };
 
-  const [filterBarActive, setFilterBarActive] = useState(true);
-
   return (
     <Card>
       <CardHeader className="flex items-center justify-between">
         <h2 className="text-3xl font-semibold">User Management</h2>
-        <div className="flex items-center gap-2">
-          {/* Filter Button */}
-          <button
-          className="flex items-center justify-center rounded-md border border-border bg-background p-2 text-muted-foreground hover:bg-primary/20 dark:hover:bg-primary/8 transition-colors"
-          title="Filters"
-          onClick={() => {
-            setFilterBarActive(!filterBarActive);
-            setFilters(initialFilters);
-            }}>
-          <Funnel className="h-4 w-4" />
-          </button>
-          {/* Add New User Button */}
-          <Button onClick={() => setIsAddUserOpen(true)}>Add New User</Button>
-          <AddUserDialog
-            isOpen={isAddUserOpen}
-            onClose={() => setIsAddUserOpen(false)}
-            onSuccess={fetchUsers}
-          />
-        </div>
       </CardHeader>
       <CardContent>
         {!usersPage ? (
           <p>Loading users...</p>
         ) : (
           <div className="overflow-x-auto flex flex-col gap-5">
-            {filterBarActive && (
-              <FilterBar
-                clientSupplierId={clientSupplierId}
-                onFiltersChange={handleFiltersChange}
-                pageSize={filters.pageSize}
-              />
-            )}
+            <FilterBar
+              clientSupplierId={clientSupplierId}
+              onFiltersChange={handleFiltersChange}
+              pageSize={filters.pageSize}
+            />
 
             <table className="w-full border-collapse">
               <thead>
@@ -207,7 +182,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
                       SortIcon={SortIcon}
                     />
                   ))}
-                  <th className="text-left p-2">Actions</th>
+                  <th className="text-right p-2">Actions</th>
                 </tr>
               </thead>
 
@@ -220,7 +195,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
                     <td className="p-1">{u.userRole}</td>
                     <td className="p-1">{new Date(u.dateAccountCreated).toLocaleString()}</td>
                     <td className="p-1">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
-                    <td className="p-1">
+                    <td className="p-1 text-right">
                       <Dialog
                         open={openDialogIndex === i}
                         onOpenChange={(v) => {

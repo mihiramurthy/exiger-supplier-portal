@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Field, FieldGroup, FieldLabel } from "../ui/field";
+import AddUserDialog from "./AddUserDialog";
+import { UserRoundPlus } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -31,6 +33,7 @@ interface FilterBarProps {
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFiltersChange, pageSize }) => {
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const initialFilters: FilterState = {
     firstName: "",
     lastName: "",
@@ -64,11 +67,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
     <div className="">
       <div className="flex items-center justify-between mb-2">
         <FieldLabel className="text-xl font-semibold">Filter Users</FieldLabel>
-        <Button variant="outline" onClick={handleReset}>
-          Reset
-        </Button>
+        <Button title="Add New User" className="w-17.5" onClick={() => setIsAddUserOpen(true)}><UserRoundPlus className="size-6"/></Button>
+        <AddUserDialog
+          isOpen={isAddUserOpen}
+          onClose={() => setIsAddUserOpen(false)}
+          onSuccess={() => onFiltersChange(filters)}
+        />
       </div>
-      <FieldGroup className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <FieldGroup className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4">
         <Field>
           <FieldLabel htmlFor="firstName">First Name</FieldLabel>
           <Input
@@ -118,6 +124,14 @@ export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFilter
               </SelectGroup>
             </SelectContent>
           </Select>
+        </Field>
+
+        <Field>
+          <div className="mt-auto">
+            <Button variant="outline" onClick={handleReset}>
+              Reset
+            </Button>
+          </div>
         </Field>
       </FieldGroup>
     </div>
