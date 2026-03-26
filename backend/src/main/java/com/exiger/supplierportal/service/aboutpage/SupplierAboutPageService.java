@@ -20,8 +20,8 @@ public class SupplierAboutPageService {
     private final SupplierAboutPageProfileRepository profileRepository;
     private final EntityManager entityManager;
 
-    public SupplierAboutPageResponse getAboutPageData(String supplierId) {
-        SupplierAboutPageProfile profile = profileRepository.findBySupplierId(supplierId)
+    public SupplierAboutPageResponse getAboutPageData(String clientId, String supplierId) {
+        SupplierAboutPageProfile profile = profileRepository.findByClientSupplier_Client_ClientIdAndSupplierId(clientId, supplierId)
                 .orElseThrow(() -> new ProfileNotFoundException(supplierId));
 
         Long profileId = profile.getId();

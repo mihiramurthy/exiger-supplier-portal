@@ -3,24 +3,31 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.dto.aboutpage.SupplierAboutPageResponse;
 import com.exiger.supplierportal.dto.aboutpage.SupplierAboutPageResponse.*;
 import com.exiger.supplierportal.exception.ProfileNotFoundException;
+import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.service.aboutpage.SupplierAboutPageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@AutoConfigureMockMvc(addFilters = false)
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SupplierAboutPageControllerTest {
 
@@ -30,14 +37,29 @@ class SupplierAboutPageControllerTest {
     @MockitoBean
     private SupplierAboutPageService supplierAboutPageService;
 
+    @MockitoBean
+    private AccessEvaluator accessEvaluator;
+
+    private RequestPostProcessor mockAuthentication(String userEmail) {
+        OidcUser oidcUser = mock(OidcUser.class);
+        when(oidcUser.getAttribute("preferred_username")).thenReturn(userEmail);
+        Authentication auth = new UsernamePasswordAuthenticationToken(oidcUser, null, List.of());
+        return SecurityMockMvcRequestPostProcessors.authentication(auth);
+    }
+
+    // ── Response tests ────────────────────────────────────────────────────────
+
     @Test
     void getAboutPageData_WhenProfileExists_ShouldReturnFullResponse() throws Exception {
         // Given
         SupplierAboutPageResponse response = buildMockResponse("Pacnet");
-        when(supplierAboutPageService.getAboutPageData("Pacnet")).thenReturn(response);
+        when(accessEvaluator.isActive("CLIENT-001", "Pacnet")).thenReturn(true);
+        when(supplierAboutPageService.getAboutPageData("CLIENT-001", "Pacnet")).thenReturn(response);
 
         // When & Then
-        mockMvc.perform(get("/api/suppliers/Pacnet/about"))
+        mockMvc.perform(get("/api/suppliers/Pacnet/about")
+                        .with(mockAuthentication("user@test.com"))
+                        .param("clientId", "CLIENT-001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.supplierId").value("Pacnet"))
                 .andExpect(jsonPath("$.profile.overallCriticalityTier").value("High"))
@@ -53,11 +75,14 @@ class SupplierAboutPageControllerTest {
     @Test
     void getAboutPageData_WhenProfileNotFound_ShouldReturn404() throws Exception {
         // Given
-        when(supplierAboutPageService.getAboutPageData("unknown-supplier"))
+        when(accessEvaluator.isActive("CLIENT-001", "unknown-supplier")).thenReturn(true);
+        when(supplierAboutPageService.getAboutPageData("CLIENT-001", "unknown-supplier"))
                 .thenThrow(new ProfileNotFoundException("unknown-supplier"));
 
         // When & Then
-        mockMvc.perform(get("/api/suppliers/unknown-supplier/about"))
+        mockMvc.perform(get("/api/suppliers/unknown-supplier/about")
+                        .with(mockAuthentication("user@test.com"))
+                        .param("clientId", "CLIENT-001"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Supplier profile not found for supplierId: unknown-supplier"));
     }
@@ -82,14 +107,52 @@ class SupplierAboutPageControllerTest {
         response.setMonitoringFramework(List.of());
         response.setMitigationPlanItems(List.of());
 
-        when(supplierAboutPageService.getAboutPageData("Pacnet")).thenReturn(response);
+        when(accessEvaluator.isActive("CLIENT-001", "Pacnet")).thenReturn(true);
+        when(supplierAboutPageService.getAboutPageData("CLIENT-001", "Pacnet")).thenReturn(response);
 
         // When & Then
-        mockMvc.perform(get("/api/suppliers/Pacnet/about"))
+        mockMvc.perform(get("/api/suppliers/Pacnet/about")
+                        .with(mockAuthentication("user@test.com"))
+                        .param("clientId", "CLIENT-001"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.supplierId").value("Pacnet"))
                 .andExpect(jsonPath("$.capabilities").isEmpty())
                 .andExpect(jsonPath("$.riskAssessments").isEmpty());
+    }
+
+    // ── Security tests ────────────────────────────────────────────────────────
+
+    @Test
+    void getAboutPageData_WhenUnauthenticated_ShouldRedirectToLogin() throws Exception {
+        // OAuth2 login redirects unauthenticated requests to the login page (302)
+        mockMvc.perform(get("/api/suppliers/Pacnet/about")
+                        .param("clientId", "CLIENT-001"))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void getAboutPageData_WhenUserLacksAccess_ShouldReturn403() throws Exception {
+        // Given — user is authenticated but not linked to this supplier
+        when(accessEvaluator.isActive("CLIENT-001", "Pacnet")).thenReturn(false);
+
+        // When & Then
+        mockMvc.perform(get("/api/suppliers/Pacnet/about")
+                        .with(mockAuthentication("unrelated@test.com"))
+                        .param("clientId", "CLIENT-001"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getAboutPageData_WhenRelationshipNotFound_ShouldReturn400() throws Exception {
+        // Given — clientId/supplierId combination doesn't exist in the system
+        when(accessEvaluator.isActive("UNKNOWN-CLIENT", "Pacnet"))
+                .thenThrow(new IllegalArgumentException("Client-supplier relationship not found"));
+
+        // When & Then
+        mockMvc.perform(get("/api/suppliers/Pacnet/about")
+                        .with(mockAuthentication("user@test.com"))
+                        .param("clientId", "UNKNOWN-CLIENT"))
+                .andExpect(status().isBadRequest());
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
