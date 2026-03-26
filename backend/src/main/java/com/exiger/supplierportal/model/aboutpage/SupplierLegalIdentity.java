@@ -2,6 +2,11 @@ package com.exiger.supplierportal.model.aboutpage;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Data
@@ -47,4 +52,8 @@ public class SupplierLegalIdentity {
 
     @Column(name = "adverse_media_screening_status")
     private String adverseMediaScreeningStatus;
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "legalIdentity", fetch = FetchType.LAZY)
+    private Set<SupplierUltimateBeneficialOwner> ultimateBeneficialOwners = new HashSet<>();
 }

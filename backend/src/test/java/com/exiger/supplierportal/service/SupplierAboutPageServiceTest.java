@@ -97,6 +97,7 @@ class SupplierAboutPageServiceTest {
         entityManager.persist(ubo);
 
         entityManager.flush();
+        entityManager.clear();
 
         SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
 
@@ -129,6 +130,7 @@ class SupplierAboutPageServiceTest {
         entityManager.persist(cap2);
 
         entityManager.flush();
+        entityManager.clear();
 
         SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
 
@@ -158,6 +160,7 @@ class SupplierAboutPageServiceTest {
         entityManager.persist(risk);
 
         entityManager.flush();
+        entityManager.clear();
 
         SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
 
@@ -176,6 +179,7 @@ class SupplierAboutPageServiceTest {
         entityManager.persist(spc);
 
         entityManager.flush();
+        entityManager.clear();
 
         SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
 

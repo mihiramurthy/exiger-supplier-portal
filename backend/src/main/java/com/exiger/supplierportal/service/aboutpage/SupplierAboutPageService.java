@@ -5,12 +5,9 @@ import com.exiger.supplierportal.dto.aboutpage.SupplierAboutPageResponse.*;
 import com.exiger.supplierportal.exception.ProfileNotFoundException;
 import com.exiger.supplierportal.model.aboutpage.*;
 import com.exiger.supplierportal.repository.aboutpage.SupplierAboutPageProfileRepository;
-import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @Transactional(readOnly = true)
@@ -18,96 +15,53 @@ import java.util.List;
 public class SupplierAboutPageService {
 
     private final SupplierAboutPageProfileRepository profileRepository;
-    private final EntityManager entityManager;
 
     public SupplierAboutPageResponse getAboutPageData(String clientId, String supplierId) {
-        SupplierAboutPageProfile profile = profileRepository.findByClientSupplier_Client_ClientIdAndSupplierId(clientId, supplierId)
+        SupplierAboutPageProfile profile = profileRepository.findByClientIdAndSupplierId(clientId, supplierId)
                 .orElseThrow(() -> new ProfileNotFoundException(supplierId));
-
-        Long profileId = profile.getId();
 
         SupplierAboutPageResponse response = new SupplierAboutPageResponse();
         response.setSupplierId(supplierId);
         response.setProfile(toProfile(profile));
 
-        SupplierLegalIdentity legalIdentity = findOne(SupplierLegalIdentity.class,
-                "SELECT e FROM SupplierLegalIdentity e WHERE e.profile.id = :id", profileId);
-        if (legalIdentity != null) {
-            LegalIdentity legalIdentityDto = toLegalIdentity(legalIdentity);
+        if (profile.getLegalIdentity() != null) {
+            LegalIdentity legalIdentityDto = toLegalIdentity(profile.getLegalIdentity());
             legalIdentityDto.setUltimateBeneficialOwners(
-                    findMany(SupplierUltimateBeneficialOwner.class,
-                            "SELECT e FROM SupplierUltimateBeneficialOwner e WHERE e.legalIdentity.id = :id",
-                            legalIdentity.getId())
+                    profile.getLegalIdentity().getUltimateBeneficialOwners()
                             .stream().map(this::toUbo).toList()
             );
             response.setLegalIdentity(legalIdentityDto);
         }
 
-        SupplierServiceProductClassification spc = findOne(SupplierServiceProductClassification.class,
-                "SELECT e FROM SupplierServiceProductClassification e WHERE e.profile.id = :id", profileId);
-        if (spc != null) {
-            response.setServiceProductClassification(toServiceProductClassification(spc));
+        if (profile.getServiceProductClassification() != null) {
+            response.setServiceProductClassification(
+                    toServiceProductClassification(profile.getServiceProductClassification()));
         }
 
         response.setCapabilities(
-                findMany(SupplierCapability.class,
-                        "SELECT e FROM SupplierCapability e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toCapability).toList());
+                profile.getCapabilities().stream().map(this::toCapability).toList());
         response.setCorporateStructureEntries(
-                findMany(SupplierCorporateStructureEntry.class,
-                        "SELECT e FROM SupplierCorporateStructureEntry e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toCorporateStructureEntry).toList());
+                profile.getCorporateStructureEntries().stream().map(this::toCorporateStructureEntry).toList());
         response.setTechnicalDepths(
-                findMany(SupplierTechnicalDepth.class,
-                        "SELECT e FROM SupplierTechnicalDepth e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toTechnicalDepth).toList());
+                profile.getTechnicalDepths().stream().map(this::toTechnicalDepth).toList());
         response.setCriticalityFactors(
-                findMany(SupplierCriticalityFactor.class,
-                        "SELECT e FROM SupplierCriticalityFactor e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toCriticalityFactor).toList());
+                profile.getCriticalityFactors().stream().map(this::toCriticalityFactor).toList());
         response.setDomainWeightedScores(
-                findMany(SupplierDomainWeightedScore.class,
-                        "SELECT e FROM SupplierDomainWeightedScore e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toDomainWeightedScore).toList());
+                profile.getDomainWeightedScores().stream().map(this::toDomainWeightedScore).toList());
         response.setRiskAssessments(
-                findMany(SupplierRiskAssessment.class,
-                        "SELECT e FROM SupplierRiskAssessment e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toRiskAssessment).toList());
+                profile.getRiskAssessments().stream().map(this::toRiskAssessment).toList());
         response.setInherentResidualRisks(
-                findMany(SupplierInherentResidualRisk.class,
-                        "SELECT e FROM SupplierInherentResidualRisk e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toInherentResidualRisk).toList());
+                profile.getInherentResidualRisks().stream().map(this::toInherentResidualRisk).toList());
         response.setOperationalResilienceControls(
-                findMany(SupplierOperationalResilienceControl.class,
-                        "SELECT e FROM SupplierOperationalResilienceControl e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toOperationalResilienceControl).toList());
+                profile.getOperationalResilienceControls().stream().map(this::toOperationalResilienceControl).toList());
         response.setFourthPartyExposures(
-                findMany(SupplierFourthPartyExposure.class,
-                        "SELECT e FROM SupplierFourthPartyExposure e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toFourthPartyExposure).toList());
+                profile.getFourthPartyExposures().stream().map(this::toFourthPartyExposure).toList());
         response.setMonitoringFramework(
-                findMany(SupplierMonitoringFramework.class,
-                        "SELECT e FROM SupplierMonitoringFramework e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toMonitoringFramework).toList());
+                profile.getMonitoringFramework().stream().map(this::toMonitoringFramework).toList());
         response.setMitigationPlanItems(
-                findMany(SupplierMitigationPlanItem.class,
-                        "SELECT e FROM SupplierMitigationPlanItem e WHERE e.profile.id = :id", profileId)
-                        .stream().map(this::toMitigationPlanItem).toList());
+                profile.getMitigationPlanItems().stream().map(this::toMitigationPlanItem).toList());
 
         return response;
-    }
-
-    private <T> List<T> findMany(Class<T> entityClass, String jpql, Long id) {
-        return entityManager.createQuery(jpql, entityClass)
-                .setParameter("id", id)
-                .getResultList();
-    }
-
-    private <T> T findOne(Class<T> entityClass, String jpql, Long id) {
-        List<T> results = entityManager.createQuery(jpql, entityClass)
-                .setParameter("id", id)
-                .getResultList();
-        return results.isEmpty() ? null : results.get(0);
     }
 
     private Profile toProfile(SupplierAboutPageProfile e) {
