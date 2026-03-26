@@ -1,5 +1,4 @@
 import AboutTable from "@/components/about/AboutTable";
-import { getInsightScoreShape } from "@/lib/utils/insightScore";
 import { ThirdPartyData } from "@/lib/types";
 
 const mockThirdPartyData: ThirdPartyData = {
@@ -33,28 +32,7 @@ export default function AboutPage() {
   const thirdPartyData = mockThirdPartyData;
 
   return (
-    <div className="mx-auto min-w-0 flex flex-col gap-8">
-      <div className="flex items-center gap-6">
-        <div className="flex shrink-0 flex-col items-center">
-          <div
-            className={`h-16 w-16 shrink-0 ${getInsightScoreShape(thirdPartyData.insightScore)}`}
-          />
-        </div>
-
-        <div className="flex flex-col gap-4 pt-2">
-          <div>
-            <h1 className="text-2xl font-bold">{thirdPartyData.name}</h1>
-          </div>
-
-          <div className="flex flex-row items-center gap-2">
-            {thirdPartyData.insightScoreValue && (
-              <p className="text-lg font-semibold">{thirdPartyData.insightScoreValue}</p>
-            )}
-            <p className="text-lg font-medium">{thirdPartyData.insightScore}</p>
-          </div>
-        </div>
-      </div>
-
+    <div className="mx-auto min-w-0 h-full flex flex-col">
       <AboutTable
         name={thirdPartyData.name}
         alternateNames={thirdPartyData.alternateNames}
@@ -62,6 +40,7 @@ export default function AboutPage() {
         address={thirdPartyData.address}
         country={thirdPartyData.country}
         region={thirdPartyData.region}
+        insightScore={thirdPartyData.insightScore}
         website={thirdPartyData.website}
         relationshipStatus={thirdPartyData.relationshipStatus}
         thirdPartyId={thirdPartyData.thirdPartyId}
