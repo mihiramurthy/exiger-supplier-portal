@@ -47,8 +47,17 @@ const mockTaskData: TaskData[] = [
 
 export default function DashboardPage() {
   const { selectedCompanyId } = useCompany();
+  const [tasks, setTasks] = useState<TaskData[]>(mockTaskData);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>(null);
+
+  const handleStatusChange = (taskId: string, newStatus: TaskData["status"]) => {
+    setTasks((prevTasks) =>
+      prevTasks.map((task) =>
+        task.id === taskId ? { ...task, status: newStatus } : task
+      )
+    );
+  };
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -66,10 +75,10 @@ export default function DashboardPage() {
 
   const sortedTasks = useMemo(() => {
     if (!sortField || !sortOrder) {
-      return mockTaskData;
+      return tasks;
     }
 
-    return [...mockTaskData].sort((task1, task2) => {
+    return [...tasks].sort((task1, task2) => {
       let task1Value: string | number = task1[sortField];
       let task2Value: string | number = task2[sortField];
 
@@ -88,7 +97,7 @@ export default function DashboardPage() {
 
       return 0;
     });
-  }, [sortField, sortOrder]);
+  }, [tasks, sortField, sortOrder]);
 
   return (
     <div className="flex h-full w-full flex-col gap-4">
@@ -98,6 +107,7 @@ export default function DashboardPage() {
           sortField={sortField}
           sortOrder={sortOrder}
           onSort={handleSort}
+          onStatusChange={handleStatusChange}
         />
       ) : (
         <Tasks />

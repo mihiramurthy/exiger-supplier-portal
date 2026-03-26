@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import type { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 
 type TasksTableProps = {
@@ -8,6 +9,7 @@ type TasksTableProps = {
   sortField: SortField | null;
   sortOrder: SortOrder;
   onSort: (field: SortField) => void;
+  onStatusChange: (taskId: string, newStatus: TaskData["status"]) => void;
 };
 
 const getStatusClasses = (status: TaskData["status"]) => {
@@ -25,7 +27,7 @@ const getStatusClasses = (status: TaskData["status"]) => {
   }
 };
 
-function TasksTable({ tasks, sortField, sortOrder, onSort }: TasksTableProps) {
+function TasksTable({ tasks, sortField, sortOrder, onSort, onStatusChange }: TasksTableProps) {
   const SortIcon = ({ field }: { field: SortField }) => {
     if (sortField !== field) {
       return <ArrowUpDown className="w-4 h-4 opacity-40" />;
@@ -101,11 +103,22 @@ function TasksTable({ tasks, sortField, sortOrder, onSort }: TasksTableProps) {
                     })}
                   </td>
                   <td className="py-3 px-4">
-                    <span
-                      className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusClasses(task.status)}`}
+                    <Select
+                      value={task.status}
+                      onValueChange={(value) => onStatusChange(task.id, value as TaskData["status"])}
                     >
-                      {task.status.replace(/(^|[\s-])\S/g, (s) => s.toUpperCase())}
-                    </span>
+                      <SelectTrigger
+                        className={`h-8 w-[140px] border-none px-3 py-1 rounded-full text-sm font-semibold focus:ring-0 focus:ring-offset-0 ${getStatusClasses(task.status)}`}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="not started">Not Started</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="in-progress">In-Progress</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </td>
                 </tr>
               ))}

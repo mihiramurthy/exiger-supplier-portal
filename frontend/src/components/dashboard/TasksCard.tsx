@@ -4,6 +4,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { useCompany } from "../context/CompanyContext";
 
 // get status classes based on task status
@@ -76,7 +77,7 @@ export const makePossessive = (name: string) => {
 
 function Tasks() {
   //mock data
-  const [tasks] = useState<TaskData[]>([
+  const [tasks, setTasks] = useState<TaskData[]>([
     {
       id: "1",
       task: "Purchase order details",
@@ -112,7 +113,7 @@ function Tasks() {
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
 
   //the sorting handler
-   const { selectedCompanyId, relationships } = useCompany();
+  const { selectedCompanyId, relationships } = useCompany();
 
   const activeRelationship = relationships.find(
     (rel) => rel.clientId === selectedCompanyId
@@ -124,8 +125,16 @@ function Tasks() {
       ? "All Customers"
       : activeRelationship?.clientName || "Unknown Client";
 
-  // the sorting handler
+  // handler to change task status
+  const handleStatusChange = (taskId: string, newStatus: TaskData["status"]) => {
+    setTasks((prevTasks) =>
+      prevTasks.map((task) =>
+        task.id === taskId ? { ...task, status: newStatus } : task
+      )
+    );
+  };
 
+  // the sorting handler
   const handleSort = (field: SortField) => {
     setSortField((currentField) => {
       //toggle order if the same field is clicked
@@ -140,10 +149,34 @@ function Tasks() {
   };
 
   // get the sorted tasks
-  const sortedTasks = useMemo(
-    () => sortTasks(tasks, sortField, sortOrder),
-    [tasks, sortField, sortOrder]
-  );
+  const sortedTasks = useMemo(() => {
+    if (!sortField || !sortOrder) {
+      // Return the stateful tasks
+      return tasks;
+    }
+
+    // Spread and sort the stateful tasks
+    return [...tasks].sort((task1, task2) => {
+      let task1Value: string | number = task1[sortField];
+      let task2Value: string | number = task2[sortField];
+
+      if (sortField === "dueDate") {
+        task1Value = new Date(task1Value).getTime();
+        task2Value = new Date(task2Value).getTime();
+      }
+
+      if (task1Value < task2Value) {
+        return sortOrder === "ascending" ? -1 : 1;
+      }
+
+      if (task1Value > task2Value) {
+        return sortOrder === "ascending" ? 1 : -1;
+      }
+
+      return 0;
+    });
+    // Add tasks to dependency array so it recalculates when a status changes
+  }, [tasks, sortField, sortOrder]);
 
   // copied and modified from TasksTable component to remove Company column
   return (
@@ -217,14 +250,25 @@ function Tasks() {
                   </td>
 
                   <td className="py-3 px-4">
-                    <span
-                      className={cn(
-                        "px-3 py-1 rounded-full text-sm font-semibold",
-                        getStatusClasses(task.status)
-                      )}
+                    <Select
+                      value={task.status}
+                      onValueChange={(value) => handleStatusChange(task.id, value as TaskData["status"])}
                     >
-                      {task.status.replace(/(^|[\s-])\S/g, (s) => s.toUpperCase())}
-                    </span>
+                      <SelectTrigger
+                        className={cn(
+                          "h-8 w-[140px] border-none px-3 py-1 rounded-full text-sm font-semibold focus:ring-0 focus:ring-offset-0",
+                          getStatusClasses(task.status)
+                        )}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="not started">Not Started</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="in-progress">In-Progress</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </td>
                 </tr>
               ))}
