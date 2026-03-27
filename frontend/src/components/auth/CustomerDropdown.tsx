@@ -79,9 +79,7 @@ function CustomerDropdown() {
               <span className="block truncate text-sm font-medium text-foreground">
                 {displayName}
               </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {emailLabel}
-              </span>
+              <span className="block truncate text-xs text-muted-foreground">{emailLabel}</span>
             </span>
           </span>
           <ChevronDown className="h-4 w-4 shrink-0" />

@@ -10,7 +10,6 @@ import {
   Boxes,
   BriefcaseBusiness,
   ChevronDown,
-  LayoutGrid,
   LogOut,
   PackageSearch,
   Search,
@@ -45,14 +44,14 @@ const brandSquares = new Set([0, 1, 3, 5, 7, 8]);
 
 const primaryRailItems: RailItem[] = [
   {
-    title: "Overview",
-    href: "/dashboard",
-    icon: LayoutGrid,
+    title: "Manage",
+    href: "/manage",
+    icon: Boxes,
   },
   {
-    title: "Manage",
-    href: "/admin",
-    icon: Boxes,
+    title: "Work",
+    href: "/work",
+    icon: BriefcaseBusiness,
   },
   {
     title: "Orders",
@@ -62,11 +61,6 @@ const primaryRailItems: RailItem[] = [
     title: "Analytics",
     href: "/analytics",
     icon: ChartColumn,
-  },
-  {
-    title: "Work",
-    href: "/work",
-    icon: BriefcaseBusiness,
   },
 ];
 
@@ -209,7 +203,8 @@ export function AppSidebar() {
         <nav aria-label="Primary" className="w-full">
           <ul className="flex flex-col items-center gap-1">
             {primaryRailItems.map((item) => {
-              const active = item.isActive?.(pathname) ?? (item.href ? matchesPath(pathname, item.href) : false);
+              const active =
+                item.isActive?.(pathname) ?? (item.href ? matchesPath(pathname, item.href) : false);
 
               return (
                 <li key={item.title} className="w-full">

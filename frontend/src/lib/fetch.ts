@@ -49,7 +49,7 @@ export async function fetchWithAuth<TResponse = unknown, TBody = unknown>(
 
       return { ok: false, error: errorMessage };
     }
-  } catch (err) {
+  } catch {
     return {
       ok: false,
       error: "Unknown network error",

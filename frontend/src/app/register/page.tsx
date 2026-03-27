@@ -1,5 +1,4 @@
 import RegistrationForm from "@/components/auth/RegistrationForm";
-import { SignupForm } from "@/components/auth/signup-form";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 

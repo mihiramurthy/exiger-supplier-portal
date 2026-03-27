@@ -10,14 +10,7 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from "react";
-import {
-  Archive,
-  ChevronDown,
-  Download,
-  EllipsisVertical,
-  FileText,
-  Upload,
-} from "lucide-react";
+import { Archive, ChevronDown, Download, EllipsisVertical, FileText, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -228,9 +221,7 @@ function ToolbarButton({
       variant={active ? "default" : "outline"}
       className={cn(
         "h-11 rounded-md border-slate-900 px-4 text-base shadow-none",
-        active
-          ? "bg-slate-900 text-white hover:bg-slate-800"
-          : "text-slate-800 hover:bg-slate-50",
+        active ? "bg-slate-900 text-white hover:bg-slate-800" : "text-slate-800 hover:bg-slate-50",
         className
       )}
       {...props}
@@ -512,7 +503,10 @@ function ArchiveFileModal({
   onConfirm: () => void;
 }) {
   return (
-    <Dialog.Root open={Boolean(file)} onOpenChange={(nextOpen) => (!nextOpen ? onCancel() : undefined)}>
+    <Dialog.Root
+      open={Boolean(file)}
+      onOpenChange={(nextOpen) => (!nextOpen ? onCancel() : undefined)}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(94vw,800px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[1.35rem] bg-white shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">

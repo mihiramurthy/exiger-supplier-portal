@@ -25,13 +25,15 @@ export function getOrganizationDisplayName(organizationId: string | "DEFAULT") {
 export function getOrganizationOptions(relationships: Relationship[]) {
   const seenOrganizationIds = new Set<string>();
 
-  return [...relationships.map((relationship) => relationship.clientId), ...placeholderOrganizationIds]
-    .filter((organizationId) => {
-      if (seenOrganizationIds.has(organizationId)) {
-        return false;
-      }
+  return [
+    ...relationships.map((relationship) => relationship.clientId),
+    ...placeholderOrganizationIds,
+  ].filter((organizationId) => {
+    if (seenOrganizationIds.has(organizationId)) {
+      return false;
+    }
 
-      seenOrganizationIds.add(organizationId);
-      return true;
-    });
+    seenOrganizationIds.add(organizationId);
+    return true;
+  });
 }

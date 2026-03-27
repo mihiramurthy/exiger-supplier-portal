@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import { z, ZodObject, ZodString, ZodNumber } from "zod";
-import { useForm } from "react-hook-form";
+import { z, ZodNumber, ZodString } from "zod";
+import { Path, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -12,16 +12,16 @@ import { useState } from "react";
 import { Spinner } from "../ui/spinner";
 import { cn } from "@/lib/utils";
 
-type Props<T extends ZodObject<any>> = {
-  validationSchema: T;
-  formSubmit: (data: z.infer<T>) => Promise<void> | void;
+type Props<TShape extends z.ZodRawShape> = {
+  validationSchema: z.ZodObject<TShape>;
+  formSubmit: (data: z.infer<z.ZodObject<TShape>>) => Promise<void> | void;
   buttonText?: string;
   formTitle?: string;
   formDescription?: string;
   className?: string;
 } & React.ComponentProps<"div">;
 
-export default function ZodForm<T extends ZodObject<any>>({
+export default function ZodForm<TShape extends z.ZodRawShape>({
   validationSchema,
   formSubmit,
   buttonText = "Continue",
@@ -29,24 +29,26 @@ export default function ZodForm<T extends ZodObject<any>>({
   formDescription = "",
   className,
   ...props
-}: Props<T>) {
+}: Props<TShape>) {
+  type Schema = z.ZodObject<TShape>;
+  type FormInputValues = z.input<Schema>;
+  type FormOutputValues = z.output<Schema>;
   const shape = validationSchema.shape;
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+  } = useForm<FormInputValues, unknown, FormOutputValues>({
     resolver: zodResolver(validationSchema),
   });
 
   const [isLoading, setIsLoading] = useState(false);
 
-  const getInputType = (field: z.ZodType<any>): string => {
+  const getInputType = (fieldName: string, field: unknown): string => {
     if (field instanceof ZodNumber) return "number";
-    if (field instanceof ZodString) {
-      const checks = (field as any)._def.checks || [];
-      if (checks.some((c: any) => c.kind === "email")) return "email";
+    if (field instanceof ZodString && fieldName.toLowerCase().includes("email")) {
+      return "email";
     }
     return "text";
   };
@@ -58,7 +60,7 @@ export default function ZodForm<T extends ZodObject<any>>({
       .trim();
   };
 
-  const handleFormSubmit = async (data: z.infer<T>) => {
+  const handleFormSubmit = async (data: FormOutputValues) => {
     setIsLoading(true);
     try {
       await formSubmit(data);
@@ -78,14 +80,16 @@ export default function ZodForm<T extends ZodObject<any>>({
           <form onSubmit={handleSubmit(handleFormSubmit)}>
             <FieldGroup>
               {Object.entries(shape).map(([key, field]) => {
-                const inputType = getInputType(field as z.ZodType<any>);
+                const fieldName = key as Path<FormInputValues>;
+                const fieldError = errors[key as keyof typeof errors];
+                const inputType = getInputType(key, field);
                 return (
                   <Field key={key}>
                     <FieldLabel htmlFor={key}>{formatFieldName(key)}</FieldLabel>
-                    <Input id={key} type={inputType} {...register(key as any)} />
-                    {errors[key] && (
+                    <Input id={key} type={inputType} {...register(fieldName)} />
+                    {fieldError && (
                       <FieldDescription className="text-red-500">
-                        {(errors[key]?.message as string) || "Invalid input"}
+                        {String(fieldError.message ?? "Invalid input")}
                       </FieldDescription>
                     )}
                   </Field>

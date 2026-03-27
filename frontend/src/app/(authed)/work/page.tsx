@@ -5,10 +5,7 @@ import FilesPanel from "@/components/work/FilesPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCompany } from "@/components/context/CompanyContext";
-import {
-  getOrganizationDisplayName,
-  getOrganizationOptions,
-} from "@/lib/organizations";
+import { getOrganizationDisplayName, getOrganizationOptions } from "@/lib/organizations";
 import { cn } from "@/lib/utils";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -72,14 +69,7 @@ type QuestionnaireRecord = WorkItem & {
   description: string;
 };
 
-const workTabs: WorkTab[] = [
-  "Overview",
-  "Tasks",
-  "Questionnaires",
-  "Audit",
-  "Chat",
-  "Files",
-];
+const workTabs: WorkTab[] = ["Overview", "Tasks", "Questionnaires", "Audit", "Chat", "Files"];
 
 const workTabSlugs: Record<WorkTab, string> = {
   Overview: "overview",
@@ -91,13 +81,7 @@ const workTabSlugs: Record<WorkTab, string> = {
 };
 
 const taskBoardGroup = "Platform Admins";
-const taskDueLabels = [
-  "3/27/2026",
-  "Today 2:15",
-  "Fri 10:22",
-  "3/29/2026",
-  "Mon 9:00",
-];
+const taskDueLabels = ["3/27/2026", "Today 2:15", "Fri 10:22", "3/29/2026", "Mon 9:00"];
 const taskAssignees = [
   { initials: "AB", name: "Andrew Brooks" },
   { initials: "MB", name: "Mike Bostedt" },
@@ -229,8 +213,7 @@ function createQuestionnaire(
     sectionCount: options?.sectionCount ?? 1,
     stageLabel: options?.stageLabel ?? "DRAFT",
     versionLabel: options?.versionLabel ?? "v1",
-    referenceTitle:
-      options?.referenceTitle ?? `${title} v5_Imported_2024-01-26T16:38:15.943`,
+    referenceTitle: options?.referenceTitle ?? `${title} v5_Imported_2024-01-26T16:38:15.943`,
     description: options?.description ?? questionnaireIntro,
   };
 }
@@ -377,7 +360,8 @@ const workQuestionnaires: QuestionnaireRecord[] = [
     "Hilton",
     11,
     {
-      listDescription: "Privacy review to confirm the categories of personal and regulated data the vendor may access.",
+      listDescription:
+        "Privacy review to confirm the categories of personal and regulated data the vendor may access.",
     }
   ),
   createQuestionnaire(
@@ -391,7 +375,8 @@ const workQuestionnaires: QuestionnaireRecord[] = [
     "Adidas",
     16,
     {
-      listDescription: "Security controls validation for hosted integrations and operational access.",
+      listDescription:
+        "Security controls validation for hosted integrations and operational access.",
     }
   ),
   createQuestionnaire(
@@ -405,7 +390,8 @@ const workQuestionnaires: QuestionnaireRecord[] = [
     "DCSA",
     9,
     {
-      listDescription: "Resilience review covering continuity planning and critical dependency management.",
+      listDescription:
+        "Resilience review covering continuity planning and critical dependency management.",
     }
   ),
   createQuestionnaire(
@@ -511,9 +497,13 @@ function getPriorityClasses(priority: WorkTask["priority"]) {
   }
 }
 
-function TaskCard({ task }: { task: WorkTask }) {
+function TaskCard({ task, onOpen }: { task: WorkTask; onOpen: (task: WorkTask) => void }) {
   return (
-    <article className="rounded-xl border border-border bg-card p-3 shadow-sm">
+    <button
+      type="button"
+      onClick={() => onOpen(task)}
+      className="w-full rounded-xl border border-border bg-card p-3 text-left shadow-sm transition-all hover:border-ring/40 hover:shadow-md"
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-[1.02rem] font-medium text-foreground">{task.title}</h3>
@@ -545,7 +535,7 @@ function TaskCard({ task }: { task: WorkTask }) {
           <span>{task.dueLabel}</span>
         </div>
       </div>
-    </article>
+    </button>
   );
 }
 
@@ -640,13 +630,7 @@ function QuestionnaireCard({
   );
 }
 
-function QuestionnaireSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function QuestionnaireSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-4">
       <div className="space-y-2">
@@ -741,7 +725,10 @@ function QuestionnaireDetail({
           <QuestionnaireSection title="Will the vendor have access to any of the following types of AWS data?">
             <div className="space-y-3">
               {questionnaireAwsDataOptions.map((option) => (
-                <label key={option} className="flex items-start gap-3 text-[1.02rem] text-foreground">
+                <label
+                  key={option}
+                  className="flex items-start gap-3 text-[1.02rem] text-foreground"
+                >
                   <input
                     type="checkbox"
                     checked={awsDataSelections.includes(option)}
@@ -759,7 +746,10 @@ function QuestionnaireDetail({
           <QuestionnaireSection title="Will the vendor require access to a data center?">
             <div className="space-y-3">
               {questionnaireDataCenterOptions.map((option) => (
-                <label key={option} className="flex items-start gap-3 text-[1.02rem] text-foreground">
+                <label
+                  key={option}
+                  className="flex items-start gap-3 text-[1.02rem] text-foreground"
+                >
                   <input
                     type="checkbox"
                     checked={dataCenterSelections.includes(option)}
@@ -988,6 +978,7 @@ function TasksPanel({
   onSelectedGroupChange,
   onTaskScopeChange,
   onTaskViewChange,
+  onOpenTask,
 }: {
   availableGroups: string[];
   filteredTasks: WorkTask[];
@@ -999,6 +990,7 @@ function TasksPanel({
   onSelectedGroupChange: (value: string) => void;
   onTaskScopeChange: (value: TaskScope) => void;
   onTaskViewChange: (value: TaskView) => void;
+  onOpenTask: (task: WorkTask) => void;
 }) {
   const renderTaskCanvas = () => {
     if (taskView === "list") {
@@ -1066,7 +1058,7 @@ function TasksPanel({
                 ) : (
                   <div className="flex-1 space-y-3 overflow-y-auto pr-1">
                     {tasksInColumn.map((task) => (
-                      <TaskCard key={task.id} task={task} />
+                      <TaskCard key={task.id} task={task} onOpen={onOpenTask} />
                     ))}
                   </div>
                 )}
@@ -1200,15 +1192,12 @@ export default function TasksPage() {
   const [selectedGroup, setSelectedGroup] = useState<string | "DEFAULT">("DEFAULT");
   const [questionnaireSearchQuery, setQuestionnaireSearchQuery] = useState("");
   const [questionnaireScope, setQuestionnaireScope] = useState<TaskScope>("group");
-  const [selectedQuestionnaireGroup, setSelectedQuestionnaireGroup] = useState<
-    string | "DEFAULT"
-  >("DEFAULT");
+  const [selectedQuestionnaireGroup, setSelectedQuestionnaireGroup] = useState<string | "DEFAULT">(
+    "DEFAULT"
+  );
   const selectedQuestionnaireId = searchParams.get("questionnaire");
 
-  const activeTab = useMemo(
-    () => getWorkTabFromSlug(searchParams.get("tab")),
-    [searchParams]
-  );
+  const activeTab = useMemo(() => getWorkTabFromSlug(searchParams.get("tab")), [searchParams]);
 
   const visibleTasks = useMemo(
     () => filterByCompany(workTasks, selectedCompanyId),
@@ -1243,8 +1232,7 @@ export default function TasksPage() {
     const normalizedQuery = questionnaireSearchQuery.trim().toLowerCase();
 
     return visibleQuestionnaires.filter((questionnaire) => {
-      const matchesScope =
-        questionnaireScope === "group" ? true : questionnaire.owner === "mine";
+      const matchesScope = questionnaireScope === "group" ? true : questionnaire.owner === "mine";
       const matchesGroup =
         selectedQuestionnaireGroup === "DEFAULT"
           ? true
@@ -1296,6 +1284,7 @@ export default function TasksPage() {
           onSelectedGroupChange={setSelectedGroup}
           onTaskScopeChange={setTaskScope}
           onTaskViewChange={setTaskView}
+          onOpenTask={handleTaskOpen}
         />
       );
     }
@@ -1371,6 +1360,20 @@ export default function TasksPage() {
     params.set("questionnaire", questionnaireId);
 
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const handleTaskOpen = (task: WorkTask) => {
+    const questionnairePool =
+      visibleQuestionnaires.length > 0 ? visibleQuestionnaires : workQuestionnaires;
+    const matchingQuestionnaire =
+      questionnairePool.find((questionnaire) => questionnaire.status === task.status) ??
+      questionnairePool[0];
+
+    if (!matchingQuestionnaire) {
+      return;
+    }
+
+    handleQuestionnaireOpen(matchingQuestionnaire.id);
   };
 
   const handleQuestionnaireBack = () => {
