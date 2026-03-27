@@ -1,17 +1,20 @@
 package com.exiger.supplierportal.config;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
-import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -27,7 +30,7 @@ import java.util.List;
  */
 @Configuration
 public class SecurityConfig {
-    
+
     @Value("${cors.allowed.origins}")
     private String corsAllowedOrigins;
 
@@ -37,26 +40,44 @@ public class SecurityConfig {
     @Value("${app.frontend.url}")
     private String frontendUrl;
 
+    @Value("${app.auth.enabled:true}")
+    private boolean authEnabled;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ClientRegistrationRepository repo) throws Exception {
-        http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/hello", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register/*", "/api/invite", "/api/admin/**", "/api/verify-email").permitAll()
-                .anyRequest().authenticated()
-            )
-            .oauth2Login(oauth2 -> oauth2
-                    .successHandler(customAuthenticationSuccessHandler()))
-            .requestCache(cache -> cache
-                .requestCache(new HttpSessionRequestCache())
-            )
-            .logout((logout) -> logout
-                .logoutSuccessHandler(oidcLogoutSuccessHandler(repo))
-                .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
-            )
-            .csrf(AbstractHttpConfigurer::disable); // Disable CSRF for API endpoints
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<ClientRegistrationRepository> repoProvider,
+            ObjectProvider<MockAuthenticationFilter> mockAuthFilterProvider) throws Exception {
+        http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            .csrf(AbstractHttpConfigurer::disable);
+
+        if (authEnabled) {
+            ClientRegistrationRepository repo = repoProvider.getIfAvailable();
+            if (repo == null) {
+                throw new IllegalStateException("ClientRegistrationRepository is required when auth is enabled");
+            }
+
+            http.authorizeHttpRequests(req -> req
+                    .requestMatchers("/", "/api/hello", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user", "/api/register/*", "/api/invite", "/api/admin/**", "/api/verify-email").permitAll()
+                    .anyRequest().authenticated())
+                .oauth2Login(oauth2 -> oauth2.successHandler(customAuthenticationSuccessHandler()))
+                .requestCache(cache -> cache.requestCache(new HttpSessionRequestCache()))
+                .logout(logout -> logout
+                    .logoutSuccessHandler(oidcLogoutSuccessHandler(repo))
+                    .invalidateHttpSession(true)
+                    .deleteCookies("JSESSIONID"));
+        } else {
+            MockAuthenticationFilter mockAuthenticationFilter = mockAuthFilterProvider.getIfAvailable();
+            if (mockAuthenticationFilter != null) {
+                http.addFilterBefore(mockAuthenticationFilter, AnonymousAuthenticationFilter.class);
+            }
+
+            http.authorizeHttpRequests(req -> req.anyRequest().permitAll())
+                .logout(logout -> logout
+                    .logoutSuccessHandler((request, response, authentication) -> response.sendRedirect(frontendUrl))
+                    .invalidateHttpSession(true)
+                    .deleteCookies("JSESSIONID"));
+        }
 
         return http.build();
     }
@@ -126,5 +147,12 @@ public class SecurityConfig {
     @Bean
     public RestTemplate restTemplate() {
         return new RestTemplate();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.auth.enabled", havingValue = "false")
+    public MockAuthenticationFilter mockAuthenticationFilter(
+            @Value("${app.auth.mock-user-email}") String mockUserEmail) {
+        return new MockAuthenticationFilter(mockUserEmail);
     }
 }

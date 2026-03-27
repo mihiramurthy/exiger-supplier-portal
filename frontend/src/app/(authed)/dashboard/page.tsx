@@ -1,11 +1,11 @@
 "use client";
-import CustomerDropdown from "@/components/auth/CustomerDropdown";
 import { useCompany } from "@/components/context/CompanyContext";
 import MetricsCard from "@/components/dashboard/MetricsCard";
 import PurchaseOrdersCard from "@/components/dashboard/PurchaseOrdersCard";
 import Tasks from "@/components/dashboard/TasksCard";
 import TasksTable from "@/components/dashboard/TasksTable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getOrganizationDisplayName } from "@/lib/organizations";
 import { TaskData, SortField, SortOrder } from "@/lib/types/componentTypes";
 import { useMemo, useState } from "react";
 
@@ -52,6 +52,7 @@ export default function DashboardPage() {
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>(null);
   const metricsPercentages = [26.72, 4.72, -32.1, 56.72, 41.01];
+  const selectedOrganizationName = getOrganizationDisplayName(selectedCompanyId);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -136,7 +137,7 @@ export default function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p>Risk History for {selectedCompanyId} here</p>
+            <p>Risk History for {selectedOrganizationName} here</p>
           </CardContent>
         </Card>
       </div>

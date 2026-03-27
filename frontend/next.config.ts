@@ -7,6 +7,20 @@ const nextConfig: NextConfig = {
     // your project has ESLint errors.
     ignoreDuringBuilds: true,
   },
+  async redirects() {
+    return [
+      {
+        source: "/tasks/:path*",
+        destination: "/work/:path*",
+        permanent: true,
+      },
+      {
+        source: "/risk-analysis/:path*",
+        destination: "/analytics/:path*",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

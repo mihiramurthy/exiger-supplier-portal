@@ -10,9 +10,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import com.exiger.supplierportal.service.UserAccountService;
+import com.exiger.supplierportal.util.AuthenticationUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -73,5 +75,30 @@ public class UserAccountController {
         
         UserAccountResponse response = userAccountService.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @Operation(
+        summary = "Get the authenticated user account",
+        description = "Returns the account details for the currently authenticated user."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "User account retrieved successfully"),
+        @ApiResponse(
+            responseCode = "401",
+            description = "User not authenticated",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @GetMapping("/me")
+    public ResponseEntity<UserAccountResponse> getCurrentUser(Authentication authentication) {
+        String userEmail = AuthenticationUtils.getUserEmail(authentication);
+
+        UserAccountResponse response = userAccountService.getCurrentUser(
+            userEmail,
+            AuthenticationUtils.getFirstName(authentication),
+            AuthenticationUtils.getLastName(authentication)
+        );
+
+        return ResponseEntity.ok(response);
     }
 }

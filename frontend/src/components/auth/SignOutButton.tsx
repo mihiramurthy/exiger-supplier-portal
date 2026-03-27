@@ -9,8 +9,14 @@ function SignOutButton({
   ...props
 }: React.ComponentProps<"button"> & { text?: string }) {
   const router = useRouter();
+  const authDisabled = process.env.NEXT_PUBLIC_DISABLE_AUTH === "true";
 
   const handleClick = () => {
+    if (authDisabled) {
+      router.push("/");
+      return;
+    }
+
     router.push(`${process.env.NEXT_PUBLIC_BACKEND_URL}/logout`);
   };
 

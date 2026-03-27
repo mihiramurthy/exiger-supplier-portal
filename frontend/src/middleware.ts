@@ -2,6 +2,10 @@ import { NextResponse, NextRequest } from "next/server";
 
 // This function can be marked `async` if using `await` inside
 export function middleware(request: NextRequest) {
+  if (process.env.NEXT_PUBLIC_DISABLE_AUTH === "true") {
+    return NextResponse.next();
+  }
+
   // List of paths that don't require authentication
   const publicPaths = ["/", "/login", "/register", "/auth/callback"];
 

@@ -1,5 +1,31 @@
 # Exiger-Supplier-Portal
 
+## Local Docker Run
+
+Run the full stack locally with Docker Desktop:
+
+```bash
+/Applications/Docker.app/Contents/Resources/bin/docker compose up --build -d
+```
+
+The app will be available at:
+
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+
+This Docker setup now defaults to a local mock-auth mode so the UI can load without Okta secrets. Override any defaults with shell env vars before starting the stack, for example:
+
+```bash
+APP_AUTH_ENABLED=true OKTA_DOMAIN=https://your-domain.okta.com/oauth2/default OKTA_CLIENT_ID=... OKTA_CLIENT_SECRET=... OKTA_API_TOKEN=... /Applications/Docker.app/Contents/Resources/bin/docker compose up --build -d
+```
+
+Stop the stack with:
+
+```bash
+/Applications/Docker.app/Contents/Resources/bin/docker compose down
+```
+
 ## Team Members
 
 | Name                  | Year      | Position            | Email                     | LinkedIn                                                            |

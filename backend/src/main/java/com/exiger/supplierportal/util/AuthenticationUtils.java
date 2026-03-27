@@ -16,8 +16,16 @@ public class AuthenticationUtils {
      * @return The sub ID attribute
      */
     public static String getSubId(Authentication authentication) {
-        OidcUser oidcUser = (OidcUser) authentication.getPrincipal();
-        return oidcUser.getAttribute("sub"); // unique okta id
+        if (authentication == null) {
+            return null;
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof OidcUser oidcUser) {
+            return oidcUser.getAttribute("sub"); // unique okta id
+        }
+
+        return authentication.getName();
     }
 
     /**
@@ -27,7 +35,47 @@ public class AuthenticationUtils {
      * @return The user's email address
      */
     public static String getUserEmail(Authentication authentication) {
-        OidcUser oidcUser = (OidcUser) authentication.getPrincipal();
-        return oidcUser.getAttribute("preferred_username");
+        if (authentication == null) {
+            return null;
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof OidcUser oidcUser) {
+            String preferredUsername = oidcUser.getAttribute("preferred_username");
+            return preferredUsername != null ? preferredUsername : oidcUser.getEmail();
+        }
+
+        String name = authentication.getName();
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+
+        return principal != null ? principal.toString() : null;
+    }
+
+    public static String getFirstName(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof OidcUser oidcUser) {
+            return oidcUser.getAttribute("given_name");
+        }
+
+        return null;
+    }
+
+    public static String getLastName(Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof OidcUser oidcUser) {
+            return oidcUser.getAttribute("family_name");
+        }
+
+        return null;
     }
 }
