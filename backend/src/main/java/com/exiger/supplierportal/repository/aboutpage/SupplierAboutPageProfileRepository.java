@@ -27,10 +27,7 @@ public interface SupplierAboutPageProfileRepository extends JpaRepository<Suppli
             LEFT JOIN FETCH p.fourthPartyExposures
             LEFT JOIN FETCH p.monitoringFramework
             LEFT JOIN FETCH p.mitigationPlanItems
-            WHERE p.clientSupplier.client.clientId = :clientId
-              AND p.supplierId = :supplierId
+            WHERE p.supplierId = :supplierId
             """)
-    Optional<SupplierAboutPageProfile> findByClientIdAndSupplierId(
-            @Param("clientId") String clientId,
-            @Param("supplierId") String supplierId);
+    Optional<SupplierAboutPageProfile> findBySupplierId(@Param("supplierId") String supplierId);
 }

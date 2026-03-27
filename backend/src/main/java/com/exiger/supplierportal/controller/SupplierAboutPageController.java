@@ -50,6 +50,6 @@ public class SupplierAboutPageController {
         if (!accessEvaluator.isActive(clientId, supplierId)) {
             throw new AccessDeniedException("User does not have access to this supplier");
         }
-        return ResponseEntity.ok(supplierAboutPageService.getAboutPageData(clientId, supplierId));
+        return ResponseEntity.ok(supplierAboutPageService.getAboutPageData(supplierId));
     }
 }

@@ -16,8 +16,8 @@ public class SupplierAboutPageService {
 
     private final SupplierAboutPageProfileRepository profileRepository;
 
-    public SupplierAboutPageResponse getAboutPageData(String clientId, String supplierId) {
-        SupplierAboutPageProfile profile = profileRepository.findByClientIdAndSupplierId(clientId, supplierId)
+    public SupplierAboutPageResponse getAboutPageData(String supplierId) {
+        SupplierAboutPageProfile profile = profileRepository.findBySupplierId(supplierId)
                 .orElseThrow(() -> new ProfileNotFoundException(supplierId));
 
         SupplierAboutPageResponse response = new SupplierAboutPageResponse();

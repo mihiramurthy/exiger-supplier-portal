@@ -54,7 +54,7 @@ class SupplierAboutPageControllerTest {
         // Given
         SupplierAboutPageResponse response = buildMockResponse("Pacnet");
         when(accessEvaluator.isActive("CLIENT-001", "Pacnet")).thenReturn(true);
-        when(supplierAboutPageService.getAboutPageData("CLIENT-001", "Pacnet")).thenReturn(response);
+        when(supplierAboutPageService.getAboutPageData("Pacnet")).thenReturn(response);
 
         // When & Then
         mockMvc.perform(get("/api/suppliers/Pacnet/about")
@@ -76,7 +76,7 @@ class SupplierAboutPageControllerTest {
     void getAboutPageData_WhenProfileNotFound_ShouldReturn404() throws Exception {
         // Given
         when(accessEvaluator.isActive("CLIENT-001", "unknown-supplier")).thenReturn(true);
-        when(supplierAboutPageService.getAboutPageData("CLIENT-001", "unknown-supplier"))
+        when(supplierAboutPageService.getAboutPageData("unknown-supplier"))
                 .thenThrow(new ProfileNotFoundException("unknown-supplier"));
 
         // When & Then
@@ -108,7 +108,7 @@ class SupplierAboutPageControllerTest {
         response.setMitigationPlanItems(List.of());
 
         when(accessEvaluator.isActive("CLIENT-001", "Pacnet")).thenReturn(true);
-        when(supplierAboutPageService.getAboutPageData("CLIENT-001", "Pacnet")).thenReturn(response);
+        when(supplierAboutPageService.getAboutPageData("Pacnet")).thenReturn(response);
 
         // When & Then
         mockMvc.perform(get("/api/suppliers/Pacnet/about")

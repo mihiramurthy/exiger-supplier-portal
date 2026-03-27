@@ -1,10 +1,7 @@
 package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.aboutpage.SupplierAboutPageResponse;
-import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.exception.ProfileNotFoundException;
-import com.exiger.supplierportal.model.Client;
-import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.aboutpage.*;
 import com.exiger.supplierportal.service.aboutpage.SupplierAboutPageService;
 import jakarta.persistence.EntityManager;
@@ -36,18 +33,6 @@ class SupplierAboutPageServiceTest {
 
     @BeforeEach
     void setUp() {
-        Client client = new Client();
-        client.setClientId("TEST-CLIENT-001");
-        client.setClientName("Test Client");
-        entityManager.persist(client);
-
-        ClientSupplier clientSupplier = new ClientSupplier();
-        clientSupplier.setClient(client);
-        clientSupplier.setSupplierId("Pacnet");
-        clientSupplier.setSupplierName("Pacnet");
-        clientSupplier.setStatus(SupplierStatus.INVITED);
-        entityManager.persist(clientSupplier);
-
         profile = new SupplierAboutPageProfile();
         profile.setSupplierId("Pacnet");
         profile.setTemplateVersion("v1");
@@ -65,7 +50,7 @@ class SupplierAboutPageServiceTest {
 
     @Test
     void getAboutPageData_WhenProfileExists_ShouldReturnProfile() {
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getSupplierId()).isEqualTo("Pacnet");
         assertThat(response.getProfile().getOverallCriticalityTier()).isEqualTo("High");
@@ -75,7 +60,7 @@ class SupplierAboutPageServiceTest {
 
     @Test
     void getAboutPageData_WhenProfileNotFound_ShouldThrow404() {
-        assertThatThrownBy(() -> supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "nonexistent"))
+        assertThatThrownBy(() -> supplierAboutPageService.getAboutPageData("nonexistent"))
                 .isInstanceOf(ProfileNotFoundException.class)
                 .hasMessageContaining("nonexistent");
     }
@@ -98,7 +83,7 @@ class SupplierAboutPageServiceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getLegalIdentity()).isNotNull();
         assertThat(response.getLegalIdentity().getLegalName()).isEqualTo("Pacnet Inc.");
@@ -109,7 +94,7 @@ class SupplierAboutPageServiceTest {
 
     @Test
     void getAboutPageData_WithNoLegalIdentity_ShouldReturnNullLegalIdentity() {
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getLegalIdentity()).isNull();
     }
@@ -131,7 +116,7 @@ class SupplierAboutPageServiceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getCapabilities()).hasSize(2);
         assertThat(response.getCapabilities()).extracting("capabilityDomain")
@@ -140,7 +125,7 @@ class SupplierAboutPageServiceTest {
 
     @Test
     void getAboutPageData_WithNoChildren_ShouldReturnEmptyLists() {
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getCapabilities()).isEmpty();
         assertThat(response.getCorporateStructureEntries()).isEmpty();
@@ -161,7 +146,7 @@ class SupplierAboutPageServiceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getRiskAssessments()).hasSize(1);
         assertThat(response.getRiskAssessments().get(0).getRiskDomain()).isEqualTo("Cybersecurity");
@@ -180,7 +165,7 @@ class SupplierAboutPageServiceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("TEST-CLIENT-001", "Pacnet");
+        SupplierAboutPageResponse response = supplierAboutPageService.getAboutPageData("Pacnet");
 
         assertThat(response.getServiceProductClassification()).isNotNull();
         assertThat(response.getServiceProductClassification().getPrimaryServiceCategory()).isEqualTo("IT Services");
