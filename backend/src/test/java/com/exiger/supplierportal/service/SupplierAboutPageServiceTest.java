@@ -49,7 +49,6 @@ class SupplierAboutPageServiceTest {
         entityManager.persist(clientSupplier);
 
         profile = new SupplierAboutPageProfile();
-        profile.setClientSupplier(clientSupplier);
         profile.setSupplierId("Pacnet");
         profile.setTemplateVersion("v1");
         profile.setOverallCriticalityTier("High");
