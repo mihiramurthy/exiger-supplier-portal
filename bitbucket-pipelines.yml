@@ -1,0 +1,6 @@
+pipelines:
+  default:
+    - step:
+        name: Dummy Pipeline
+        script:
+          - echo "Pipeline passed"
