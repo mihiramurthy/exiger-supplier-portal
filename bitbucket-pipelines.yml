@@ -1,22 +1,17 @@
 pipelines:
   default:
     - step:
-        name: Dummy Test 1
-        script:
-          - echo "Running dummy test 1"
-          - sleep 1
-          - echo "Test 1 passed"
+        name: Build Default
+        script: echo "default"
 
-    - step:
-        name: Dummy Test 2
-        script:
-          - echo "Running dummy test 2"
-          - sleep 1
-          - echo "Test 2 passed"
+  pull-requests:
+    '**':
+      - step:
+          name: PR Build
+          script: echo "pr build"
 
-    - step:
-        name: Dummy Test 3
-        script:
-          - echo "Running dummy test 3"
-          - sleep 1
-          - echo "Test 3 passed"
+  branches:
+    main:
+      - step:
+          name: Main Build
+          script: echo "main build"
