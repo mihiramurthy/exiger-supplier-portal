@@ -1,6 +1,22 @@
 pipelines:
   default:
     - step:
-        name: Dummy Pipeline
+        name: Dummy Test 1
         script:
-          - echo "Pipeline passed"
+          - echo "Running dummy test 1"
+          - sleep 1
+          - echo "Test 1 passed"
+
+    - step:
+        name: Dummy Test 2
+        script:
+          - echo "Running dummy test 2"
+          - sleep 1
+          - echo "Test 2 passed"
+
+    - step:
+        name: Dummy Test 3
+        script:
+          - echo "Running dummy test 3"
+          - sleep 1
+          - echo "Test 3 passed"
