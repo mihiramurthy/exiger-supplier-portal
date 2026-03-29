@@ -1,17 +1,14 @@
-"use client";
-
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { fetchWithAuth } from "@/lib/fetch";
 import { toast } from "sonner";
 import { Spinner } from "../ui/spinner";
 import SignInButton from "./SignInButton";
+import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 
-// no need for form libraries here, just 2 states
 export function SignupForm({
   className,
   token,
@@ -27,28 +24,22 @@ export function SignupForm({
     setIsLoading(true);
 
     try {
-      const res = await fetchWithAuth<{
-        user: { id: string; email: string };
-        token: string;
-      }>({
-        path: `/api/register?token=${token}`,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      await fetchWithAuth({
+        path: "/register",
+        options: {
+          method: "POST",
+          body: JSON.stringify({
+            userEmail: email,
+            firstName: name,
+            lastName: "",
+          }),
         },
-        body: {
-          email,
-          supplierName: name,
-        },
+        params: { token },
       });
-      if (res.ok) {
-        setIsSuccess(true);
-      } else {
-        toast.error(`Registration failed: ${res.error || "Unknown error"}`);
-      }
+      setIsSuccess(true);
     } catch (err) {
       console.error("Unexpected error:", err);
-      toast.error("Something went wrong.");
+      toast.error("Registration failed.");
     } finally {
       setIsLoading(false);
     }
@@ -94,9 +85,6 @@ export function SignupForm({
                     <Button type="submit" disabled={isLoading}>
                       {isLoading ? <Spinner /> : "Create Account"}
                     </Button>
-                    <FieldDescription className="text-center">
-                      Already have an account? <a href="#">Sign in</a>
-                    </FieldDescription>
                   </Field>
                 </FieldGroup>
               </form>
@@ -119,7 +107,7 @@ export function SignupForm({
 
       <FieldDescription className="px-6 text-center">
         By clicking continue, you agree to our{" "}
-        <a target="_blank" href="https://www.exiger.com/privacy-and-legal-center/">
+        <a target="_blank" href="https://www.exiger.com/privacy-and-legal-center/" rel="noreferrer">
           Privacy and Legal Policies
         </a>
       </FieldDescription>

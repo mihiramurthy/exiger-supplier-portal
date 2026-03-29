@@ -1,13 +1,15 @@
 package com.exiger.supplierportal.controller;
 
+import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.RegistrationRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.RegistrationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.TokenVerificationResponse;
 import com.exiger.supplierportal.service.RegistrationService;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -22,27 +24,28 @@ import java.util.UUID;
 
 /**
  * REST Controller for managing supplier registration.
- * Provides API endpoints for supplier registration with token validation.
+ * Provides API endpoint to complete registration using a one-time token.
  */
 @Tag(name = "Registration Management", description = "Operations for managing supplier registration")
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/register")
 @Validated
+@RequiredArgsConstructor
 public class RegistrationController {
 
-    @Autowired
-    private RegistrationService registrationService;
+    private final RegistrationService registrationService;
+    private final ApiTokenValidator apiTokenValidator;
 
     /**
      * Process supplier registration with token validation and Okta account creation.
-     * 
-     * @param token The registration token from URL parameter
-     * @param request The registration form data containing email and supplier name
-     * @return ResponseEntity with registration result
+     *
+     * @param token Registration token from the URL
+     * @param request User email, first and last name collected from the form
+     * @return RegistrationResponse with success, message, and user email
      */
     @Operation(
-        summary = "Register a new supplier",
-        description = "Process supplier registration with token validation and Okta account creation. Requires valid registration token."
+        summary = "Register a supplier",
+        description = "Validates a registration token, creates the user account and access, provisions Okta, and finalizes registration."
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Registration processed successfully"),
@@ -50,21 +53,45 @@ public class RegistrationController {
             responseCode = "400",
             description = "Invalid token or request data",
             content = @Content(mediaType = "application/json",
-                schema = @Schema(implementation = ApiErrorResponse.class))),
-        @ApiResponse(responseCode = "404",
-            description = "Registration token not found or expired",
-            content = @Content(mediaType = "application/json",
                 schema = @Schema(implementation = ApiErrorResponse.class)))
     })
-    @PostMapping("/register")
+    @PostMapping
     public ResponseEntity<RegistrationResponse> registerSupplier(
             @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestParam("token") String token,
             @Valid @RequestBody RegistrationRequest request) {
-        
+
         UUID registrationToken = UUID.fromString(token);
         RegistrationResponse response = registrationService.processRegistration(registrationToken, request);
-        
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    /**
+     * Verify a registration token when loading the registration form.
+     * Validates the token and returns the associated client name.
+     *
+     * @param token Registration token from the URL
+     * @return TokenVerificationResponse with client name if token is valid
+     */
+    @Operation(
+        summary = "Verify registration token",
+        description = "Validates a registration token and returns the associated client name. Used when loading the registration form to verify the token before displaying the form."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Token is valid and client name is returned"),
+        @ApiResponse(
+            responseCode = "404",
+            description = "Invalid or expired registration token",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class)))
+    })
+    @GetMapping("/verify-token")
+    public ResponseEntity<TokenVerificationResponse> verifyToken(
+            @Parameter(description = "Registration token from URL", example = "550e8400-e29b-41d4-a716-446655440000")
+            @RequestParam("token") String token) {
+
+        UUID registrationToken = UUID.fromString(token);
+        TokenVerificationResponse response = registrationService.verifyToken(registrationToken);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 }

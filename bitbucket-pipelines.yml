@@ -1,0 +1,20 @@
+pipelines:
+  default:
+    - step:
+        name: Build Default
+        script: 
+          - echo "default"
+
+  pull-requests:
+    '**':
+      - step:
+          name: PR Build
+          script:
+          - echo "pr build"
+
+  branches:
+    main:
+      - step:
+          name: Main Build
+          script: 
+          - echo "main build"

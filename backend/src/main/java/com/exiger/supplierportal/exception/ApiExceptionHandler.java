@@ -20,6 +20,13 @@ import java.util.Map;
  */
 @ControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.FORBIDDEN.value());
+        response.setMessage(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);
+    }
 
     @ExceptionHandler(InvalidApiTokenException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidApiToken(InvalidApiTokenException ex) {
@@ -47,6 +54,14 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(RelationshipNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleRelationshipNotFoundException(RelationshipNotFoundException ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(ProfileNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleProfileNotFoundException(ProfileNotFoundException ex) {
         ApiErrorResponse response = new ApiErrorResponse();
         response.setStatus(HttpStatus.NOT_FOUND.value());
         response.setMessage(ex.getMessage());
