@@ -1,54 +1,74 @@
+name: supplier-portal
+
 services:
   backend:
     build: ./backend
-    container_name: exiger-backend
     ports:
-      - "8080:8080"
-    env_file:
-      - ./backend/.env
+      - "${SUPPLIER_PORTAL_BACKEND_PORT:-8181}:8080"
+    environment:
+      APP_AUTH_ENABLED: ${APP_AUTH_ENABLED:-false}
+      APP_AUTH_MOCK_USER_EMAIL: ${APP_AUTH_MOCK_USER_EMAIL:-suchit.gupta@suppliercorp.com}
+      APP_SEED_DEMO_DATA: ${APP_SEED_DEMO_DATA:-true}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL:-http://localhost:3100}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3100}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-supplier_portal}
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      OKTA_DOMAIN: ${OKTA_DOMAIN:-https://example.invalid/oauth2/default}
+      OKTA_CLIENT_ID: ${OKTA_CLIENT_ID:-local-dev-client}
+      OKTA_CLIENT_SECRET: ${OKTA_CLIENT_SECRET:-local-dev-secret}
+      OKTA_API_TOKEN: ${OKTA_API_TOKEN:-local-dev-okta-token}
+      API_TOKEN: ${API_TOKEN:-local-dev-token}
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - app-network
-    dns:
-      - 8.8.8.8
-      - 8.8.4.4
+    restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
-      target: dev
-    container_name: exiger-frontend
-    working_dir: /app
-    command: npm run dev -- --host 0.0.0.0
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://backend:8080}
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8181}
+        NEXT_PUBLIC_API_TOKEN: ${API_TOKEN:-local-dev-token}
+        NEXT_PUBLIC_DISABLE_AUTH: ${NEXT_PUBLIC_DISABLE_AUTH:-true}
+        EXIGER_CLIENT_ID: ${EXIGER_CLIENT_ID:-}
+        EXIGER_CLIENT_SECRET: ${EXIGER_CLIENT_SECRET:-}
     ports:
-      - "3000:3000"
-    env_file:
-      - ./frontend/.env
+      - "${SUPPLIER_PORTAL_FRONTEND_PORT:-3100}:3000"
     environment:
-      CHOKIDAR_USEPOLLING: "true"
-      CHOKIDAR_INTERVAL: "250"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://backend:8080}
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8181}
+      NEXT_PUBLIC_API_TOKEN: ${API_TOKEN:-local-dev-token}
+      NEXT_PUBLIC_DISABLE_AUTH: ${NEXT_PUBLIC_DISABLE_AUTH:-true}
+      EXIGER_CLIENT_ID: ${EXIGER_CLIENT_ID:-}
+      EXIGER_CLIENT_SECRET: ${EXIGER_CLIENT_SECRET:-}
     depends_on:
       - backend
     networks:
       - app-network
+    restart: unless-stopped
+
   db:
-    build:
-      context: .
-      dockerfile: Dockerfile.postgres
-    container_name: exiger-db
+    image: postgres:16
     restart: always
-    env_file:
-      - ./backend/.env
-    ports:
-      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-supplier_portal}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-supplier_portal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 networks:
   app-network:

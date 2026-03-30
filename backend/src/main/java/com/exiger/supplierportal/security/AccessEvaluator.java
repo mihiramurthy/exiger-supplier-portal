@@ -6,7 +6,6 @@ import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.util.AuthenticationUtils;
 import com.exiger.supplierportal.model.ClientSupplier;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
@@ -28,13 +27,11 @@ public class AccessEvaluator {
      *         boolean false if user does not have ADMIN role, or the user's email or clientSupplierId does not exist
      */
     public boolean isAdmin(Long clientSupplierId) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || clientSupplierId == null) {
+        String userEmail = AuthenticationUtils.getUserEmail(SecurityContextHolder.getContext().getAuthentication());
+        
+        if (userEmail == null || clientSupplierId == null) {
             return false;
         }
-
-        String userEmail = AuthenticationUtils.getUserEmail(authentication);
         
         return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
             userEmail,
@@ -51,14 +48,12 @@ public class AccessEvaluator {
      *         boolean false if user does not have active role, or the user's email or clientSupplierId does not exist
      */
     public boolean isActive(Long clientSupplierId) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || clientSupplierId == null) {
+        String userEmail = AuthenticationUtils.getUserEmail(SecurityContextHolder.getContext().getAuthentication());
+        
+        if (userEmail == null || clientSupplierId == null) {
             return false;
         }
-
-        String userEmail = AuthenticationUtils.getUserEmail(authentication);
-
+        
         return !userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
             userEmail,
             clientSupplierId,

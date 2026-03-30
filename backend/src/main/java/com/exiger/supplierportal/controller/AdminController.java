@@ -35,8 +35,6 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.exiger.supplierportal.enums.UserRole;
-
 
 /**
  * Controller for handling admin-level operations like inviting suppliers and retrieving user access information
@@ -57,6 +55,7 @@ public class AdminController {
      * Creates a new supplier invite from admin dashboard.
      *
      * @param request    The invite request containing clientId, supplierId, inviteeEmail, inviterEmail, and invitee's userRole
+     * @param authHeader The Authorization header containing API token (Bearer format)
      * @return ResponseEntity with registration URL and expiration
      * @throws InvalidApiTokenException if API token validation fails
      * @throws AccessDeniedException if user does not have admin access
@@ -68,6 +67,11 @@ public class AdminController {
     )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Invite link created successfully and email properly sent via Exiger API"),
+        @ApiResponse(
+           responseCode = "401",
+           description = "Invalid or missing API token",
+           content = @Content(mediaType = "application/json",
+               schema = @Schema(implementation = ApiErrorResponse.class))),
         @ApiResponse(
            responseCode = "400",
            description = "Invalid request data",
@@ -81,12 +85,21 @@ public class AdminController {
     })
     @PostMapping("/invite")
     public ResponseEntity<AdminInviteResponse> createInvite(
-           @Valid @RequestBody AdminInviteRequest request) {
+           @Valid @RequestBody AdminInviteRequest request,
+           @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+           @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        // Validate API token
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+        apiTokenValidator.validateApiToken(authHeader);
 
         // Validate that the user has ADMIN role for the client-supplier relationship
         if (!accessEvaluator.isAdmin(request.getClientId(), request.getSupplierId())) {
             throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
         }
+
 
         // Create invite request for invite service
         InviteRequest inviteRequest = new InviteRequest();
@@ -121,51 +134,27 @@ public class AdminController {
         return ResponseEntity.status(HttpStatus.OK).body(adminInviteResponse);
     }
 
-   /**
-     * Retrieve a paginated list of admin users for a specific client-supplier relationship.
-     * Accepts optional query parameters for filtering by firstName, lastName, email, and userRole.
-     * Only users that the requester has admin access to will be returned.
+    /**
      *
-     * Sorting:
-     * Use ?sort=field,direction
-     * 
-     * Direction can be asc or desc
-     * 
-     * Sortable fields:
-     * - First Name  -> userAccount.firstName
-     * - Last Name   -> userAccount.lastName
-     * - Email       -> userAccount.userEmail
-     * - Role        -> userRole
-     * - Created On  -> dateCreated
-     * - Updated On  -> dateUpdated
-     *
-     * @param clientSupplierId required ID of the client-supplier relationship
-     * @param firstName optional partial match (case-insensitive) for user's first name
-     * @param lastName optional partial match (case-insensitive) for user's last name
-     * @param email optional partial match (case-insensitive) for user's email
-     * @param userRole optional exact match for user's role (ADMIN, BASE, INACTIVE)
-     * @param pageable pagination and sorting information
-     * @return ResponseEntity containing a Page of AdminUserResponse objects
-     * @throws AccessDeniedException if the requesting user does not have admin access
+     * @param request Contains clientSupplierId
+     * @param pageable Pageable object to implement pagination in response
+     * @param authHeader The Authorization header containing API token (Bearer format)
+     * @throws InvalidApiTokenException if API token validation fails
+     * @throws AccessDeniedException if user does not have admin access
+     * @throws RelationshipNotFoundException if clientSupplierId does not exist in the ClientSupplier table
+     * @return Paginated list of AdminUserResponse objects
      */
     @Operation(
         summary = "Get users belonging to client-supplier relationship",
         description = "Retrieves the necessary information to populate the admin panel users table for a specific client-supplier dashboard. Combines UserAccess information with UserAccount information."
     )
-    @Parameter(
-        name = "sort",
-        description = """
-            Format: field,direction
-
-            Examples:
-            - userRole,asc
-            - userAccount.lastName,desc
-            - dateCreated,desc
-            """,
-        example = "userAccount.userEmail,asc"
-    )
     @ApiResponses(value = {
         @ApiResponse(responseCode = "200", description = "Users retrieved successfully"),
+        @ApiResponse(
+            responseCode = "401",
+            description = "Invalid or missing API token",
+            content = @Content(mediaType = "application/json",
+                schema = @Schema(implementation = ApiErrorResponse.class))),
         @ApiResponse(
             responseCode = "400",
             description = "Invalid request data",
@@ -184,31 +173,27 @@ public class AdminController {
     })
     @GetMapping("/users")
     public ResponseEntity<Page<AdminUserResponse>> getAdminUsers(
-            @RequestParam(name = "clientSupplierId", required = true) Long clientSupplierId,
-            @RequestParam(required = false) String firstName,
-            @RequestParam(required = false) String lastName,
-            @RequestParam(required = false) String email,
-            @RequestParam(required = false) UserRole userRole,
-            @PageableDefault(size = 10, sort = "userAccount.userEmail", direction = Sort.Direction.ASC) Pageable pageable
-    ) {
-        // Authorization check
-        if (!accessEvaluator.isAdmin(clientSupplierId)) {
-            throw new AccessDeniedException("User does not have admin access");
+        @Valid @RequestBody AdminUserRequest request,
+        @PageableDefault(size = 10, sort = "userEmail", direction = Sort.Direction.ASC)
+        Pageable pageable,
+        @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+        @RequestHeader(value = "Authorization", required = false) String authHeader) {
+
+        // Validate API token
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+        apiTokenValidator.validateApiToken(authHeader);
+
+        // Validate that the user has ADMIN role for the client-supplier relationship
+        if (!accessEvaluator.isAdmin(request.getClientSupplierId())) {
+            throw new AccessDeniedException("User does not have admin access for this client-supplier relationship");
         }
 
-        // Build request DTO
-        AdminUserRequest request = new AdminUserRequest();
-        request.setClientSupplierId(clientSupplierId);
-        request.setFirstName(firstName);
-        request.setLastName(lastName);
-        request.setEmail(email);
-        request.setUserRole(userRole);
-
+        // retrieve Page of AdminUserResponse
         Page<AdminUserResponse> users = adminService.getAdminUsers(request, pageable);
-
-        return ResponseEntity.ok(users);
+        return ResponseEntity.status(HttpStatus.OK).body(users);
     }
-
 
     /**
      * All-encompassing endpoint to edit user access and account information in an admin panel.
@@ -246,10 +231,18 @@ public class AdminController {
     })
     @PatchMapping("/user-access/{id}")
     public ResponseEntity<UserAccessResponse> updateUserAccessAndAccount(
-        @Parameter(description = "ID of UserAccess record to update")
-        @PathVariable Long id,
-        @RequestBody UpdateUserRoleRequest request
+            @PathVariable Long id,
+            @RequestBody UpdateUserRoleRequest request,
+            @Parameter(description = "Bearer token for API authentication", example = "Bearer your-api-token")
+            @RequestHeader(value = "Authorization", required = false) String authHeader
     ) {
+
+        // Validate API token
+        if (authHeader == null) {
+            throw new InvalidApiTokenException("Missing Authorization header");
+        }
+        apiTokenValidator.validateApiToken(authHeader);
+
         // Find the UserAccess to get the clientSupplierId for admin check
         UserAccess access = userAccessRepository.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("UserAccess not found with id: " + id));

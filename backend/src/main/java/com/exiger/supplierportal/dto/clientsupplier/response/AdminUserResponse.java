@@ -32,10 +32,4 @@ public class AdminUserResponse {
 
     @Schema(description = "Date of last update of this user's access to the client-supplier dashboard")
     private Instant dateAccessUpdated;
-
-    @Schema(description = "ID of the UserAccess relationship")
-    private Long userAccessId;
-
-    @Schema(description = "ID of the client-supplier relationship the user has access to")
-    private Long clientSupplierId;
 }

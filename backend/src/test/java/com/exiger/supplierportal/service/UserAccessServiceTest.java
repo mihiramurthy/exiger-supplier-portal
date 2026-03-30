@@ -11,9 +11,7 @@ import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.repository.UserAccountRepository;
-
 import jakarta.persistence.EntityManager;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +24,6 @@ import java.util.List;
 
 import static org.hibernate.validator.internal.util.Contracts.assertNotNull;
 import static org.junit.jupiter.api.Assertions.*;
-
-import com.exiger.supplierportal.dto.clientsupplier.response.UserPermissionResponse;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -292,96 +288,6 @@ public class UserAccessServiceTest {
             "dateUpdated should be updated when modifying the access");
         assertTrue(access.getDateUpdated().isAfter(access.getDateCreated()), 
             "dateUpdated should be after dateCreated after an update");
-    }
-
-    @Test
-    public void getUserPermissions_ShouldReturnPermissionResponses_WithClientName() {
-        UserAccessRequest request = new UserAccessRequest();
-        request.setClientSupplierId(testClientSupplier.getId());
-        request.setUserEmail(testUser.getUserEmail());
-        request.setUserRole(UserRole.ADMIN);
-        userAccessService.createUserAccess(request);
-        entityManager.flush();
-
-        List<UserPermissionResponse> permissions = userAccessService.getUserPermissions(
-            testUser.getUserEmail(), null, null
-        );
-
-        assertEquals(1, permissions.size());
-        UserPermissionResponse response = permissions.get(0);
-        assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
-        assertEquals(testClientSupplier.getClient().getClientId(), response.getClientId());
-        assertEquals(testClientSupplier.getClient().getClientName(), response.getClientName());
-        assertEquals(testClientSupplier.getSupplierId(), response.getSupplierId());
-        assertEquals(testClientSupplier.getSupplierName(), response.getSupplierName());
-        assertEquals(testClientSupplier.getStatus(), response.getSupplierStatus());
-        assertEquals(testUser.getUserEmail(), response.getUserEmail());
-        assertEquals(UserRole.ADMIN, response.getUserRole());
-    }
-
-    @Test
-    public void deactivateUserAccess_WhenUserHasMultipleAccesses_ShouldOnlyDeleteAccess() {
-        Client client2 = new Client();
-        client2.setClientId("client2");
-        client2.setClientName("Test Client 2");
-        entityManager.persist(client2);
-
-        ClientSupplier testClientSupplier2 = new ClientSupplier();
-        testClientSupplier2.setClient(client2);
-        testClientSupplier2.setSupplierId("supplier2");
-        testClientSupplier2.setSupplierName("Supplier Name 2");
-        testClientSupplier2.setStatus(SupplierStatus.APPROVED);
-        clientSupplierRepository.save(testClientSupplier2);
-        entityManager.flush();
-
-        UserAccessRequest request1 = new UserAccessRequest();
-        request1.setClientSupplierId(testClientSupplier.getId());
-        request1.setUserEmail(testUser.getUserEmail());
-        request1.setUserRole(UserRole.ADMIN);
-        userAccessService.createUserAccess(request1);
-
-        UserAccessRequest request2 = new UserAccessRequest();
-        request2.setClientSupplierId(testClientSupplier2.getId());
-        request2.setUserEmail(testUser.getUserEmail());
-        request2.setUserRole(UserRole.BASE);
-        userAccessService.createUserAccess(request2);
-
-        UserAccessResponse response = userAccessService.deactivateUserAccess(
-            testUser.getUserEmail(), 
-            testClientSupplier.getId()
-        );
-
-        assertNotNull(response);
-        assertEquals(testClientSupplier.getId(), response.getClientSupplierId());
-        assertFalse(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
-            testUser.getUserEmail(), testClientSupplier.getId()));
-
-        assertTrue(userAccountRepository.existsById(testUser.getUserEmail()));
-
-        assertTrue(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
-            testUser.getUserEmail(), testClientSupplier2.getId()));
-    }
-
-    @Test
-    public void deactivateUserAccess_WhenAccessNotFound_ShouldThrowException() {
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
-            userAccessService.deactivateUserAccess(testUser.getUserEmail(), testClientSupplier.getId())
-        );
-        assertTrue(exception.getMessage().contains("User access does not exist"));
-    }
-
-    @Test
-    public void deactivateUserAccess_WhenInvalidClientSupplierId_ShouldThrowException() {
-        UserAccessRequest request = new UserAccessRequest();
-        request.setClientSupplierId(testClientSupplier.getId());
-        request.setUserEmail(testUser.getUserEmail());
-        request.setUserRole(UserRole.ADMIN);
-        userAccessService.createUserAccess(request);
-
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () ->
-            userAccessService.deactivateUserAccess(testUser.getUserEmail(), 9999L)
-        );
-        assertTrue(exception.getMessage().contains("User access does not exist"));
     }
 }
 

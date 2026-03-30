@@ -1,21 +1,29 @@
+"use client";
 import React from "react";
 import { Button } from "../ui/button";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 function SignInButton({
   text = "Sign in with Okta SSO",
   className,
   ...props
 }: React.ComponentProps<"button"> & { text?: string }) {
-  const backendUrl = import.meta.env.VITE_BACKEND_URL;
-  const signInUrl = `${backendUrl}/oauth2/authorization/okta`;
+  const router = useRouter();
+  const authDisabled = process.env.NEXT_PUBLIC_DISABLE_AUTH === "true";
+
+  const handleClick = () => {
+    if (authDisabled) {
+      router.push("/work");
+      return;
+    }
+
+    router.push(`${process.env.NEXT_PUBLIC_BACKEND_URL}/oauth2/authorization/okta`);
+  };
 
   return (
-    <a href={signInUrl} className="w-full">
-      <Button className={cn("w-full", className)} {...props}>
-        {text}
-      </Button>
-    </a>
+    <Button onClick={handleClick} className={className} {...props}>
+      {text}
+    </Button>
   );
 }
 

@@ -53,7 +53,7 @@ public class RegistrationService {
     @Autowired
     private RestTemplate restTemplate;
 
-    @Value("${spring.security.oauth2.client.provider.okta.issuer-uri}")
+    @Value("${okta.domain}")
     private String oktaDomain;
 
     @Value("${okta.api.token}")

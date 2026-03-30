@@ -22,13 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-
 /**
  * Service for managing UserAccess entities.
  * Provides business logic for user access to relationships
@@ -41,15 +34,6 @@ public class UserAccessService {
     private final UserAccessRepository userAccessRepository;
     private final ClientSupplierRepository clientSupplierRepository;
     private final UserAccountRepository userAccountRepository;
-
-    @Autowired
-    private RestTemplate restTemplate;
-
-    @Value("${spring.security.oauth2.client.provider.okta.issuer-uri}")
-    private String oktaDomain;
-
-    @Value("${okta.api.token}")
-    private String oktaApiToken;
 
     /**
      * Grant user access to a client-supplier relationship
@@ -212,7 +196,6 @@ public class UserAccessService {
         response.setId(access.getId());
         response.setClientSupplierId(relationship.getId());
         response.setClientId(relationship.getClient().getClientId());
-        response.setClientName(relationship.getClient().getClientName());
         response.setSupplierId(relationship.getSupplierId());
         response.setSupplierName(relationship.getSupplierName());
         response.setSupplierStatus(relationship.getStatus());
@@ -222,59 +205,6 @@ public class UserAccessService {
     }
 
     /**
-     * Deactivate and delete user from Okta.
-     * 
-     * @param userEmail email of the user to delete from Okta
-     */
-    private void deleteFromOkta(String userEmail) {
-        try {
-            String oktaOrgUrl = oktaDomain.replace("/oauth2/default", "");
-            
-            HttpHeaders headers = new HttpHeaders();
-            headers.set("Authorization", "SSWS " + oktaApiToken);
-            headers.set("Accept", "application/json");
-            
-            HttpEntity<Void> request = new HttpEntity<>(headers);
-
-            String deactivateUrl = oktaOrgUrl + "/api/v1/users/" + userEmail + "/lifecycle/deactivate";
-            restTemplate.exchange(deactivateUrl, HttpMethod.POST, request, String.class);
-
-            String deleteUrl = oktaOrgUrl + "/api/v1/users/" + userEmail;
-            restTemplate.exchange(deleteUrl, HttpMethod.DELETE, request, String.class);
-            
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to delete user from Okta: " + e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Deactivate user access for a specific client-supplier relationship.
-     * If this is the user's last access, also delete their account.
-     * 
-     * @param userEmail email of the user
-     * @param clientSupplierId ID of the client-supplier relationship
-     * @return UserAccessResponse with the deleted access information
-     */
-    public UserAccessResponse deactivateUserAccess(String userEmail, Long clientSupplierId) {
-        UserAccess access = userAccessRepository
-            .findByUserAccount_UserEmailAndClientSupplier_Id(userEmail, clientSupplierId)
-            .orElseThrow(() -> new IllegalArgumentException(
-                "User access does not exist between client-supplier relationship " + clientSupplierId
-                    + " and user " + userEmail
-            ));
-            
-        long accessCount = userAccessRepository.countByUserAccount_UserEmail(userEmail);
-        userAccessRepository.delete(access);
-
-        if (accessCount == 1) {
-            deleteFromOkta(userEmail);
-            userAccountRepository.deleteById(userEmail);
-        }
-
-        return convertToResponse(access);
-    }
-
-    /*
      * Update the user role (permission) for a specific UserAccess record
      * @param id ID of UserAccess record
      * @param newRole new role value (e.g., ADMIN or REGULAR)
@@ -330,35 +260,5 @@ public class UserAccessService {
         UserAccess updated = userAccessRepository.save(access);
 
         return convertToResponse(updated);
-    }
-
-    /**
-     * Retrieves a page of UserAccess entities filtered by optional parameters.
-     * Delegates to UserAccessRepository.searchAdminUsers(...) for query execution.
-     *
-     * @param clientSupplierId required ID of the client-supplier relationship
-     * @param firstName optional partial match for first name (case-insensitive)
-     * @param lastName optional partial match for last name (case-insensitive)
-     * @param email optional partial match for email (case-insensitive)
-     * @param userRole optional exact match for UserRole (ADMIN, BASE, INACTIVE)
-     * @param pageable pagination and sorting information
-     * @return a Page of UserAccess entities matching the given filters
-     */
-    public Page<UserAccess> getFilteredUserAccess(
-            Long clientSupplierId,
-            String firstName,
-            String lastName,
-            String email,
-            UserRole userRole,
-            Pageable pageable
-    ) {
-        return userAccessRepository.searchAdminUsers(
-                clientSupplierId,
-                firstName,
-                lastName,
-                email,
-                userRole,
-                pageable
-        );
     }
 }

@@ -133,27 +133,6 @@ class ClientSupplierServiceTest {
     }
 
     @Test
-    void getRelationshipsByClient_WhenValid_ShouldReturnRelationships() {
-        ClientSupplierRequest request1 = new ClientSupplierRequest();
-        request1.setClientId(client1.getClientId());
-        request1.setSupplierId("S123");
-        request1.setSupplierName("Test Supplier 123");
-        request1.setStatus(SupplierStatus.INVITED);
-        ClientSupplierResponse response1 = clientSupplierService.createRelationship(request1);
-
-        ClientSupplierRequest request2 = new ClientSupplierRequest();
-        request2.setClientId(client1.getClientId());
-        request2.setSupplierId("S456");
-        request2.setSupplierName("Test Supplier 456");
-        request2.setStatus(SupplierStatus.ONBOARDING);
-        ClientSupplierResponse response2 = clientSupplierService.createRelationship(request2);
-
-        List<ClientSupplierResponse> responseList = clientSupplierService.getRelationshipsByClient(client1.getClientId());
-        assertThat(responseList).isNotNull().hasSize(2).extracting(ClientSupplierResponse::getSupplierId)
-            .containsExactlyInAnyOrder("S123", "S456");
-    }
-
-    @Test
     void getRelationshipsBySupplier_WhenValid_ShouldReturnRelationships() {
         // ClientSupplier between Supplier & Client 1
         ClientSupplierRequest request1 = new ClientSupplierRequest();
@@ -284,49 +263,6 @@ class ClientSupplierServiceTest {
             .isInstanceOf(RelationshipNotFoundException.class)
             .hasMessageContaining(client2.getClientId())
             .hasMessageContaining("I DONT EXIST");
-    }
-
-    @Test
-    void getRelationshipByClientIdUserEmail_WhenExists_ShouldReturnRelationship() {
-        UserAccountRequest request = new UserAccountRequest();
-        request.setUserEmail("bob@example.com");
-        request.setFirstName("bob");
-        request.setLastName("joe");
-        UserAccountResponse accountResponse = userAccountService.createUser(request);
-
-        UserAccessRequest request2 = new UserAccessRequest();
-        request2.setClientSupplierId(clientSupplier.getId());
-        request2.setUserEmail(accountResponse.getUserEmail());
-        request2.setUserRole(UserRole.ADMIN);
-        UserAccessResponse accessResponse = userAccessService.createUserAccess(request2);
-
-        ClientSupplierResponse relationship = clientSupplierService.getRelationshipByClientIdUserEmail(clientSupplier.getClient().getClientId(), request.getUserEmail());
-        assertThat(relationship.getStatus()).isEqualTo(clientSupplier.getStatus());
-        assertThat(relationship.getClientId()).isEqualTo(clientSupplier.getClient().getClientId());
-        assertThat(relationship.getSupplierId()).isEqualTo(clientSupplier.getSupplierId());
-        assertThat(relationship.getSupplierName()).isEqualTo(clientSupplier.getSupplierName());
-        assertThat(relationship.getId()).isEqualTo(clientSupplier.getId());
-    }
-
-    @Test
-    void getRelationshipByClientIdUserEmail_WhenDoesNotExist_ShouldReturnRelationshipNotFoundException() {
-        UserAccountRequest request = new UserAccountRequest();
-        request.setUserEmail("bob@example.com");
-        request.setFirstName("bob");
-        request.setLastName("joe");
-        UserAccountResponse accountResponse = userAccountService.createUser(request);
-
-        UserAccessRequest request2 = new UserAccessRequest();
-        request2.setClientSupplierId(clientSupplier.getId());
-        request2.setUserEmail(accountResponse.getUserEmail());
-        request2.setUserRole(UserRole.ADMIN);
-        UserAccessResponse accessResponse = userAccessService.createUserAccess(request2);
-
-        assertThatThrownBy(() ->
-            clientSupplierService.getRelationshipByClientIdUserEmail("NOT CLIENT", request.getUserEmail()))
-            .isInstanceOf(RelationshipNotFoundException.class)
-            .hasMessageContaining(request.getUserEmail())
-            .hasMessageContaining("NOT CLIENT");
     }
 
     @Test

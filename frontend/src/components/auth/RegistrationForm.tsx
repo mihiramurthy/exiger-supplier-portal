@@ -1,11 +1,13 @@
-import { useState } from "react";
-import { z } from "zod";
-import { toast } from "sonner";
+"use client";
 
 import ZodForm from "@/components/auth/ZodForm";
-import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
+import { z } from "zod";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { fetchWithAuthClient } from "@/lib/fetch.client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import SignInButton from "./SignInButton";
+import { toast } from "sonner";
 
 type VerifyEmailResponse = {
   emailExists: boolean;
@@ -32,75 +34,84 @@ export default function RegistrationForm({ token }: { token: string }) {
     firstName: z
       .string()
       .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces")
-      .min(1, "Must be at least 1 character"),
+      .min(1, "Must be at least 1 character")
+      .max(100, "Must be at least 100 characters"),
     lastName: z
       .string()
       .regex(/^[a-zA-Z- ]+$/, "Name can only contain letters, dashes, or spaces")
-      .min(1, "Must be at least 1 character"),
+      .min(1, "Must be at least 1 character")
+      .max(100, "Must be at least 100 characters"),
   });
 
-  const redirectToOktaConnect = () => {
-    const backendUrl = import.meta.env.VITE_BACKEND_URL;
-    if (!backendUrl) {
-      throw new Error("Missing VITE_BACKEND_URL");
-    }
-    window.location.assign(`${backendUrl}/api/verify-email/connect?token=${token}`);
-  };
+  const router = useRouter();
 
   const handleEmailSubmit = async (data: z.infer<typeof emailSchema>) => {
     try {
-      const exists = await fetchWithAuth<VerifyEmailResponse>({
-        path: "/verify-email",
-        options: {
-          method: "POST",
-          body: JSON.stringify({ userEmail: data.email }),
-        },
-        params: { token },
+      const exists = await fetchWithAuthClient<VerifyEmailResponse>({
+        path: `/api/verify-email?token=${token}`,
+        method: "POST",
+        body: { userEmail: data.email },
       });
 
-      if (exists.emailExists) {
+      if (!exists.ok || !exists.data) {
+        throw new Error("Error with Fetch");
+      }
+
+      if (exists.data.emailExists) {
         toast.success("Email verified! Redirecting to sign in...");
-        redirectToOktaConnect();
+        router.push(
+          `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`
+        );
       } else {
         setNewUser(data.email);
         setFormStatus("CREATE_ACCOUNT");
       }
     } catch (e) {
       console.error("Error submitting email:", e);
-      toast.error("Unable to verify email. Please try again.");
     }
   };
 
   const handleSecondSubmit = async (data: z.infer<typeof newUserSchema>) => {
     try {
-      await fetchWithAuth<RegistrationResponse>({
-        path: "/register",
-        options: {
-          method: "POST",
-          body: JSON.stringify({
-            userEmail: newUser,
-            firstName: data.firstName,
-            lastName: data.lastName,
-          }),
+      const registration = await fetchWithAuthClient<RegistrationResponse>({
+        path: `/api/register?token=${token}`,
+        method: "POST",
+        body: {
+          userEmail: newUser,
+          firstName: data.firstName,
+          lastName: data.lastName,
         },
-        params: { token },
       });
+      if (!registration.ok) {
+        const errorMsg = registration.error || "Registration failed";
+        try {
+          const errorData = JSON.parse(errorMsg);
+          // Handle Okta user limit error
+          if (errorData.message?.includes("maximum allowed active users")) {
+            alert(
+              "Unable to complete registration: The authentication service has reached its user limit. Please contact support."
+            );
+            return;
+          }
+          // Handle other errors
+          if (errorData.message?.includes("already exists")) {
+            alert("An account with this email already exists. Redirecting to login...");
+            router.push(
+              `${process.env.NEXT_PUBLIC_BACKEND_URL}/api/verify-email/connect?token=${token}`
+            );
+            return;
+          }
+        } catch {}
+        alert(`Registration failed: ${errorMsg}`);
+        return;
+      }
+
+      // Show success messsage, prompt user to check email for verification
+      console.log("Registration successful:", registration.data);
       setFormStatus("VERIFYING_SUCCESS");
     } catch (e) {
       console.error("Error submitting name:", e);
-      const message = e instanceof Error ? e.message : "Registration failed";
-      if (message.includes("maximum allowed active users")) {
-        alert(
-          "Unable to complete registration: The authentication service has reached its user limit. Please contact support."
-        );
-        return;
-      }
-      if (message.includes("already exists")) {
-        alert("An account with this email already exists. Redirecting to login...");
-        redirectToOktaConnect();
-        return;
-      }
-      alert(`Registration failed: ${message}`);
+      alert("An error occurred during registration. Please try again.");
     }
   };
 

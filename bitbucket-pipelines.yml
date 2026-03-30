@@ -1,20 +1,37 @@
+options:
+  max-time: 20
+
+definitions:
+  caches:
+    npm: ~/.npm
+  steps:
+    - step: &frontend_ci
+        name: Frontend checks
+        image: node:20
+        caches:
+          - npm
+        script:
+          - cd frontend
+          - npm ci
+          - npm run lint
+          - npx tsc --noEmit
+          - npm run build
+    - step: &backend_ci
+        name: Backend tests
+        image: maven:3.9.9-eclipse-temurin-21
+        caches:
+          - maven
+        script:
+          - cd backend
+          - mvn test
+
 pipelines:
   default:
-    - step:
-        name: Build Default
-        script: 
-          - echo "default"
-
+    - parallel:
+        - step: *frontend_ci
+        - step: *backend_ci
   pull-requests:
-    '**':
-      - step:
-          name: PR Build
-          script:
-          - echo "pr build"
-
-  branches:
-    main:
-      - step:
-          name: Main Build
-          script: 
-          - echo "main build"
+    "**":
+      - parallel:
+          - step: *frontend_ci
+          - step: *backend_ci

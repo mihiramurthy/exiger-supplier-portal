@@ -31,6 +31,20 @@ public class UserAccountService {
     }
 
     /**
+     * Retrieves the current user account, or returns a fallback profile when the
+     * authenticated user has not been persisted in the local user_account table.
+     */
+    public UserAccountResponse getCurrentUser(
+        String userEmail,
+        String fallbackFirstName,
+        String fallbackLastName
+    ) {
+        return userAccountRepository.findByUserEmail(userEmail)
+            .map(this::convertToResponse)
+            .orElseGet(() -> buildFallbackResponse(userEmail, fallbackFirstName, fallbackLastName));
+    }
+
+    /**
      * Creates a new user account using ORM persistence.
      * 
      * @param request The UserAccountRequest containing userEmail, firstName, lastName
@@ -66,5 +80,41 @@ public class UserAccountService {
         response.setFirstName(user.getFirstName());
         response.setLastName(user.getLastName());
         return response;
+    }
+
+    private UserAccountResponse buildFallbackResponse(
+        String userEmail,
+        String fallbackFirstName,
+        String fallbackLastName
+    ) {
+        UserAccountResponse response = new UserAccountResponse();
+        response.setUserEmail(userEmail);
+        response.setFirstName(
+            fallbackFirstName != null && !fallbackFirstName.isBlank()
+                ? fallbackFirstName
+                : deriveNamePart(userEmail, 0, "Supplier")
+        );
+        response.setLastName(
+            fallbackLastName != null && !fallbackLastName.isBlank()
+                ? fallbackLastName
+                : deriveNamePart(userEmail, 1, "User")
+        );
+        return response;
+    }
+
+    private String deriveNamePart(String userEmail, int index, String fallback) {
+        if (userEmail == null || userEmail.isBlank()) {
+            return fallback;
+        }
+
+        String localPart = userEmail.split("@")[0];
+        String[] tokens = localPart.split("[._-]+");
+
+        if (tokens.length <= index || tokens[index].isBlank()) {
+            return fallback;
+        }
+
+        String token = tokens[index];
+        return Character.toUpperCase(token.charAt(0)) + token.substring(1);
     }
 }

@@ -5,18 +5,18 @@ import com.exiger.supplierportal.dto.clientsupplier.response.AdminUserResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
-import com.exiger.supplierportal.model.Client;
-import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.UserAccess;
 import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
+import org.checkerframework.checker.units.qual.A;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -95,25 +95,13 @@ class AdminServiceTest {
         user2.setLastName("Smith");
         user2.setDateCreated(Instant.parse("2023-02-01T00:00:00Z"));
 
-        Client client1 = new Client();
-        client1.setClientId("C1");
-        client1.setClientName("Client 1 Name");
-
-        ClientSupplier clientSupplier = new ClientSupplier();
-        clientSupplier.setId(50L);
-        clientSupplier.setClient(client1);
-
         userAccess1 = new UserAccess();
-        userAccess1.setId(10L);
-        userAccess1.setClientSupplier(clientSupplier);
         userAccess1.setUserAccount(user1);
         userAccess1.setUserRole(UserRole.ADMIN);
         userAccess1.setDateCreated(Instant.parse("2023-03-01T00:00:00Z"));
         userAccess1.setDateUpdated(Instant.parse("2023-03-10T00:00:00Z"));
 
         userAccess2 = new UserAccess();
-        userAccess2.setId(20L);
-        userAccess2.setClientSupplier(clientSupplier);
         userAccess2.setUserAccount(user2);
         userAccess2.setUserRole(UserRole.BASE);
         userAccess2.setDateCreated(Instant.parse("2023-04-01T00:00:00Z"));
@@ -403,16 +391,12 @@ class AdminServiceTest {
         assertThat(response1.getDateAccountCreated()).isEqualTo(Instant.parse("2023-01-01T00:00:00Z"));
         assertThat(response1.getDateAccessCreated()).isEqualTo(Instant.parse("2023-03-01T00:00:00Z"));
         assertThat(response1.getDateAccessUpdated()).isEqualTo(Instant.parse("2023-03-10T00:00:00Z"));
-        assertThat(response1.getClientSupplierId()).isEqualTo(50L);
-        assertThat(response1.getUserAccessId()).isEqualTo(10L);
 
         AdminUserResponse response2 = result.getContent().get(1);
         assertThat(response2.getUserEmail()).isEqualTo("user2@example.com");
         assertThat(response2.getFirstName()).isEqualTo("Jane");
         assertThat(response2.getLastName()).isEqualTo("Smith");
         assertThat(response2.getUserRole()).isEqualTo(UserRole.BASE);
-        assertThat(response2.getClientSupplierId()).isEqualTo(50L);
-        assertThat(response2.getUserAccessId()).isEqualTo(20L);
     }
 
     @Test

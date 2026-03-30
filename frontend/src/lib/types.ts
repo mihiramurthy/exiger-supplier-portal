@@ -58,19 +58,12 @@ export type Order = {
   approvalStatus: "pending" | "approved";
 };
 
-// the types below are from Exiger's API documentation
-// TODO: improve the docs here based off of Exiger API docs
-
 export type Relationship = {
   id: number;
-  clientSupplierId: number;
   clientId: string;
-  clientName: string;
   supplierId: string;
+  status: "INVITED" | "ONBOARDED" | "APPROVED";
   supplierName: string;
-  supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
-  userEmail: string;
-  userRole: "BASE" | "ADMIN" | "INACTIVE";
 };
 
 export type ThirdPartyData = {
@@ -79,31 +72,15 @@ export type ThirdPartyData = {
   employer: string;
 
   // company-level details
-  id: number;
-  name: string;
-  insightScore: string;
-  ddiqScore: "Low" | "Medium" | "High" | "Pending";
-  insightScoreValue: number | null;
   website: string;
   exigerId: string;
   thirdPartyId: number;
+  name: string;
   thirdPartyType: string;
   clientAccountId: number;
   relationshipStatus: RelationshipStatus;
-  alternateNames: string[];
-  corporateRegistrationNumber: string;
-  address: string;
-  city: string;
-  region: string;
-  postalCode: string;
-  country: string;
-  dateUpdated: string;
-  requestorFullName: string;
-  requestorEmail: string;
-  submissionType?: string;
 };
 
-// Possible values RelationshipStatus could have based off of Exiger API docs
 export type RelationshipStatus =
   | "AcceptedWithSanctions"
   | "Approved"
@@ -140,26 +117,3 @@ export type RelationshipStatus =
   | "Terminated"
   | "UnderReview"
   | "Withdrawn";
-
-export interface User {
-  userEmail: string;
-  firstName: string;
-  lastName: string;
-  userRole: "ADMIN" | "BASE" | "INACTIVE";
-  dateAccountCreated: string;
-  dateAccessCreated: string;
-  dateAccessUpdated: string;
-  userAccessId?: number;
-  clientSupplierId?: number;
-}
-
-export type PaginatedUsersResponse = {
-  totalElements: number;
-  totalPages: number;
-  size: number;
-  content: User[];
-  number: number; // current page index (0-based)
-  first: boolean;
-  last: boolean;
-  empty: boolean;
-};

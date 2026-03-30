@@ -1,10 +1,10 @@
 "use client";
 import React from "react";
-import { Circle, Monitor, Moon, Sun, SunMoon } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Monitor, Moon, Sparkles, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/contexts/themeProvider";
 
-type ThemeMode = "light" | "dark" | "system";
+type ThemeMode = "light" | "dark" | "night" | "system";
 
 interface ThemeButtonProps {
   mode?: ThemeMode;
@@ -26,9 +26,10 @@ const ThemeButton: React.FC<ThemeButtonProps> = ({ mode = "system", className })
       )}
       aria-label={`Set ${mode} theme`}
     >
-      {mode == "light" && <Sun size={16} className="inline-block" />}
-      {mode == "dark" && <Moon size={16} className="inline-block" />}
-      {mode == "system" && <Monitor size={16} className="inline-block" />}
+      {mode === "light" && <Sun size={16} className="inline-block" />}
+      {mode === "dark" && <Moon size={16} className="inline-block" />}
+      {mode === "night" && <Sparkles size={16} className="inline-block" />}
+      {mode === "system" && <Monitor size={16} className="inline-block" />}
     </button>
   );
 };

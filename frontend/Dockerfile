@@ -1,44 +1,49 @@
-# Stage 1: Development image with Vite dev server
-FROM node:20-alpine AS dev
-WORKDIR /app
-
-COPY package*.json ./
-RUN npm install
-COPY . .
-
-EXPOSE 3000
-
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
-
-# Stage 2: Build Vite app
+# Stage 1: Build Next.js app
 FROM node:20-alpine AS build
 WORKDIR /app
+ARG NEXT_PUBLIC_API_URL=http://backend:8080
+ARG NEXT_PUBLIC_BACKEND_URL=http://localhost:8080
+ARG NEXT_PUBLIC_API_TOKEN=local-dev-token
+ARG NEXT_PUBLIC_DISABLE_AUTH=false
+ARG EXIGER_CLIENT_ID=
+ARG EXIGER_CLIENT_SECRET=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ENV NEXT_PUBLIC_API_TOKEN=$NEXT_PUBLIC_API_TOKEN
+ENV NEXT_PUBLIC_DISABLE_AUTH=$NEXT_PUBLIC_DISABLE_AUTH
+ENV EXIGER_CLIENT_ID=$EXIGER_CLIENT_ID
+ENV EXIGER_CLIENT_SECRET=$EXIGER_CLIENT_SECRET
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
-#npm run build does not work
-RUN npx vite build
 
-# Stage 3: Serve static build
-FROM nginx:1.27-alpine AS runner
+RUN npm run build
 
-COPY --from=build /app/dist /usr/share/nginx/html
+# Stage 2: Run Next.js in production mode
+FROM node:20-alpine AS runner
+WORKDIR /app
+ARG NEXT_PUBLIC_API_URL=http://backend:8080
+ARG NEXT_PUBLIC_BACKEND_URL=http://localhost:8080
+ARG NEXT_PUBLIC_API_TOKEN=local-dev-token
+ARG NEXT_PUBLIC_DISABLE_AUTH=false
+ARG EXIGER_CLIENT_ID=
+ARG EXIGER_CLIENT_SECRET=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ENV NEXT_PUBLIC_API_TOKEN=$NEXT_PUBLIC_API_TOKEN
+ENV NEXT_PUBLIC_DISABLE_AUTH=$NEXT_PUBLIC_DISABLE_AUTH
+ENV EXIGER_CLIENT_ID=$EXIGER_CLIENT_ID
+ENV EXIGER_CLIENT_SECRET=$EXIGER_CLIENT_SECRET
 
-# SPA fallback for client-side routing
-COPY <<'EOF' /etc/nginx/conf.d/default.conf
-server {
-  listen 3000;
-  server_name _;
-  root /usr/share/nginx/html;
-  index index.html;
+# Copy built files and dependencies
+COPY --from=build /app/package*.json ./
+COPY --from=build /app/.next ./.next
+COPY --from=build /app/public ./public
+COPY --from=build /app/node_modules ./node_modules
 
-  location / {
-    try_files $uri /index.html;
-  }
-}
-EOF
-
+# Set environment and expose port
+ENV NODE_ENV=production
 EXPOSE 3000
 
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["npm", "start", "--", "-H", "0.0.0.0"]
