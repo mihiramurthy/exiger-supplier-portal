@@ -1,14 +1,11 @@
 package com.exiger.supplierportal.service.exiger;
 
-
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Locale;
-
-
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
+import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
+import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
@@ -21,13 +18,12 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
-import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
-import com.fasterxml.jackson.databind.JsonNode;
-
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -35,13 +31,11 @@ public class ExigerThirdPartyService {
 
    private final RestTemplate restTemplate;
    private final ExigerAuthService authService;
-    private final ExigerSCCService exigerSCCService;
-
+   private final ExigerSCCService exigerSCCService;
 
    @Value("${exiger.api.base-url}")
    private String exigerApiBaseUrl;
 
-   
     private enum ReferenceKind {
         COMPONENT,
         LOCATION,
@@ -53,15 +47,12 @@ public class ExigerThirdPartyService {
        String endpoint = getRequiredBaseUrl() + "/v1/reports/thirdparties";
        String accessToken = getRequiredAccessToken();
 
-
        Map<String, Object> bodyParams = new HashMap<>();
-    bodyParams.put("clientId", clientId);
+       bodyParams.put("clientId", clientId);
        bodyParams.put("pageNumber", 1);
-
 
        HttpHeaders headers = buildJsonHeaders(accessToken);
        HttpEntity<Map<String, Object>> request = new HttpEntity<>(bodyParams, headers);
-
 
        try {
            ResponseEntity<ExigerThirdPartyDataResponse> response = restTemplate.exchange(
@@ -71,7 +62,6 @@ public class ExigerThirdPartyService {
                    ExigerThirdPartyDataResponse.class
            );
 
-
            ExigerThirdPartyDataResponse payload = response.getBody();
            if (payload == null || payload.getData() == null) {
                ExigerThirdPartyDataResponse emptyResponse = new ExigerThirdPartyDataResponse();
@@ -80,7 +70,6 @@ public class ExigerThirdPartyService {
            }
 
            enrichReferenceData(payload.getData(), clientId);
-
 
            return payload;
        } catch (HttpStatusCodeException e) {
@@ -112,9 +101,9 @@ public class ExigerThirdPartyService {
     }
 
     private void enrichReferenceData(List<Map<String, Object>> rows, String clientId) {
-        Map<String, Optional<ExigerSCCComponentResponse>> componentCache = new HashMap<>();
-        Map<String, Optional<ExigerSCCLocationResponse>> locationCache = new HashMap<>();
-        Map<String, Optional<ExigerSCCCompanyResponse>> companyCache = new HashMap<>();
+        Map<String, Optional<ExigerSCCComponentLookupResponse>> componentCache = new HashMap<>();
+        Map<String, Optional<ExigerSCCLocationLookupResponse>> locationCache = new HashMap<>();
+        Map<String, Optional<ExigerSCCCompanyLookupResponse>> companyCache = new HashMap<>();
 
         for (Map<String, Object> row : rows) {
             String referenceId = getValueIgnoreCase(row, "referenceId");
@@ -150,18 +139,27 @@ public class ExigerThirdPartyService {
         }
     }
 
-    private void enrichLocationAndCompanyData(Map<String, Object> row, String clientId, String locationReferenceId,
-            Map<String, Optional<ExigerSCCLocationResponse>> locationCache,
-            Map<String, Optional<ExigerSCCCompanyResponse>> companyCache) {
-        Optional<ExigerSCCLocationResponse> locationData = cachedLocation(clientId, locationReferenceId, locationCache);
+    private void enrichLocationAndCompanyData(
+            Map<String, Object> row,
+            String clientId,
+            String locationReferenceId,
+            Map<String, Optional<ExigerSCCLocationLookupResponse>> locationCache,
+            Map<String, Optional<ExigerSCCCompanyLookupResponse>> companyCache) {
+        Optional<ExigerSCCLocationLookupResponse> locationData = cachedLocation(clientId, locationReferenceId, locationCache);
         if (locationData.isEmpty()) {
             return;
         }
 
-        ExigerSCCLocationResponse location = locationData.get();
-        row.put("locationDetails", location);
+        ExigerSCCLocationLookupResponse locationLookup = locationData.get();
+        row.put("locationDetails", locationLookup);
 
-        String companyId = location.getCompanyId();
+        ExigerSCCLocationLookupResponse.LocationEnvelope locationEnvelope =
+                locationLookup.getLocations().get(locationReferenceId);
+        if (locationEnvelope == null || locationEnvelope.getLocation() == null) {
+            return;
+        }
+
+        String companyId = locationEnvelope.getLocation().getCompanyId();
         if (companyId == null || companyId.isBlank()) {
             return;
         }
@@ -170,18 +168,24 @@ public class ExigerThirdPartyService {
                 .ifPresent(company -> row.put("companyDetails", company));
     }
 
-    private Optional<ExigerSCCComponentResponse> cachedComponent(String clientId, String referenceId,
-            Map<String, Optional<ExigerSCCComponentResponse>> cache) {
+    private Optional<ExigerSCCComponentLookupResponse> cachedComponent(
+            String clientId,
+            String referenceId,
+            Map<String, Optional<ExigerSCCComponentLookupResponse>> cache) {
         return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getComponentByReferenceId(clientId, id));
     }
 
-    private Optional<ExigerSCCLocationResponse> cachedLocation(String clientId, String referenceId,
-            Map<String, Optional<ExigerSCCLocationResponse>> cache) {
+    private Optional<ExigerSCCLocationLookupResponse> cachedLocation(
+            String clientId,
+            String referenceId,
+            Map<String, Optional<ExigerSCCLocationLookupResponse>> cache) {
         return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getLocationByReferenceId(clientId, id));
     }
 
-    private Optional<ExigerSCCCompanyResponse> cachedCompany(String clientId, String referenceId,
-            Map<String, Optional<ExigerSCCCompanyResponse>> cache) {
+    private Optional<ExigerSCCCompanyLookupResponse> cachedCompany(
+            String clientId,
+            String referenceId,
+            Map<String, Optional<ExigerSCCCompanyLookupResponse>> cache) {
         return cache.computeIfAbsent(referenceId, id -> exigerSCCService.getCompanyByReferenceId(clientId, id));
     }
 
@@ -262,7 +266,6 @@ public class ExigerThirdPartyService {
         String normalizedType = referenceType.toLowerCase();
         return normalizedType.contains("company") || normalizedType.contains("location");
     }
-
 
     private HttpHeaders buildJsonHeaders(String accessToken) {
         HttpHeaders headers = new HttpHeaders();

@@ -1,8 +1,8 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
 import com.exiger.supplierportal.model.ExigerAuthToken;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,6 +93,16 @@ class ExigerThirdPartyServiceTest {
         return row;
     }
 
+    private ExigerSCCLocationLookupResponse locationLookupWithCompanyId(String locationId, String companyId) {
+        ExigerSCCLocationLookupResponse response = new ExigerSCCLocationLookupResponse();
+        ExigerSCCLocationLookupResponse.LocationEnvelope envelope = new ExigerSCCLocationLookupResponse.LocationEnvelope();
+        ExigerSCCLocationLookupResponse.Location location = new ExigerSCCLocationLookupResponse.Location();
+        location.setCompanyId(companyId);
+        envelope.setLocation(location);
+        response.getLocations().put(locationId, envelope);
+        return response;
+    }
+
     // ------------------------------------------------------------------ prefix tests
 
     @Test
@@ -100,7 +110,7 @@ class ExigerThirdPartyServiceTest {
         String referenceId = "sdx_cmpnt_12345";
         mockThirdPartyResponse(rowWithReferenceId(referenceId));
         when(exigerSCCService.getComponentByReferenceId(CLIENT_ID, referenceId))
-                .thenReturn(Optional.of(new ExigerSCCComponentResponse()));
+            .thenReturn(Optional.of(new ExigerSCCComponentLookupResponse()));
 
         service.getThirdPartiesAction(CLIENT_ID);
 
@@ -141,12 +151,11 @@ class ExigerThirdPartyServiceTest {
     void resolveReferenceKind_LocationPrefix_WhenLocationHasCompany_AlsoCallsGetCompany() {
         String referenceId = "sdx_loc_ABC";
         String companyId = "sdx_cmpny_XYZ";
-        ExigerSCCLocationResponse location = new ExigerSCCLocationResponse();
-        location.setCompanyId(companyId);
+        ExigerSCCLocationLookupResponse locationLookup = locationLookupWithCompanyId(referenceId, companyId);
 
         mockThirdPartyResponse(rowWithReferenceId(referenceId));
         when(exigerSCCService.getLocationByReferenceId(CLIENT_ID, referenceId))
-                .thenReturn(Optional.of(location));
+            .thenReturn(Optional.of(locationLookup));
         when(exigerSCCService.getCompanyByReferenceId(CLIENT_ID, companyId))
                 .thenReturn(Optional.empty());
 
@@ -162,7 +171,7 @@ class ExigerThirdPartyServiceTest {
         String referenceId = "sdx_cmpny_77777";
         mockThirdPartyResponse(rowWithReferenceId(referenceId));
         when(exigerSCCService.getCompanyByReferenceId(CLIENT_ID, referenceId))
-                .thenReturn(Optional.of(new ExigerSCCCompanyResponse()));
+            .thenReturn(Optional.of(new ExigerSCCCompanyLookupResponse()));
 
         service.getThirdPartiesAction(CLIENT_ID);
 
@@ -288,7 +297,7 @@ class ExigerThirdPartyServiceTest {
         String referenceId = "completely-unknown-ref";
         mockThirdPartyResponse(rowWithReferenceId(referenceId));
         when(exigerSCCService.getComponentByReferenceId(CLIENT_ID, referenceId))
-                .thenReturn(Optional.of(new ExigerSCCComponentResponse()));
+            .thenReturn(Optional.of(new ExigerSCCComponentLookupResponse()));
 
         service.getThirdPartiesAction(CLIENT_ID);
 
@@ -330,7 +339,7 @@ class ExigerThirdPartyServiceTest {
         Map<String, Object> row = rowWithReferenceId(referenceId);
         mockThirdPartyResponse(row);
 
-        ExigerSCCComponentResponse component = new ExigerSCCComponentResponse();
+        ExigerSCCComponentLookupResponse component = new ExigerSCCComponentLookupResponse();
         when(exigerSCCService.getComponentByReferenceId(CLIENT_ID, referenceId))
                 .thenReturn(Optional.of(component));
 
@@ -347,7 +356,7 @@ class ExigerThirdPartyServiceTest {
         Map<String, Object> row = rowWithReferenceId(referenceId);
         mockThirdPartyResponse(row);
 
-        ExigerSCCCompanyResponse company = new ExigerSCCCompanyResponse();
+        ExigerSCCCompanyLookupResponse company = new ExigerSCCCompanyLookupResponse();
         when(exigerSCCService.getCompanyByReferenceId(CLIENT_ID, referenceId))
                 .thenReturn(Optional.of(company));
 

@@ -1,8 +1,8 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.exiger.supplierportal.model.ExigerAuthToken;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -301,11 +301,11 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenReturn(new ResponseEntity<>(body, HttpStatus.OK));
 
-        Optional<ExigerSCCComponentResponse> result = service.getComponentByReferenceId(CLIENT_ID, referenceId);
+        Optional<ExigerSCCComponentLookupResponse> result = service.getComponentByReferenceId(CLIENT_ID, referenceId);
 
         assertThat(result).isPresent();
-        assertThat(result.get().getPartNumber()).isEqualTo("PN-123");
-        assertThat(result.get().getCriticality()).isEqualTo("HIGH");
+        assertThat(result.get().getComponents().get(referenceId).getAttributes().getPartNumber()).isEqualTo("PN-123");
+        assertThat(result.get().getComponents().get(referenceId).getAttributes().getCriticality()).isEqualTo("HIGH");
     }
 
     @Test
@@ -313,7 +313,7 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null));
 
-        Optional<ExigerSCCComponentResponse> result = service.getComponentByReferenceId(CLIENT_ID, "sdx_cmpnt_missing");
+        Optional<ExigerSCCComponentLookupResponse> result = service.getComponentByReferenceId(CLIENT_ID, "sdx_cmpnt_missing");
 
         assertThat(result).isEmpty();
     }
@@ -333,7 +333,7 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenReturn(new ResponseEntity<>(null, HttpStatus.OK));
 
-        Optional<ExigerSCCComponentResponse> result = service.getComponentByReferenceId(CLIENT_ID, "sdx_cmpnt_001");
+        Optional<ExigerSCCComponentLookupResponse> result = service.getComponentByReferenceId(CLIENT_ID, "sdx_cmpnt_001");
 
         assertThat(result).isEmpty();
     }
@@ -371,11 +371,11 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenReturn(new ResponseEntity<>(body, HttpStatus.OK));
 
-        Optional<ExigerSCCLocationResponse> result = service.getLocationByReferenceId(CLIENT_ID, referenceId);
+        Optional<ExigerSCCLocationLookupResponse> result = service.getLocationByReferenceId(CLIENT_ID, referenceId);
 
         assertThat(result).isPresent();
-        assertThat(result.get().getCountry()).isEqualTo("US");
-        assertThat(result.get().getPostCode()).isEqualTo("10001");
+        assertThat(result.get().getLocations().get(referenceId).getUnvalidatedLocationData().getCountry()).isEqualTo("US");
+        assertThat(result.get().getLocations().get(referenceId).getUnvalidatedLocationData().getPostCode()).isEqualTo("10001");
     }
 
     @Test
@@ -383,7 +383,7 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenThrow(HttpClientErrorException.create(HttpStatus.FORBIDDEN, "Forbidden", null, null, null));
 
-        Optional<ExigerSCCLocationResponse> result = service.getLocationByReferenceId(CLIENT_ID, "sdx_loc_missing");
+        Optional<ExigerSCCLocationLookupResponse> result = service.getLocationByReferenceId(CLIENT_ID, "sdx_loc_missing");
 
         assertThat(result).isEmpty();
     }
@@ -431,11 +431,11 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenReturn(new ResponseEntity<>(body, HttpStatus.OK));
 
-        Optional<ExigerSCCCompanyResponse> result = service.getCompanyByReferenceId(CLIENT_ID, referenceId);
+        Optional<ExigerSCCCompanyLookupResponse> result = service.getCompanyByReferenceId(CLIENT_ID, referenceId);
 
         assertThat(result).isPresent();
-        assertThat(result.get().getName()).isEqualTo("Acme Corp");
-        assertThat(result.get().getCountry()).isEqualTo("US");
+        assertThat(result.get().getCompanies().get(referenceId).getUnvalidatedCompanyData().getName()).isEqualTo("Acme Corp");
+        assertThat(result.get().getLocations().get(referenceId).getUnvalidatedLocationData().getCountry()).isEqualTo("US");
     }
 
     @Test
@@ -443,7 +443,7 @@ class ExigerSCCServiceTest {
         when(restTemplate.exchange(any(String.class), eq(HttpMethod.GET), any(HttpEntity.class), eq(JsonNode.class)))
                 .thenThrow(HttpClientErrorException.create(HttpStatus.NOT_FOUND, "Not Found", null, null, null));
 
-        Optional<ExigerSCCCompanyResponse> result = service.getCompanyByReferenceId(CLIENT_ID, "sdx_cmpny_missing");
+        Optional<ExigerSCCCompanyLookupResponse> result = service.getCompanyByReferenceId(CLIENT_ID, "sdx_cmpny_missing");
 
         assertThat(result).isEmpty();
     }
@@ -482,3 +482,4 @@ class ExigerSCCServiceTest {
                 .hasMessageContaining("Exiger auth token is missing");
     }
 }
+
