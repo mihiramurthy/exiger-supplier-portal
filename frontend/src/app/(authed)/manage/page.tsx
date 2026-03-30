@@ -4,6 +4,7 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Clock3,
   FlaskConical,
   Package,
@@ -78,6 +79,24 @@ function getOrganizationSizeLabel(employeeCount: number) {
   }
 
   return "Small";
+}
+
+function getOrganizationStatusClasses(
+  tone: (typeof manageOrganizations)[number]["relationshipStatusTone"]
+) {
+  if (tone === "amber") {
+    return "bg-amber-50 text-amber-700";
+  }
+
+  if (tone === "blue") {
+    return "bg-blue-50 text-blue-700";
+  }
+
+  if (tone === "green") {
+    return "bg-emerald-50 text-emerald-700";
+  }
+
+  return "bg-muted text-muted-foreground";
 }
 
 const organizationSizeDistribution = organizationSizeBuckets.map((bucket) => ({
@@ -429,8 +448,12 @@ function RecentOrganizationActivityPanel() {
 function OrganizationsListCard() {
   return (
     <Card className="gap-0 overflow-hidden border border-border py-0 shadow-none">
-      <div className="border-b border-border bg-muted/30 px-4 py-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        Organization Name
+      <div className="hidden border-b border-border bg-muted/30 px-4 py-4 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground md:grid md:grid-cols-[minmax(0,1.5fr)_0.9fr_0.9fr_0.9fr_0.9fr] md:gap-4">
+        <span>Organization Name</span>
+        <span>Type</span>
+        <span>Country</span>
+        <span>Date Added</span>
+        <span>Status</span>
       </div>
 
       <div>
@@ -442,12 +465,55 @@ function OrganizationsListCard() {
               index !== manageOrganizations.length - 1 && "border-b border-border"
             )}
           >
-            <Link
-              href={getOrganizationManageHref(organization.id)}
-              className="font-medium text-primary hover:underline"
-            >
-              {organization.name}
-            </Link>
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1.5fr)_0.9fr_0.9fr_0.9fr_0.9fr] md:items-center md:gap-4">
+              <div className="min-w-0">
+                <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground md:hidden">
+                  Organization Name
+                </p>
+                <Link
+                  href={getOrganizationManageHref(organization.id)}
+                  className="font-medium text-primary hover:underline"
+                >
+                  {organization.name}
+                </Link>
+              </div>
+
+              <div>
+                <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground md:hidden">
+                  Type
+                </p>
+                <span className="text-foreground">{organization.typeLabel}</span>
+              </div>
+
+              <div>
+                <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground md:hidden">
+                  Country
+                </p>
+                <span className="text-muted-foreground">{organization.country}</span>
+              </div>
+
+              <div>
+                <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground md:hidden">
+                  Date Added
+                </p>
+                <span className="text-muted-foreground">{organization.dateAdded}</span>
+              </div>
+
+              <div>
+                <p className="mb-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground md:hidden">
+                  Status
+                </p>
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold",
+                    getOrganizationStatusClasses(organization.relationshipStatusTone)
+                  )}
+                >
+                  <Circle className="size-2.5 fill-current text-current" />
+                  {organization.relationshipStatus}
+                </span>
+              </div>
+            </div>
           </div>
         ))}
       </div>
