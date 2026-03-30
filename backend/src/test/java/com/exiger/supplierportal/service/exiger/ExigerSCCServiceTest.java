@@ -435,7 +435,7 @@ class ExigerSCCServiceTest {
 
         assertThat(result).isPresent();
         assertThat(result.get().getCompanies().get(referenceId).getUnvalidatedCompanyData().getName()).isEqualTo("Acme Corp");
-        assertThat(result.get().getLocations().get(referenceId).getUnvalidatedLocationData().getCountry()).isEqualTo("US");
+        assertThat(result.get().getCompanies().get(referenceId).getUnvalidatedCompanyData().getCountry()).isEqualTo("US");
     }
 
     @Test
