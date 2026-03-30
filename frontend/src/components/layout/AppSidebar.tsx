@@ -96,7 +96,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               <ThemeButton mode="dark" />
               <ThemeButton mode="system" />
             </div>
-            <SignOutButton className="w-fit" />
+            <SignOutButton className="w-full" />
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>

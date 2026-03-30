@@ -42,7 +42,7 @@ function SignOutButton({
           {...props}
         >
           <span className="flex items-center gap-2 min-w-0">
-            {}
+            { }
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/15 text-primary text-[11px] font-semibold shrink-0 select-none">
               {initial ? (
                 initial
@@ -59,11 +59,11 @@ function SignOutButton({
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="end" side="top" sideOffset={6} className="w-64">
+      <DropdownMenuContent align="start" side="top" sideOffset={6} className="w-[--radix-dropdown-menu-trigger-width] min-w-56">
         {/* User info header */}
         <DropdownMenuLabel className="font-normal py-3 px-3">
           <div className="flex items-center gap-3">
-            {}
+            { }
             <span className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/15 text-primary text-base font-semibold shrink-0 select-none">
               {initial ? (
                 initial
