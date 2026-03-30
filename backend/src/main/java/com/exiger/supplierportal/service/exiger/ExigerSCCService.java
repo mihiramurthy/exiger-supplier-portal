@@ -1,8 +1,8 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -54,11 +53,8 @@ public class ExigerSCCService {
     private final HttpClient httpClient = HttpClient.newHttpClient();
     // TODO: This endpoint may not use the same auth service
     // May need to create a separate auth service for SCC if it uses a different token or authentication method
-    private final ExigerAuthService exigerAuthService; 
+    private final ExigerAuthService exigerAuthService;
 
-
-
-    // Step 1: Get Node IDs for a given clientId
     public ResponseEntity<Map<String, Object>> getNodeId(String clientId) {
         try {
             String url = productServiceUrl + "/v1/client/" + clientId + "/Product";
@@ -66,7 +62,6 @@ public class ExigerSCCService {
             Map<String, Object> requestBody = new HashMap<>();
             String jsonBody = objectMapper.writeValueAsString(requestBody);
 
-            // Obtain bearer token for SCC/Product Service calls
             String accessToken = exigerAuthService.getExigerAuthToken().getAccessToken();
 
             HttpRequest request = HttpRequest.newBuilder()
@@ -100,20 +95,16 @@ public class ExigerSCCService {
             Map<String, Object> result = new HashMap<>();
             result.put("data", nodeIds);
 
-            HttpStatus status = HttpStatus.valueOf(response.statusCode());
-            return ResponseEntity.status(status).body(result);
+            return ResponseEntity.status(response.statusCode()).body(result);
         } catch (Exception exception) {
             log.error("Failed to retrieve node IDs for clientId={}", clientId, exception);
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("error", "Failed to call Product Service");
             errorResponse.put("message", "An internal error occurred while retrieving node IDs");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+            return ResponseEntity.internalServerError().body(errorResponse);
         }
     }
 
-
-    
-    // Step 2a: Get Reference IDs for given Node IDs
     public List<String> getProductNodeIds(String clientId) {
         String token = exigerAuthService.getExigerAuthToken().getAccessToken();
         String url = productServiceUrl + "/v1/client/" + clientId + "/PRODUCT";
@@ -150,7 +141,6 @@ public class ExigerSCCService {
         return nodeIds;
     }
 
-    // Step 2b: Get Reference IDs for given Node IDs
     public List<String> getReferenceIds(String clientId, List<String> nodeIds) {
         String token = exigerAuthService.getExigerAuthToken().getAccessToken();
         List<String> referenceIds = new ArrayList<>();
@@ -194,25 +184,22 @@ public class ExigerSCCService {
         return referenceIds;
     }
 
-
-
-    // Step 3: Get Component/Location/Company details for given Reference IDs
-    public Optional<ExigerSCCComponentResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
+    public Optional<ExigerSCCComponentLookupResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerComponentBaseUrl) + "/v1/client/" + clientId + "/components/" + componentReferenceId;
         return executeLookup(endpoint, "component")
-                .flatMap(response -> extractEntityById(response, componentReferenceId, "component", ExigerSCCComponentResponse.class));
+                .flatMap(response -> extractLookupResponse(response, componentReferenceId, ExigerSCCComponentLookupResponse.class));
     }
 
-    public Optional<ExigerSCCLocationResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
+    public Optional<ExigerSCCLocationLookupResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/location/" + locationReferenceId;
         return executeLookup(endpoint, "location")
-                .flatMap(response -> extractEntityById(response, locationReferenceId, "location", ExigerSCCLocationResponse.class));
+                .flatMap(response -> extractLookupResponse(response, locationReferenceId, ExigerSCCLocationLookupResponse.class));
     }
 
-    public Optional<ExigerSCCCompanyResponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
+    public Optional<ExigerSCCCompanyLookupResponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/company/" + companyReferenceId;
         return executeLookup(endpoint, "company")
-                .flatMap(response -> extractEntityById(response, companyReferenceId, "company", ExigerSCCCompanyResponse.class));
+                .flatMap(response -> extractLookupResponse(response, companyReferenceId, ExigerSCCCompanyLookupResponse.class));
     }
 
     private Optional<JsonNode> executeLookup(String endpoint, String dataType) {
@@ -226,33 +213,24 @@ public class ExigerSCCService {
             }
             return Optional.of(response.getBody());
         } catch (HttpStatusCodeException ex) {
-            if (ex.getStatusCode() == HttpStatus.NOT_FOUND) {
+            if (ex.getStatusCode().is4xxClientError()) {
                 return Optional.empty();
             }
-            throw new ExigerServiceUnavailableException(
-                    "Exiger " + dataType + " lookup failed with status " + ex.getStatusCode(),
-                    ex
-            );
+            throw new ExigerServiceUnavailableException("Exiger " + dataType + " lookup failed", ex);
         } catch (RestClientException ex) {
             throw new ExigerServiceUnavailableException("Failed to call Exiger " + dataType + " endpoint", ex);
         }
     }
 
-    private <T> Optional<T> extractEntityById(JsonNode response, String key, String entityNodeName, Class<T> targetType) {
+    private <T> Optional<T> extractLookupResponse(JsonNode response, String key, Class<T> targetType) {
         if (response == null || key == null || key.isBlank()) {
             return Optional.empty();
         }
-        JsonNode value = response.get(key);
-        if (value == null || value.isNull()) {
+        if (!response.has(key) || response.get(key).isNull()) {
             return Optional.empty();
         }
 
-        JsonNode entityNode = value.has(entityNodeName) ? value.get(entityNodeName) : value;
-        if (entityNode == null || entityNode.isNull()) {
-            return Optional.empty();
-        }
-
-        return Optional.of(objectMapper.convertValue(entityNode, targetType));
+        return Optional.of(objectMapper.convertValue(response, targetType));
     }
 
     private HttpHeaders buildJsonHeaders(String accessToken) {
