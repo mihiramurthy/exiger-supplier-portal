@@ -13,7 +13,7 @@ function SignInButton({
 
   const handleClick = () => {
     if (authDisabled) {
-      router.push("/dashboard");
+      router.push("/work");
       return;
     }
 

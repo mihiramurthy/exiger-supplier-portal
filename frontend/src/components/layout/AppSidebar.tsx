@@ -13,6 +13,7 @@ import {
   LogOut,
   PackageSearch,
   Search,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ThemeMenuItems } from "@/components/layout/ThemeMenuItems";
 import { cn } from "@/lib/utils";
 
 type CurrentUser = {
@@ -46,6 +48,7 @@ const primaryRailItems: RailItem[] = [
   {
     title: "Manage",
     href: "/manage",
+    isActive: (pathname) => pathname === "/manage" || pathname.startsWith("/manage/"),
     icon: Boxes,
   },
   {
@@ -182,6 +185,10 @@ export function AppSidebar() {
     router.push(`${process.env.NEXT_PUBLIC_BACKEND_URL}/logout`);
   }, [authDisabled, router]);
 
+  const handleSettingsOpen = React.useCallback(() => {
+    router.push("/settings/account");
+  }, [router]);
+
   return (
     <aside className="fixed inset-y-0 left-0 z-30 flex w-20 flex-col border-r border-border bg-card px-3 py-4 md:w-[88px]">
       <div className="flex flex-col items-center gap-5">
@@ -255,6 +262,13 @@ export function AppSidebar() {
                 <p className="truncate text-xs text-muted-foreground">{emailLabel}</p>
               </div>
             </div>
+            <DropdownMenuSeparator />
+            <ThemeMenuItems />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={handleSettingsOpen}>
+              <Settings />
+              Settings
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={handleSignOut}>
               <LogOut />

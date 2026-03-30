@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .night *));
 
 @layer base {
   * {
@@ -118,6 +118,64 @@
   --shadow-lg: 0 0px 4.5px 1.5px hsl(0 0% 0% / 0.04), 0 4px 6px 0.5px hsl(0 0% 0% / 0.04);
   --shadow-xl: 0 0px 4.5px 1.5px hsl(0 0% 0% / 0.04), 0 8px 10px 0.5px hsl(0 0% 0% / 0.04);
   --shadow-2xl: 0 0px 4.5px 1.5px hsl(0 0% 0% / 0.1);
+}
+
+.night {
+  --background: oklch(0.1512 0.0264 259.7034);
+  --foreground: oklch(0.9534 0.0065 247.8962);
+  --card: oklch(0.2158 0.028 257.5296);
+  --card-foreground: oklch(0.9534 0.0065 247.8962);
+  --popover: oklch(0.2027 0.0285 258.3473);
+  --popover-foreground: oklch(0.9534 0.0065 247.8962);
+  --primary: oklch(0.7048 0.131 240.1078);
+  --primary-foreground: oklch(0.9854 0.0046 247.8577);
+  --secondary: oklch(0.2549 0.0233 255.8417);
+  --secondary-foreground: oklch(0.9283 0.0105 250.1792);
+  --muted: oklch(0.2247 0.0202 258.4924);
+  --muted-foreground: oklch(0.7624 0.0171 252.5468);
+  --accent: oklch(0.3091 0.0572 248.4088);
+  --accent-foreground: oklch(0.9386 0.0188 242.8264);
+  --destructive: oklch(0.6662 0.1809 21.6522);
+  --destructive-foreground: oklch(0.9854 0.0046 247.8577);
+  --border: oklch(0.3407 0.0282 256.2848);
+  --input: oklch(0.3407 0.0282 256.2848);
+  --ring: oklch(0.7048 0.131 240.1078);
+  --chart-1: oklch(0.7468 0.123 230.4993);
+  --chart-2: oklch(0.6885 0.1267 245.9033);
+  --chart-3: oklch(0.6322 0.1128 261.8156);
+  --chart-4: oklch(0.5751 0.101 272.5344);
+  --chart-5: oklch(0.5138 0.0844 281.0846);
+  --sidebar: oklch(0.1798 0.0257 258.8463);
+  --sidebar-foreground: oklch(0.9534 0.0065 247.8962);
+  --sidebar-primary: oklch(0.7048 0.131 240.1078);
+  --sidebar-primary-foreground: oklch(0.9854 0.0046 247.8577);
+  --sidebar-accent: oklch(0.3091 0.0572 248.4088);
+  --sidebar-accent-foreground: oklch(0.9386 0.0188 242.8264);
+  --sidebar-border: oklch(0.3407 0.0282 256.2848);
+  --sidebar-ring: oklch(0.7048 0.131 240.1078);
+  --font-sans: Inter, sans-serif;
+  --font-serif: Source Serif 4, serif;
+  --font-mono: JetBrains Mono, monospace;
+  --radius: 0.375rem;
+  --shadow-x: 0;
+  --shadow-y: 0px;
+  --shadow-blur: 4.5px;
+  --shadow-spread: 1.5px;
+  --shadow-opacity: 0.04;
+  --shadow-color: oklch(0 0 0);
+  --shadow-2xs: 0 0px 4.5px 1.5px hsl(222 84% 4% / 0.08);
+  --shadow-xs: 0 0px 4.5px 1.5px hsl(222 84% 4% / 0.08);
+  --shadow-sm:
+    0 0px 4.5px 1.5px hsl(222 84% 4% / 0.12), 0 1px 2px 0.5px hsl(222 84% 4% / 0.12);
+  --shadow:
+    0 0px 4.5px 1.5px hsl(222 84% 4% / 0.12), 0 1px 2px 0.5px hsl(222 84% 4% / 0.12);
+  --shadow-md:
+    0 0px 4.5px 1.5px hsl(222 84% 4% / 0.12), 0 2px 4px 0.5px hsl(222 84% 4% / 0.12);
+  --shadow-lg:
+    0 0px 4.5px 1.5px hsl(222 84% 4% / 0.16), 0 4px 6px 0.5px hsl(222 84% 4% / 0.16);
+  --shadow-xl:
+    0 0px 4.5px 1.5px hsl(222 84% 4% / 0.16), 0 8px 10px 0.5px hsl(222 84% 4% / 0.16);
+  --shadow-2xl: 0 0px 4.5px 1.5px hsl(222 84% 4% / 0.2);
 }
 
 @theme inline {

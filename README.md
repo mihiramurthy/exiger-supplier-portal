@@ -10,9 +10,15 @@ Run the full stack locally with Docker Desktop:
 
 The app will be available at:
 
-- Frontend: `http://localhost:3000`
-- Backend: `http://localhost:8080`
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Frontend: `http://localhost:3100`
+- Backend: `http://localhost:8181`
+- Swagger UI: `http://localhost:8181/swagger-ui.html`
+
+These defaults intentionally avoid common local collisions with other supplier projects. Override them when needed with:
+
+```bash
+SUPPLIER_PORTAL_FRONTEND_PORT=3000 SUPPLIER_PORTAL_BACKEND_PORT=8080 /Applications/Docker.app/Contents/Resources/bin/docker compose up --build -d
+```
 
 This Docker setup now defaults to a local mock-auth mode so the UI can load without Okta secrets. Override any defaults with shell env vars before starting the stack, for example:
 

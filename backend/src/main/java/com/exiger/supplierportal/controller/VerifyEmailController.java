@@ -48,9 +48,9 @@ public class VerifyEmailController {
     private final ClientSupplierService clientSupplierService;
     private final ApiTokenValidator apiTokenValidator;
 
-    /** Redirect target for the frontend dashboard after linking a user. */
-    @Value("${app.frontend.dashboard.url}")
-    private String dashboardUrl;
+    /** Redirect target for the frontend work page after linking a user. */
+    @Value("${app.frontend.work.url}")
+    private String workUrl;
 
     /** Redirect to the home page to catch errors during registration */
     @Value("${app.frontend.registrationError.url}")
@@ -108,9 +108,9 @@ public class VerifyEmailController {
      * @throws IOException if redirect fails
      */
     @Operation(summary = "Connect existing user to client–supplier relationship", description = "After Okta authentication, this endpoint validates the invitation token, retrieves the associated "
-            + "registration and client, creates a UserAccess link for the authenticated user, and redirects them to the dashboard.")
+            + "registration and client, creates a UserAccess link for the authenticated user, and redirects them to the work page.")
     @ApiResponses({
-            @ApiResponse(responseCode = "302", description = "User successfully linked and redirected to dashboard"),
+            @ApiResponse(responseCode = "302", description = "User successfully linked and redirected to work page"),
             @ApiResponse(responseCode = "400", description = "Invalid or expired registration token", content = @Content),
             @ApiResponse(responseCode = "401", description = "User not authenticated or session invalid", content = @Content),
             @ApiResponse(responseCode = "500", description = "Internal server error", content = @Content)
@@ -148,8 +148,8 @@ public class VerifyEmailController {
                 userAccessService.createUserAccess(userAccessRequest);
             } catch (Exception e) {
                 if (e.getMessage() != null && e.getMessage().contains("already exists")) {
-                    // Already connected - just go to dashboard
-                    response.sendRedirect(dashboardUrl);
+                    // Already connected - just go to the work page
+                    response.sendRedirect(workUrl);
                     return;
                 } else {
                     throw e;
@@ -159,8 +159,8 @@ public class VerifyEmailController {
             // Delete row from temp registration table
             registrationService.deleteRegistration(registrationToken);
 
-            // Once linked, redirect the user to the frontend dashboard
-            response.sendRedirect(dashboardUrl);
+            // Once linked, redirect the user to the frontend work page
+            response.sendRedirect(workUrl);
         } catch (Exception e) {
             // Log the full error for debugging
             System.err.println("Error connecting user: " + e.getMessage());

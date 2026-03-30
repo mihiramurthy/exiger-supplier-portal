@@ -34,8 +34,8 @@ public class SecurityConfig {
     @Value("${cors.allowed.origins}")
     private String corsAllowedOrigins;
 
-    @Value("${app.frontend.dashboard.url}")
-    private String dashboardUrl;
+    @Value("${app.frontend.work.url}")
+    private String workUrl;
 
     @Value("${app.frontend.url}")
     private String frontendUrl;
@@ -120,9 +120,9 @@ public class SecurityConfig {
     /**
      * Redirects user after successful Okta authentication.
      * If the user was attempting to access /api/verify-email/connect, redirects back to that endpoint
-     * to complete registration process. Otherwise, redirects to the frontend dashboard.
+     * to complete registration process. Otherwise, redirects to the frontend work page.
      * 
-     * @return AuthenticationSuccessHandler - redirecting user to /dashboard or /api/verify-email/connect endpoint
+     * @return AuthenticationSuccessHandler - redirecting user to /work or /api/verify-email/connect endpoint
      */
     @Bean
     public AuthenticationSuccessHandler customAuthenticationSuccessHandler() {
@@ -140,7 +140,7 @@ public class SecurityConfig {
                 }
             }
             
-            response.sendRedirect(dashboardUrl); // Redirect to frontend dashboard in all other cases
+            response.sendRedirect(workUrl); // Redirect to frontend work page in all other cases
         };
     }
 

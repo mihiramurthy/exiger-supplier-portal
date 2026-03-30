@@ -9,8 +9,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { fetchWithAuthClient } from "@/lib/fetch.client";
+import { ThemeMenuItems } from "@/components/layout/ThemeMenuItems";
 import { Button } from "../ui/button";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, Settings } from "lucide-react";
 
 type CurrentUser = {
   userEmail: string;
@@ -67,6 +68,10 @@ function CustomerDropdown() {
     router.push(`${process.env.NEXT_PUBLIC_BACKEND_URL}/logout`);
   }, [authDisabled, router]);
 
+  const handleSettingsOpen = React.useCallback(() => {
+    router.push("/settings/account");
+  }, [router]);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -95,6 +100,13 @@ function CustomerDropdown() {
             <p className="truncate text-xs text-muted-foreground">{emailLabel}</p>
           </div>
         </div>
+        <DropdownMenuSeparator />
+        <ThemeMenuItems />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={handleSettingsOpen}>
+          <Settings className="h-4 w-4" />
+          Settings
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={handleSignOut}>
           <LogOut className="h-4 w-4" />

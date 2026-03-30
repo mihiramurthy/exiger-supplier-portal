@@ -21,4 +21,4 @@ cors.allowed.origins=http://localhost:3000,http://localhost:8080
 
 # Frontend URLs for Tests
 app.frontend.url=http://localhost:3000
-app.frontend.dashboard.url=http://localhost:3000/dashboard
+app.frontend.work.url=http://localhost:3000/work

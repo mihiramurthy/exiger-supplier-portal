@@ -92,7 +92,8 @@ const acceptedExtensions = [
 const acceptedExtensionSet = new Set<string>(acceptedExtensions);
 const acceptedFileTypesLabel = acceptedExtensions.join(", ");
 const acceptedFileTypesAttribute = acceptedExtensions.map((extension) => `.${extension}`).join(",");
-const filesStorageKey = "supplier-portal-files-v1";
+const filesStorageKey = "supplier-portal-files-v2";
+const legacyFilesStorageKeys = ["supplier-portal-files-v1"] as const;
 
 function createLocalId(prefix: string) {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -178,6 +179,10 @@ function loadPersistedFilesState(): PersistedFilesState {
   }
 
   try {
+    legacyFilesStorageKeys.forEach((storageKey) => {
+      window.localStorage.removeItem(storageKey);
+    });
+
     const rawState = window.localStorage.getItem(filesStorageKey);
 
     if (!rawState) {

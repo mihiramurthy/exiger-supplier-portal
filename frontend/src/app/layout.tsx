@@ -28,6 +28,7 @@ export default function RootLayout({
           attribute="class"
           defaultTheme="system"
           storageKey="supplierPortalTheme"
+          themes={["light", "dark", "night"]}
           enableSystem
           disableTransitionOnChange
         >

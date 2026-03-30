@@ -21,7 +21,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = { "app.frontend.dashboard.url=https://frontend.test/dashboard", "api.token=test-token-123"})
+@SpringBootTest(properties = { "app.frontend.work.url=https://frontend.test/work", "api.token=test-token-123"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class VerifyEmailControllerTest {

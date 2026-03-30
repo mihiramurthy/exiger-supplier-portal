@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/dashboard/:path*",
+        destination: "/work",
+        permanent: true,
+      },
+      {
         source: "/tasks/:path*",
         destination: "/work/:path*",
         permanent: true,

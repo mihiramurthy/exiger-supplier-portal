@@ -23,6 +23,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class DemoDataConfig {
 
+    private static final String DEFAULT_MOCK_USER_EMAIL = "suchit.gupta@suppliercorp.com";
+    private static final String LEGACY_MOCK_USER_EMAIL = "devsupplier@example.com";
+
     private static final List<ClientSeed> DEMO_CLIENTS = List.of(
         new ClientSeed("test-client-1", "Amazon"),
         new ClientSeed(clientIdFor("Credit Suisse Group"), "Credit Suisse Group"),
@@ -80,7 +83,7 @@ public class DemoDataConfig {
         return args -> {
             String mockUserEmail = environment.getProperty(
                 "app.auth.mock-user-email",
-                "devsupplier@example.com");
+                DEFAULT_MOCK_USER_EMAIL);
 
             for (ClientSeed seed : DEMO_CLIENTS) {
                 upsertClient(clientRepository, seed);
@@ -89,11 +92,13 @@ public class DemoDataConfig {
             Client client = clientRepository.findById("test-client-1")
                 .orElseThrow(() -> new IllegalStateException("Expected seed client test-client-1 to exist"));
 
+            removeLegacyMockUser(userAccountRepository, userAccessRepository, mockUserEmail);
+
             UserAccount userAccount = userAccountRepository.findByUserEmail(mockUserEmail).orElseGet(() -> {
                 UserAccount newUser = new UserAccount();
                 newUser.setUserEmail(mockUserEmail);
-                newUser.setFirstName("Local");
-                newUser.setLastName("Supplier");
+                newUser.setFirstName(deriveNamePart(mockUserEmail, 0, "Local"));
+                newUser.setLastName(deriveNamePart(mockUserEmail, 1, "Supplier"));
                 return userAccountRepository.save(newUser);
             });
 
@@ -139,6 +144,43 @@ public class DemoDataConfig {
             .replace("&", " and ")
             .replaceAll("[^a-z0-9]+", "-")
             .replaceAll("(^-+|-+$)", "");
+    }
+
+    private static void removeLegacyMockUser(
+        UserAccountRepository userAccountRepository,
+        UserAccessRepository userAccessRepository,
+        String mockUserEmail
+    ) {
+        if (LEGACY_MOCK_USER_EMAIL.equalsIgnoreCase(mockUserEmail)) {
+            return;
+        }
+
+        userAccountRepository.findByUserEmail(LEGACY_MOCK_USER_EMAIL).ifPresent(legacyUser -> {
+            List<UserAccess> legacyAccessRecords =
+                userAccessRepository.findAllByUserAccount_UserEmail(LEGACY_MOCK_USER_EMAIL);
+
+            if (!legacyAccessRecords.isEmpty()) {
+                userAccessRepository.deleteAll(legacyAccessRecords);
+            }
+
+            userAccountRepository.delete(legacyUser);
+        });
+    }
+
+    private static String deriveNamePart(String userEmail, int index, String fallback) {
+        if (userEmail == null || userEmail.isBlank()) {
+            return fallback;
+        }
+
+        String localPart = userEmail.split("@")[0];
+        String[] tokens = localPart.split("[._-]+");
+
+        if (tokens.length <= index || tokens[index].isBlank()) {
+            return fallback;
+        }
+
+        String token = tokens[index];
+        return Character.toUpperCase(token.charAt(0)) + token.substring(1);
     }
 
     private record ClientSeed(String clientId, String clientName) {}
