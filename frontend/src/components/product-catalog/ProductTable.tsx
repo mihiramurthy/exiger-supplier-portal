@@ -1,35 +1,46 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompany } from "@/components/context/CompanyContext";
-import { ChevronDown, Filter } from "lucide-react";
+import { ChevronDown, ChevronRight, Filter } from "lucide-react";
 
 type RiskLevel = "Low" | "Medium" | "High" | "Critical";
+
+interface ClientProduct {
+  clientName: string;
+  madeProduct: string;
+}
 
 interface Product {
   id: string;
   name: string;
-  category: string;
-  supplier: string;
-  riskLevel: RiskLevel;
-  lastUpdated: string;
+  type: string;
+  clientCount: number;
+  productCount: number;
+  risk: RiskLevel;
+  clients: ClientProduct[];
 }
 
 const mockProducts: Product[] = [
-  { id: "1", name: "Part F95-OT65", category: "Mechanical", supplier: "Hilton", riskLevel: "Low", lastUpdated: "2025-11-01" },
-  { id: "2", name: "Part AD1-2-12", category: "Electrical", supplier: "McDonald's", riskLevel: "High", lastUpdated: "2025-11-05" },
-  { id: "3", name: "Part ZX3-4-56", category: "Hydraulic", supplier: "Tesco", riskLevel: "Medium", lastUpdated: "2025-10-28" },
-  { id: "4", name: "Part QW7-8-90", category: "Mechanical", supplier: "Tesco", riskLevel: "Critical", lastUpdated: "2025-11-10" },
-  { id: "5", name: "Part TR2-1-44", category: "Electrical", supplier: "Hilton", riskLevel: "Low", lastUpdated: "2025-11-12" },
-  { id: "6", name: "Part BN9-3-21", category: "Structural", supplier: "McDonald's", riskLevel: "Medium", lastUpdated: "2025-10-30" },
-  { id: "7", name: "Part KL4-7-88", category: "Hydraulic", supplier: "Tesco", riskLevel: "High", lastUpdated: "2025-11-08" },
-  { id: "8", name: "Part MX6-5-33", category: "Structural", supplier: "Hilton", riskLevel: "Critical", lastUpdated: "2025-11-03" },
+  { id: "1", name: "Front Pocket", type: "Metal", clientCount: 3, productCount: 5, risk: "High", clients: [{ clientName: "Hilton", madeProduct: "Luggage" }, { clientName: "Tesco", madeProduct: "Backpack" }, { clientName: "McDonald's", madeProduct: "Carrying Case" }] },
+  { id: "2", name: "Zipper", type: "Nylon", clientCount: 3, productCount: 5, risk: "High", clients: [{ clientName: "Hilton", madeProduct: "Purse" }, { clientName: "Tesco", madeProduct: "Backpack" }, { clientName: "McDonald's", madeProduct: "Jacket" }] },
+  { id: "3", name: "Sheet", type: "Cotton", clientCount: 2, productCount: 3, risk: "Low", clients: [{ clientName: "Hilton", madeProduct: "Bed sheet" }, { clientName: "Tesco", madeProduct: "Pillowcase" }] },
+  { id: "4", name: "Pillow", type: "Foam", clientCount: 2, productCount: 4, risk: "High", clients: [{ clientName: "Hilton", madeProduct: "Pillowcase" }, { clientName: "McDonald's", madeProduct: "Cushion" }] },
+  { id: "5", name: "Button", type: "Plastic", clientCount: 1, productCount: 2, risk: "Low", clients: [{ clientName: "Tesco", madeProduct: "Shirt" }] },
+  { id: "6", name: "Strap", type: "Leather", clientCount: 3, productCount: 6, risk: "Medium", clients: [{ clientName: "Hilton", madeProduct: "Bag" }, { clientName: "Tesco", madeProduct: "Watch Band" }, { clientName: "McDonald's", madeProduct: "Belt" }] },
 ];
 
 const riskLevelStyles: Record<RiskLevel, string> = {
-  Low: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
-  Medium: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400",
-  High: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400",
-  Critical: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
+  Low: "text-green-500",
+  Medium: "text-yellow-500",
+  High: "text-red-500",
+  Critical: "text-red-700",
+};
+
+const riskDotStyles: Record<RiskLevel, string> = {
+  Low: "bg-green-500",
+  Medium: "bg-yellow-500",
+  High: "bg-red-500",
+  Critical: "bg-red-700",
 };
 
 const riskLevels: RiskLevel[] = ["Low", "Medium", "High", "Critical"];
@@ -39,73 +50,67 @@ export default function ProductTable() {
   const navigate = useNavigate();
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedRisk, setSelectedRisk] = useState<RiskLevel | null>(null);
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [expandedClients, setExpandedClients] = useState<Set<string>>(new Set());
 
   const handleClientChange = async (companyId: string) => {
     await setSelectedCompany(companyId);
     navigate("/dashboard");
   };
 
-  const filteredProducts = selectedRisk
-    ? mockProducts.filter((p) => p.riskLevel === selectedRisk)
-    : mockProducts;
+  const toggleRow = (id: string) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        setExpandedClients((prevClients) => {
+          const nextClients = new Set(prevClients);
+          mockProducts.find((p) => p.id === id)?.clients.forEach((_, i) => nextClients.delete(`${id}-${i}`));
+          return nextClients;
+        });
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
 
-  const selectedCompanyName =
-    selectedCompanyId === "DEFAULT"
-      ? "All Customers"
-      : relationships.find((r) => r.clientId === selectedCompanyId)?.supplierName ?? selectedCompanyId;
+  const toggleClient = (key: string) => {
+    setExpandedClients((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const filteredProducts = selectedRisk ? mockProducts.filter((p) => p.risk === selectedRisk) : mockProducts;
 
   return (
     <div className="flex h-full w-full flex-col gap-6 p-6">
-      {/* Header Row */}
       <div className="flex items-center justify-between">
         <h1 className="text-4xl font-bold tracking-tight">Product Catalog</h1>
-
         <div className="flex items-center gap-3">
-          {/* Client Switcher */}
           <div className="relative">
-            <select
-              className="appearance-none rounded-lg border border-border bg-background px-5 py-3 pr-10 text-base font-medium text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
-              value={selectedCompanyId}
-              onChange={(e) => handleClientChange(e.target.value)}
-            >
+            <select className="appearance-none rounded-lg border border-border bg-background px-5 py-3 pr-10 text-base font-medium text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer" value={selectedCompanyId} onChange={(e) => handleClientChange(e.target.value)}>
               <option value="DEFAULT">All Customers</option>
-              {relationships.map((r) => (
-                <option key={r.clientId} value={r.clientId}>
-                  {r.supplierName}
-                </option>
-              ))}
+              {relationships.map((r) => (<option key={r.clientId} value={r.clientId}>{r.supplierName}</option>))}
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
           </div>
-
-          {/* Filter Button */}
           <div className="relative">
-            <button
-              onClick={() => setFilterOpen((prev) => !prev)}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-5 py-3 text-base font-medium text-foreground shadow-sm hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary"
-            >
+            <button onClick={() => setFilterOpen((prev) => !prev)} className="flex items-center gap-2 rounded-lg border border-border bg-background px-5 py-3 text-base font-medium text-foreground shadow-sm hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary">
               <Filter className="h-5 w-5" />
               {selectedRisk ? `Risk: ${selectedRisk}` : "Filter by Risk"}
               <ChevronDown className={`h-4 w-4 transition-transform ${filterOpen ? "rotate-180" : ""}`} />
             </button>
-
             {filterOpen && (
               <div className="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-border bg-background shadow-lg overflow-hidden">
-                <button
-                  onClick={() => { setSelectedRisk(null); setFilterOpen(false); }}
-                  className={`w-full px-4 py-3 text-left text-base hover:bg-muted transition-colors ${selectedRisk === null ? "font-semibold text-primary" : ""}`}
-                >
-                  All Risk Levels
-                </button>
+                <button onClick={() => { setSelectedRisk(null); setFilterOpen(false); }} className={`w-full px-4 py-3 text-left text-base hover:bg-muted transition-colors ${selectedRisk === null ? "font-semibold text-primary" : ""}`}>All Risk Levels</button>
                 {riskLevels.map((level) => (
-                  <button
-                    key={level}
-                    onClick={() => { setSelectedRisk(level); setFilterOpen(false); }}
-                    className={`w-full px-4 py-3 text-left text-base hover:bg-muted transition-colors flex items-center gap-2 ${selectedRisk === level ? "font-semibold text-primary" : ""}`}
-                  >
-                    <span className={`inline-block px-2 py-0.5 rounded-full text-sm font-semibold ${riskLevelStyles[level]}`}>
-                      {level}
-                    </span>
+                  <button key={level} onClick={() => { setSelectedRisk(level); setFilterOpen(false); }} className={`w-full px-4 py-3 text-left text-base hover:bg-muted transition-colors flex items-center gap-2 ${selectedRisk === level ? "font-semibold text-primary" : ""}`}>
+                    <span className={`inline-block h-2.5 w-2.5 rounded-full ${riskDotStyles[level]}`} />
+                    <span className={riskLevelStyles[level]}>{level}</span>
                   </button>
                 ))}
               </div>
@@ -114,70 +119,66 @@ export default function ProductTable() {
         </div>
       </div>
 
-      {/* Active filter indicator */}
       {selectedRisk && (
         <div className="flex items-center gap-2 text-base text-muted-foreground">
           <span>Showing products with risk level:</span>
-          <span className={`px-3 py-1 rounded-full text-sm font-semibold ${riskLevelStyles[selectedRisk]}`}>
+          <span className={`flex items-center gap-1.5 font-semibold ${riskLevelStyles[selectedRisk]}`}>
+            <span className={`inline-block h-2.5 w-2.5 rounded-full ${riskDotStyles[selectedRisk]}`} />
             {selectedRisk}
           </span>
-          <button
-            onClick={() => setSelectedRisk(null)}
-            className="ml-1 text-sm text-primary hover:underline"
-          >
-            Clear
-          </button>
+          <button onClick={() => setSelectedRisk(null)} className="ml-1 text-sm text-primary hover:underline">Clear</button>
         </div>
       )}
 
-      {/* Table */}
       <div className="w-full overflow-hidden rounded-xl border border-border shadow-sm">
         <table className="w-full text-base">
           <thead>
             <tr className="border-b border-border bg-muted/50">
-              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">
-                Product Name
-              </th>
-              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">
-                Category
-              </th>
-              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">
-                Supplier
-              </th>
-              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">
-                Risk Level
-              </th>
-              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">
-                Last Updated
-              </th>
+              <th className="w-10 px-4 py-5" />
+              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">Product Name</th>
+              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">Type</th>
+              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">Client</th>
+              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">Products</th>
+              <th className="px-6 py-5 text-left text-base font-semibold text-muted-foreground uppercase tracking-wide">Risk</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {filteredProducts.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-6 py-16 text-center text-lg text-muted-foreground">
-                  No products match the selected risk level.
-                </td>
-              </tr>
+              <tr><td colSpan={6} className="px-6 py-16 text-center text-lg text-muted-foreground">No products match the selected risk level.</td></tr>
             ) : (
               filteredProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="px-6 py-5 text-base font-semibold text-blue-500 hover:text-blue-400 cursor-pointer">
-                    {product.name}
-                  </td>
-                  <td className="px-6 py-5 text-base text-foreground">{product.category}</td>
-                  <td className="px-6 py-5 text-base text-foreground">{product.supplier}</td>
-                  <td className="px-6 py-5">
-                    <span className={`px-3 py-1.5 rounded-full text-sm font-semibold ${riskLevelStyles[product.riskLevel]}`}>
-                      {product.riskLevel}
-                    </span>
-                  </td>
-                  <td className="px-6 py-5 text-base text-muted-foreground">
-                    {new Date(product.lastUpdated).toLocaleDateString("en-US", {
-                      month: "short", day: "numeric", year: "numeric",
-                    })}
-                  </td>
-                </tr>
+                <>
+                  <tr key={product.id} className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => toggleRow(product.id)}>
+                    <td className="px-4 py-5 text-muted-foreground">{expandedRows.has(product.id) ? <ChevronDown className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}</td>
+                    <td className="px-6 py-5 text-base font-semibold text-foreground">{product.name}</td>
+                    <td className="px-6 py-5 text-base text-foreground">{product.type}</td>
+                    <td className="px-6 py-5 text-base text-muted-foreground">{product.clientCount} Clients</td>
+                    <td className="px-6 py-5 text-base text-muted-foreground">{product.productCount} Products</td>
+                    <td className="px-6 py-5"><span className={`flex items-center gap-2 text-base font-semibold ${riskLevelStyles[product.risk]}`}><span className={`inline-block h-2.5 w-2.5 rounded-full ${riskDotStyles[product.risk]}`} />{product.risk}</span></td>
+                  </tr>
+                  {expandedRows.has(product.id) && product.clients.map((client, clientIdx) => {
+                    const clientKey = `${product.id}-${clientIdx}`;
+                    return (
+                      <>
+                        <tr key={clientKey} className="bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer" onClick={() => toggleClient(clientKey)}>
+                          <td className="px-4 py-4" />
+                          <td className="px-6 py-4 pl-12 text-base font-medium text-foreground" colSpan={5}>
+                            <span className="flex items-center gap-2">
+                              {expandedClients.has(clientKey) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                              {client.clientName}
+                            </span>
+                          </td>
+                        </tr>
+                        {expandedClients.has(clientKey) && (
+                          <tr key={`${clientKey}-product`} className="bg-muted/10">
+                            <td className="px-4 py-3" />
+                            <td className="px-6 py-3 pl-20 text-base text-muted-foreground" colSpan={5}>■ {client.madeProduct}</td>
+                          </tr>
+                        )}
+                      </>
+                    );
+                  })}
+                </>
               ))
             )}
           </tbody>
