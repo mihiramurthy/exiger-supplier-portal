@@ -1,4 +1,4 @@
-package com.exiger.supplierportal.controller;
+package com.exiger.supplierportal.controller.exiger;
 
 
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerThirdPartyDataResponse;
@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Pattern;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Exiger API", description = "Operations for accessing Exiger third-party reports")
 @RestController
 @RequestMapping("/api/exiger")
+@Validated
 @RequiredArgsConstructor
 public class ExigerThirdPartyController {
 

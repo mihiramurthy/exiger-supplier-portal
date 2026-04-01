@@ -1,12 +1,13 @@
 package com.exiger.supplierportal.service.exiger;
 
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyReponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentResponse;
-import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -18,11 +19,19 @@ import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
-@Service
+@Service("exigerSccExigerService")
 @RequiredArgsConstructor
+@Slf4j
 public class ExigerSCCService {
 
     private final RestTemplate restTemplate;
@@ -32,29 +41,165 @@ public class ExigerSCCService {
     @Value("${exiger.api.base-url}")
     private String exigerApiBaseUrl;
 
+    @Value("${exiger.scc.product-service-url}")
+    private String productServiceUrl;
+
     @Value("${exiger.component.base-url:${exiger.api.base-url}}")
     private String exigerComponentBaseUrl;
 
     @Value("${exiger.company.base-url:${exiger.api.base-url}}")
     private String exigerCompanyBaseUrl;
 
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    // TODO: This endpoint may not use the same auth service
+    // May need to create a separate auth service for SCC if it uses a different token or authentication method
+    private final ExigerAuthService exigerAuthService;
 
-    public Optional<ExigerSCCComponentResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
+    public ResponseEntity<Map<String, Object>> getNodeId(String clientId) {
+        try {
+            String url = productServiceUrl + "/v1/client/" + clientId + "/Product";
+
+            Map<String, Object> requestBody = new HashMap<>();
+            String jsonBody = objectMapper.writeValueAsString(requestBody);
+
+            String accessToken = exigerAuthService.getExigerAuthToken().getAccessToken();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + accessToken)
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> responseBody = objectMapper.readValue(response.body(), Map.class);
+
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> dataArray = (List<Map<String, Object>>) responseBody.get("data");
+            List<Map<String, Object>> nodeIds = new ArrayList<>();
+
+            if (dataArray != null) {
+                for (Map<String, Object> item : dataArray) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> node = (Map<String, Object>) item.get("node");
+                    if (node != null && node.containsKey("nodeId")) {
+                        Map<String, Object> nodeEntry = new HashMap<>();
+                        nodeEntry.put("nodeId", node.get("nodeId"));
+                        nodeIds.add(nodeEntry);
+                    }
+                }
+            }
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("data", nodeIds);
+
+            return ResponseEntity.status(response.statusCode()).body(result);
+        } catch (Exception exception) {
+            log.error("Failed to retrieve node IDs for clientId={}", clientId, exception);
+            Map<String, Object> errorResponse = new HashMap<>();
+            errorResponse.put("error", "Failed to call Product Service");
+            errorResponse.put("message", "An internal error occurred while retrieving node IDs");
+            return ResponseEntity.internalServerError().body(errorResponse);
+        }
+    }
+
+    public List<String> getProductNodeIds(String clientId) {
+        String token = exigerAuthService.getExigerAuthToken().getAccessToken();
+        String url = productServiceUrl + "/v1/client/" + clientId + "/PRODUCT";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(token);
+        headers.setContentType(MediaType.APPLICATION_JSON);
+
+        HttpEntity<String> request = new HttpEntity<>("{}", headers);
+
+        ResponseEntity<JsonNode> response = restTemplate.exchange(
+            url,
+            HttpMethod.GET,
+            request,
+            JsonNode.class
+        );
+
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new RuntimeException("Failed to fetch product nodes: " + response.getStatusCode());
+        }
+
+        List<String> nodeIds = new ArrayList<>();
+        JsonNode data = response.getBody().get("data");
+
+        if (data != null && data.isArray()) {
+            for (JsonNode item : data) {
+                JsonNode node = item.get("node");
+                if (node != null && node.has("nodeId")) {
+                    nodeIds.add(node.get("nodeId").asText());
+                }
+            }
+        }
+
+        return nodeIds;
+    }
+
+    public List<String> getReferenceIds(String clientId, List<String> nodeIds) {
+        String token = exigerAuthService.getExigerAuthToken().getAccessToken();
+        List<String> referenceIds = new ArrayList<>();
+
+        for (String nodeId : nodeIds) {
+            String url = productServiceUrl + "/v1/client/" + clientId + "/PRODUCT/targetNodes?sourceNodeId=" + nodeId;
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(token);
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<String> request = new HttpEntity<>("{}", headers);
+
+            ResponseEntity<JsonNode> response = restTemplate.exchange(
+                url,
+                HttpMethod.GET,
+                request,
+                JsonNode.class
+            );
+
+            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+                throw new RuntimeException("Failed to fetch target nodes for nodeId: " + nodeId);
+            }
+
+            JsonNode targetNodesEdges = response.getBody().get("targetNodesEdges");
+
+            if (targetNodesEdges != null && targetNodesEdges.isArray()) {
+                for (JsonNode edge : targetNodesEdges) {
+                    JsonNode node = edge.get("node");
+                    if (node != null) {
+                        String nodeType = node.has("nodeType") ? node.get("nodeType").asText() : "";
+                        if (("Company".equalsIgnoreCase(nodeType) || "Component".equalsIgnoreCase(nodeType))
+                            && node.hasNonNull("referenceId")) {
+                            referenceIds.add(node.get("referenceId").asText());
+                        }
+                    }
+                }
+            }
+        }
+
+        return referenceIds;
+    }
+
+    public Optional<ExigerSCCComponentLookupResponse> getComponentByReferenceId(String clientId, String componentReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerComponentBaseUrl) + "/v1/client/" + clientId + "/components/" + componentReferenceId;
         return executeLookup(endpoint, "component")
-                .flatMap(response -> extractEntityById(response, componentReferenceId, "component", ExigerSCCComponentResponse.class));
+                .flatMap(response -> extractLookupResponse(response, componentReferenceId, ExigerSCCComponentLookupResponse.class));
     }
 
-    public Optional<ExigerSCCLocationResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
+    public Optional<ExigerSCCLocationLookupResponse> getLocationByReferenceId(String clientId, String locationReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/location/" + locationReferenceId;
         return executeLookup(endpoint, "location")
-                .flatMap(response -> extractEntityById(response, locationReferenceId, "location", ExigerSCCLocationResponse.class));
+                .flatMap(response -> extractLookupResponse(response, locationReferenceId, ExigerSCCLocationLookupResponse.class));
     }
 
-    public Optional<ExigerSCCCompanyReponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
+    public Optional<ExigerSCCCompanyLookupResponse> getCompanyByReferenceId(String clientId, String companyReferenceId) {
         String endpoint = getRequiredBaseUrl(exigerCompanyBaseUrl) + "/v1/client/" + clientId + "/company/" + companyReferenceId;
         return executeLookup(endpoint, "company")
-                .flatMap(response -> extractEntityById(response, companyReferenceId, "company", ExigerSCCCompanyReponse.class));
+                .flatMap(response -> extractLookupResponse(response, companyReferenceId, ExigerSCCCompanyLookupResponse.class));
     }
 
     private Optional<JsonNode> executeLookup(String endpoint, String dataType) {
@@ -77,21 +222,15 @@ public class ExigerSCCService {
         }
     }
 
-    private <T> Optional<T> extractEntityById(JsonNode response, String key, String entityNodeName, Class<T> targetType) {
+    private <T> Optional<T> extractLookupResponse(JsonNode response, String key, Class<T> targetType) {
         if (response == null || key == null || key.isBlank()) {
             return Optional.empty();
         }
-        JsonNode value = response.get(key);
-        if (value == null || value.isNull()) {
+        if (!response.has(key) || response.get(key).isNull()) {
             return Optional.empty();
         }
 
-        JsonNode entityNode = value.has(entityNodeName) ? value.get(entityNodeName) : value;
-        if (entityNode == null || entityNode.isNull()) {
-            return Optional.empty();
-        }
-
-        return Optional.of(objectMapper.convertValue(entityNode, targetType));
+        return Optional.of(objectMapper.convertValue(response, targetType));
     }
 
     private HttpHeaders buildJsonHeaders(String accessToken) {
