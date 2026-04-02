@@ -25,6 +25,6 @@ public class UserAccountRequest {
     @NotBlank
     private String lastName;
 
-    @Schema(description = "Optional account-level global role", example = "SUPER_ADMIN")
+    @Schema(description = "Optional account-level global role", example = "GLOBAL_ADMIN")
     private GlobalRole globalRole;
 }

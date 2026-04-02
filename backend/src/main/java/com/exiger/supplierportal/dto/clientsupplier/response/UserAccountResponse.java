@@ -19,6 +19,6 @@ public class UserAccountResponse {
     @Schema(description = "Last name of user", example = "Doe")
     private String lastName;
 
-    @Schema(description = "Account-level global role", example = "SUPER_ADMIN")
+    @Schema(description = "Account-level global role", example = "GLOBAL_ADMIN")
     private GlobalRole globalRole;
 }

@@ -40,6 +40,15 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, String
     Optional<UserAccount> findByUserEmail(String userEmail);
 
     /**
+     * Retrieve the account-level global role for a user.
+     *
+     * @param userEmail user email
+     * @return global role if present
+     */
+    @Query("SELECT u.globalRole FROM UserAccount u WHERE u.userEmail = :userEmail")
+    Optional<GlobalRole> findGlobalRoleByUserEmail(String userEmail);
+
+    /**
      * Check whether a user has the provided global role.
      *
      * @param userEmail user email

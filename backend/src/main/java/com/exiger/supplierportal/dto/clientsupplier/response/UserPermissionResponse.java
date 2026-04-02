@@ -40,7 +40,7 @@ public class UserPermissionResponse {
     @Schema(description = "Permission level/role of the user", example = "ADMIN")
     private UserRole userRole;
 
-    @Schema(description = "Account-level global role", example = "SUPER_ADMIN")
+    @Schema(description = "Account-level global role", example = "GLOBAL_ADMIN")
     private GlobalRole globalRole;
 }
 

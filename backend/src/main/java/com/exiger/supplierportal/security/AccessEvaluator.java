@@ -23,8 +23,8 @@ public class AccessEvaluator {
     private final ClientSupplierRepository clientSupplierRepository;
     private final UserAccountRepository userAccountRepository;
 
-    private boolean hasGlobalRole(String userEmail, GlobalRole role) {
-        return userAccountRepository.existsByUserEmailAndGlobalRole(userEmail, role);
+    private GlobalRole getGlobalRole(String userEmail) {
+        return userAccountRepository.findGlobalRoleByUserEmail(userEmail).orElse(null);
     }
     
     /**
@@ -42,15 +42,17 @@ public class AccessEvaluator {
         }
 
         String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        GlobalRole globalRole = getGlobalRole(userEmail);
 
-        if (hasGlobalRole(userEmail, GlobalRole.DEACTIVATED)) {
+        if (globalRole == GlobalRole.DEACTIVATED) {
             return false;
         }
 
-        if (hasGlobalRole(userEmail, GlobalRole.SUPER_ADMIN)) {
-            return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_Id(
+        if (globalRole == GlobalRole.GLOBAL_ADMIN) {
+            return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
                 userEmail,
-                clientSupplierId
+                clientSupplierId,
+                UserRole.INACTIVE
             );
         }
         
@@ -76,12 +78,13 @@ public class AccessEvaluator {
         }
 
         String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        GlobalRole globalRole = getGlobalRole(userEmail);
 
-        if (hasGlobalRole(userEmail, GlobalRole.DEACTIVATED)) {
+        if (globalRole == GlobalRole.DEACTIVATED) {
             return false;
         }
 
-        return !userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+        return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
             userEmail,
             clientSupplierId,
             UserRole.INACTIVE
