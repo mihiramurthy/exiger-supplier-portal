@@ -2,9 +2,13 @@ package com.exiger.supplierportal.model.aboutpage;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Data
@@ -42,4 +46,56 @@ public class SupplierAboutPageProfile {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToOne(mappedBy = "profile", fetch = FetchType.LAZY)
+    private SupplierLegalIdentity legalIdentity;
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToOne(mappedBy = "profile", fetch = FetchType.LAZY)
+    private SupplierServiceProductClassification serviceProductClassification;
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierCapability> capabilities = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierCorporateStructureEntry> corporateStructureEntries = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierTechnicalDepth> technicalDepths = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierCriticalityFactor> criticalityFactors = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierDomainWeightedScore> domainWeightedScores = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierRiskAssessment> riskAssessments = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierInherentResidualRisk> inherentResidualRisks = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierOperationalResilienceControl> operationalResilienceControls = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierFourthPartyExposure> fourthPartyExposures = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierMonitoringFramework> monitoringFramework = new HashSet<>();
+
+    @ToString.Exclude @EqualsAndHashCode.Exclude
+    @OneToMany(mappedBy = "profile", fetch = FetchType.LAZY)
+    private Set<SupplierMitigationPlanItem> mitigationPlanItems = new HashSet<>();
 }
