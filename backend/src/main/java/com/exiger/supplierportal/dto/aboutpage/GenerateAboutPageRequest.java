@@ -23,7 +23,10 @@ public class GenerateAboutPageRequest {
     private Integer pageLimit;
 
     /**
-     * Optional JSON string from another system (e.g. Exiger API). Merged with scrape data by the LLM.
+     * Optional JSON string from another system. Shown to the LLM after entity resolution results.
      */
     private String externalSupplierDataJson;
+
+    /** When true, persist profile + legal identity + UBOs for {@link #supplierId} after generation. */
+    private Boolean save;
 }

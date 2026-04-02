@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 public class SupplierAboutPagePromptBuilder {
 
     private static final String SYSTEM_PROMPT = """
-        You are a supplier due-diligence assistant. Combine the provided WEBSITE SCRAPE DATA with the optional EXTERNAL SUPPLIER DATA (JSON from another system).
-        Produce a single JSON object that matches the schema below. Use only information supported by the inputs; where unknown, use null or omit empty arrays.
+        You are a supplier due-diligence assistant. Combine WEBSITE SCRAPE DATA, ENTITY RESOLUTION LOOKUP JSON (Exiger entity matches when present), and optional ADDITIONAL EXTERNAL JSON.
+        Prefer authoritative identifiers and names from entity resolution when they align with the website. Produce a single JSON object that matches the schema below; where unknown, use null or omit empty arrays.
         Do not invent registration numbers, DUNS, tax IDs, or sanctions outcomes unless explicitly present in the inputs.
         Arrays should contain objects with the field names exactly as listed. Use camelCase keys.
 
@@ -52,7 +52,11 @@ public class SupplierAboutPagePromptBuilder {
         return SYSTEM_PROMPT;
     }
 
-    public String buildUserPrompt(String supplierId, WebsiteScrapeResult scrape, String externalSupplierDataJson) {
+    public String buildUserPrompt(
+            String supplierId,
+            WebsiteScrapeResult scrape,
+            String entityResolutionSearchJson,
+            String additionalExternalSupplierDataJson) {
         String scrapeJson;
         try {
             scrapeJson = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(scrape);
@@ -60,16 +64,22 @@ public class SupplierAboutPagePromptBuilder {
             throw new IllegalStateException("Failed to serialize scrape result", e);
         }
 
-        String externalSection = (externalSupplierDataJson == null || externalSupplierDataJson.isBlank())
+        String entitySection = (entityResolutionSearchJson == null || entityResolutionSearchJson.isBlank())
+            ? "(none — lookup skipped or no results)"
+            : entityResolutionSearchJson.trim();
+
+        String additionalSection = (additionalExternalSupplierDataJson == null || additionalExternalSupplierDataJson.isBlank())
             ? "(none provided)"
-            : externalSupplierDataJson.trim();
+            : additionalExternalSupplierDataJson.trim();
 
         StringBuilder sb = new StringBuilder();
         sb.append("supplierId: ").append(supplierId).append("\n\n");
         sb.append("=== WEBSITE SCRAPE DATA (JSON) ===\n");
         sb.append(scrapeJson).append("\n\n");
-        sb.append("=== EXTERNAL SUPPLIER DATA (JSON or text; may be empty) ===\n");
-        sb.append(externalSection);
+        sb.append("=== ENTITY RESOLUTION LOOKUP (JSON from POST /entities/search; authoritative company matches) ===\n");
+        sb.append(entitySection).append("\n\n");
+        sb.append("=== ADDITIONAL EXTERNAL SUPPLIER DATA (optional JSON) ===\n");
+        sb.append(additionalSection);
 
         String full = sb.toString();
         int max = geminiProperties.getMaxUserPromptChars();
