@@ -1,11 +1,14 @@
 package com.exiger.supplierportal.controller.exiger;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompiledResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCCompanyLookupResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCComponentLookupResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCLocationLookupResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCNodeListResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.ExigerSCCTargetNodesResponse;
+import com.exiger.supplierportal.exception.ExigerServiceUnavailableException;
+import com.exiger.supplierportal.service.exiger.ExigerSCCService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -31,7 +34,7 @@ public class ExigerSCCController {
 
                 private final ObjectMapper objectMapper;
 
-                // private final ExigerSCCService exigerSCCService;
+                private final ExigerSCCService exigerSCCService;
 
                 private static final String NODES_RESPONSE = """
                                                 {
@@ -397,6 +400,31 @@ public class ExigerSCCController {
                                                 }
                                                 """;
 
+                private static final String COMPILED_RESPONSE = """
+                                                {
+                                                        "displayName": "Trucks & Vans",
+                                                        "createdDate": "2026-02-05T14:17:40.103681Z",
+                                                        "lastModifiedDate": "2026-02-05T14:17:40.103681Z",
+                                                        "lastAdjudicationDate": "2026-02-05T14:17:40.103681Z",
+                                                        "country": "Japan",
+                                                        "language": "en",
+                                                        "route": null,
+                                                        "locality": null,
+                                                        "postCode": null,
+                                                        "region": null,
+                                                        "fullAddress": null,
+                                                        "latitude": 35.6895,
+                                                        "longitude": 139.6917,
+                                                        "criticality": "LOW",
+                                                        "unit": null,
+                                                        "buildingNumber": null,
+                                                        "city": "Tokyo",
+                                                        "county": null,
+                                                        "district": null,
+                                                        "state": null
+                                                }
+                                                """;
+
     @Operation(summary = "Get SCC node list by node type")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Node list found"),
@@ -519,7 +547,7 @@ public class ExigerSCCController {
             @ApiResponse(responseCode = "404", description = "Company not found"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
-        @GetMapping("/v1/client/{clientId}/company/{referenceId}")
+    @GetMapping("/v1/client/{clientId}/company/{referenceId}")
         public ResponseEntity<ExigerSCCCompanyLookupResponse> getCompanyByReferenceId(
             @PathVariable
             @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Client ID contains invalid characters")
@@ -545,6 +573,44 @@ public class ExigerSCCController {
         // }
 
         return jsonResponse(COMPANY_RESPONSE, ExigerSCCCompanyLookupResponse.class);
+    }
+
+    @Operation(summary = "Get compiled SCC response across product, component, location, and company data")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Compiled SCC response found"),
+            @ApiResponse(responseCode = "400", description = "Invalid request"),
+            @ApiResponse(responseCode = "404", description = "Compiled SCC response not found"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
+    @GetMapping("/v1/client/{clientId}/{nodeType}/compiled")
+        public ResponseEntity<ExigerSCCCompiledResponse> getCompiledResponse(
+            @PathVariable
+            @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Client ID contains invalid characters")
+            String clientId,
+            @PathVariable
+            @Pattern(regexp = "^[A-Za-z_]+$", message = "Node type contains invalid characters")
+            String nodeType,
+            @RequestParam(required = false) String sourceNodeId) {
+
+        // if (!isValidIdentifier(clientId) || (sourceNodeId != null && !isValidIdentifier(sourceNodeId))) {
+        //     return ResponseEntity.badRequest().build();
+        // }
+
+        // try {
+        //     return exigerSCCService.getCompiledResponse(clientId, nodeType, sourceNodeId)
+        //             .map(ResponseEntity::ok)
+        //             .orElseGet(() -> ResponseEntity.notFound().build());
+        // } catch (IllegalArgumentException ex) {
+        //     log.warn("Invalid compiled SCC lookup request for clientId={} nodeType={} sourceNodeId={}",
+        //             clientId, nodeType, sourceNodeId, ex);
+        //     return ResponseEntity.badRequest().build();
+        // } catch (ExigerServiceUnavailableException ex) {
+        //     log.error("Compiled SCC lookup failed for clientId={} nodeType={} sourceNodeId={}",
+        //             clientId, nodeType, sourceNodeId, ex);
+        //     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        // }
+
+        return jsonResponse(COMPILED_RESPONSE, ExigerSCCCompiledResponse.class);
     }
 
         private <T> ResponseEntity<T> jsonResponse(String payload, Class<T> responseType) {
