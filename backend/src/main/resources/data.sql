@@ -108,3 +108,22 @@ WHERE ua.user_email LIKE '%@pacnet.com'
 ON CONFLICT (client_supplier_id, user_email) DO NOTHING;
 
 COMMIT;
+
+-- =====================================================
+-- ER SUPPLIER MATCH TABLE
+-- =====================================================
+CREATE TABLE IF NOT EXISTS er_supplier_match (
+    id           BIGSERIAL PRIMARY KEY,
+    supplier_id  VARCHAR(255)   NOT NULL,
+    match_type   VARCHAR(10)    NOT NULL,
+    ref_id       VARCHAR(255)   NOT NULL,
+    name         VARCHAR(500),
+    match_score  NUMERIC(5, 4),
+    country      VARCHAR(255),
+    entity_count INT,
+    created_at   TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    updated_at   TIMESTAMPTZ    NOT NULL DEFAULT now(),
+    CONSTRAINT uq_er_supplier_match UNIQUE (supplier_id, match_type, ref_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_er_supplier_match_supplier_id ON er_supplier_match (supplier_id);
