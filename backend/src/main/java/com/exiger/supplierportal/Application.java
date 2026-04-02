@@ -1,5 +1,6 @@
 package com.exiger.supplierportal;
 
+import com.exiger.supplierportal.config.EntityResolutionProperties;
 import com.exiger.supplierportal.config.GeminiProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -9,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @SpringBootApplication
-@EnableConfigurationProperties(GeminiProperties.class)
+@EnableConfigurationProperties({GeminiProperties.class, EntityResolutionProperties.class})
 public class Application {
 
     @GetMapping("/")
