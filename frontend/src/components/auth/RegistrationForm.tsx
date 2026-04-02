@@ -126,6 +126,7 @@ export default function RegistrationForm({ token }: { token: string }) {
           formSubmit={handleSecondSubmit}
           formTitle="Create Your Account"
           formDescription={`Registering with email: ${newUser}`}
+          onBack={() => setFormStatus("VERIFY_EMAIL")}
           className="w-full"
         />
       );

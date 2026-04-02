@@ -1,20 +1,22 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight, ChevronLeft } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PreviousButton, NextButton } from "@/components/ui/page-nav";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import EditAdminForm from "./EditAdminForm";
 import { toast } from "sonner";
-import { AddUserDialog } from "../auth/AddUserDialog";
 import { FilterBar } from "../auth/FilterBar";
 
 // Backend sort field mapping
@@ -46,7 +48,6 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   const [page, setPage] = useState(0);
   const [sortField, setSortField] = useState<BackendSortField>("userAccount.userEmail");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
-  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>({
     firstName: "",
     lastName: "",
@@ -54,6 +55,13 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
     userRole: undefined,
     pageSize: 25,
   });
+  const initialFilters: FilterState = {
+    firstName: "",
+    lastName: "",
+    email: "",
+    userRole: "",
+    pageSize: filters.pageSize,
+  };
 
   async function fetchUsers() {
     try {
@@ -77,7 +85,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
       setUsersPage(response);
     } catch (error) {
       console.error("Failed to fetch users:", error);
-      toast.error(error instanceof Error ? error.message: "Failed to fetch users");
+      toast.error(error instanceof Error ? error.message : "Failed to fetch users");
     }
   }
 
@@ -87,8 +95,14 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
   }, [page, sortField, sortOrder, filters]);
 
   const handleFiltersChange = (newFilters: FilterState) => {
-    setFilters(newFilters);
+    setFilters({ ...newFilters, pageSize: filters.pageSize });
     setPage(0); // Reset to first page when filters change
+  };
+
+  const handlePageSizeChange = (value: string) => {
+    const updatedFilters = { ...filters, pageSize: parseInt(value) };
+    setFilters(updatedFilters);
+    setPage(0);
   };
 
   // Map frontend field names to backend field names
@@ -142,13 +156,20 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
 
   return (
     <Card>
-      <CardHeader className="text-2xl font-semibold">User Management</CardHeader>
+      <CardHeader className="flex items-center justify-between">
+        <h2 className="text-3xl font-semibold">User Management</h2>
+      </CardHeader>
       <CardContent>
         {!usersPage ? (
           <p>Loading users...</p>
         ) : (
           <div className="overflow-x-auto flex flex-col gap-5">
-            <FilterBar clientSupplierId={clientSupplierId} onFiltersChange={handleFiltersChange} />
+            <FilterBar
+              clientSupplierId={clientSupplierId}
+              onFiltersChange={handleFiltersChange}
+              pageSize={filters.pageSize}
+            />
+
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b">
@@ -161,7 +182,7 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
                       SortIcon={SortIcon}
                     />
                   ))}
-                  <th className="text-left p-2">Actions</th>
+                  <th className="text-right p-2">Actions</th>
                 </tr>
               </thead>
 
@@ -174,14 +195,14 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
                     <td className="p-1">{u.userRole}</td>
                     <td className="p-1">{new Date(u.dateAccountCreated).toLocaleString()}</td>
                     <td className="p-1">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
-                    <td className="p-1">
+                    <td className="p-1 text-right">
                       <Dialog
                         open={openDialogIndex === i}
                         onOpenChange={(v) => {
                           if (!v) setOpenDialogIndex(null);
                         }}
                       >
-                        <Button onClick={() => setOpenDialogIndex(i)}>Edit</Button>
+                        <Button className = "h-7" onClick={() => setOpenDialogIndex(i)}>EDIT</Button>
                         <DialogContent className="bg-card">
                           <DialogHeader>
                             <DialogTitle hidden>Edit User</DialogTitle>
@@ -202,34 +223,48 @@ const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
               </tbody>
             </table>
 
+            {/* PAGINATION */}
             <div className="flex items-center justify-between">
-              {/* PAGINATION */}
-              <div className="flex gap-4">
-                <Button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
-                  <ChevronLeft />
-                  Previous
-                </Button>
+              {/* Spacer to balance the right side */}
+              <div className="flex-1" />
 
-                <Button
+              {/* Page navigation*/}
+              <div className="flex items-center gap-4">
+                <PreviousButton
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                />
+                <div className="text-sm text-muted-foreground whitespace-nowrap">
+                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total{" "}
+                  {usersPage.totalElements > 1 ? "users" : "user"})
+                </div>
+                <NextButton
                   onClick={() =>
                     setPage((p) => (usersPage && p + 1 < usersPage.totalPages ? p + 1 : p))
                   }
                   disabled={page + 1 >= usersPage.totalPages}
-                >
-                  Next
-                  <ChevronRight />
-                </Button>
+                />
               </div>
 
-              <div className="text-sm text-muted-foreground">
-                Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total users)
+              {/* Results per page dropdown selector */}
+              <div className="flex flex-1 items-center gap-2 justify-end">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">
+                  Results per page:
+                </span>
+                <Select value={filters.pageSize.toString()} onValueChange={handlePageSizeChange}>
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
               </div>
-
-              <AddUserDialog
-                isOpen={isAddUserOpen}
-                onClose={() => setIsAddUserOpen(false)}
-                onSuccess={fetchUsers}
-              />
             </div>
           </div>
         )}

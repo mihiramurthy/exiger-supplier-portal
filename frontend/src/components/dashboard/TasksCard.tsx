@@ -112,11 +112,9 @@ function Tasks() {
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
 
   //the sorting handler
-   const { selectedCompanyId, relationships } = useCompany();
+  const { selectedCompanyId, relationships } = useCompany();
 
-  const activeRelationship = relationships.find(
-    (rel) => rel.clientId === selectedCompanyId
-  );
+  const activeRelationship = relationships.find((rel) => rel.clientId === selectedCompanyId);
 
   // Determine what name to display
   const displayLabel =
@@ -150,9 +148,7 @@ function Tasks() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 className="text-2xl font-semibold">
-            {makePossessive(displayLabel)} Task Overview
-          </h2>
+          <h2 className="text-2xl font-semibold">{makePossessive(displayLabel)} Task Overview</h2>
         </CardTitle>
       </CardHeader>
       <CardContent>

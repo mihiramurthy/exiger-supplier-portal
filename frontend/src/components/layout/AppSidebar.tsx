@@ -1,5 +1,5 @@
 import * as React from "react";
-import ExigerLogo from '@/components/layout/ExigerLogo';
+import ExigerLogo from "@/components/layout/ExigerLogo";
 
 import {
   Sidebar,
@@ -16,9 +16,10 @@ import {
 import CustomerDropdown from "../auth/CustomerDropdown";
 import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AdminButton from "./AdminButton";
 import { useCompany } from "../context/CompanyContext";
+import { useEffect } from "react";
 
 type navItem = {
   title: string;
@@ -42,6 +43,17 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const isAdmin = relationships.some(
     (rel) => rel.clientId === selectedCompanyId && rel.userRole === "ADMIN"
   );
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // If user is no longer admin but is viewing an admin route, redirect to the dashboard
+    if (!isAdmin && pathname.startsWith("/admin")) {
+      navigate(`/dashboard${search}`, { replace: true });
+    }
+  }, [isAdmin, pathname, search, navigate]);
+
+  // console.log(isAdmin);
 
   return (
     <>
@@ -74,11 +86,7 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
             <SidebarMenu className="gap-2">
               {data.navMain.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    className="h-full"
-                    isActive={pathname === item.url}
-                  >
+                  <SidebarMenuButton asChild className="h-full" isActive={pathname === item.url}>
                     {/* Concatenated search to the url to preserve params */}
                     <Link to={`${item.url}${search}`} className="font-medium">
                       {item.icon}

@@ -12,10 +12,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useCompany } from "@/components/context/CompanyContext";
 
-function SignOutButton({
-  className,
-  ...props
-}: React.ComponentProps<"button">) {
+function SignOutButton({ className, ...props }: React.ComponentProps<"button">) {
   const { relationships } = useCompany();
 
   const userEmail = relationships[0]?.userEmail ?? null;
@@ -35,25 +32,16 @@ function SignOutButton({
       <DropdownMenuTrigger asChild>
         <Button
           variant="secondary"
-          className={cn(
-            "flex items-center gap-2 w-full justify-between px-3 h-9",
-            className
-          )}
+          className={cn("flex items-center gap-2 w-full justify-between px-3 h-9", className)}
           {...props}
         >
           <span className="flex items-center gap-2 min-w-0">
             {}
             <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary/15 text-primary text-[11px] font-semibold shrink-0 select-none">
-              {initial ? (
-                initial
-              ) : (
-                <UserCircle className="w-4 h-4 opacity-40" />
-              )}
+              {initial ? initial : <UserCircle className="w-4 h-4 opacity-40" />}
             </span>
             {/* Username */}
-            <span className="text-sm font-medium truncate">
-              {displayName}
-            </span>
+            <span className="text-sm font-medium truncate">{displayName}</span>
           </span>
           <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0 ml-1" />
         </Button>
@@ -65,20 +53,12 @@ function SignOutButton({
           <div className="flex items-center gap-3">
             {}
             <span className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/15 text-primary text-base font-semibold shrink-0 select-none">
-              {initial ? (
-                initial
-              ) : (
-                <UserCircle className="w-5 h-5 opacity-40" />
-              )}
+              {initial ? initial : <UserCircle className="w-5 h-5 opacity-40" />}
             </span>
             <div className="flex flex-col min-w-0">
               {/* Display username above email */}
-              <p className="text-sm font-semibold leading-tight truncate">
-                {displayName}
-              </p>
-              <p className="text-xs text-muted-foreground truncate mt-0.5">
-                {userEmail ?? "—"}
-              </p>
+              <p className="text-sm font-semibold leading-tight truncate">{displayName}</p>
+              <p className="text-xs text-muted-foreground truncate mt-0.5">{userEmail ?? "—"}</p>
             </div>
           </div>
         </DropdownMenuLabel>
@@ -99,4 +79,4 @@ function SignOutButton({
   );
 }
 
-export default SignOutButton; 
+export default SignOutButton;
