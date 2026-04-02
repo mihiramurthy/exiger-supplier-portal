@@ -24,6 +24,7 @@ type Props<T extends ZodObject<any>> = {
   extraFields?: React.ReactNode[];
   extraValues?: Record<string, any>;
   onSuccess?: () => void;
+  onBack?: () => void;
   defaultValues?: Partial<z.infer<T>>;
 } & React.ComponentProps<"div">;
 
@@ -37,6 +38,7 @@ export default function ZodForm<T extends ZodObject<any>>({
   extraValues = {},
   extraFields,
   onSuccess,
+  onBack,
   defaultValues,
   ...props
 }: Props<T>) {
@@ -94,8 +96,8 @@ export default function ZodForm<T extends ZodObject<any>>({
   };
 
   return (
-    <Card className={cn("flex flex-col gap-6", className)} {...props}>
-      <CardHeader className="text-center">
+    <Card className={cn("flex flex-col gap-2", className)} {...props}>
+      <CardHeader className="text-center pb-2">
         <CardTitle className="text-xl">{formTitle}</CardTitle>
         {formDescription && <CardDescription>{formDescription}</CardDescription>}
       </CardHeader>
@@ -119,9 +121,16 @@ export default function ZodForm<T extends ZodObject<any>>({
 
             {extraFields && extraFields.map((e, index) => <div key={index}>{e}</div>)}
             <Field>
-              <Button type="submit" disabled={isLoading} className="w-full">
-                {isLoading ? <Spinner /> : buttonText}
-              </Button>
+              <div className={onBack ? "flex gap-2" : ""}>
+                {onBack && (
+                  <Button type="button" variant="outline" onClick={onBack} className="flex-1">
+                    Back
+                  </Button>
+                )}
+                <Button type="submit" disabled={isLoading} className={onBack ? "flex-1" : "w-full"}>
+                  {isLoading ? <Spinner /> : buttonText}
+                </Button>
+              </div>
             </Field>
           </FieldGroup>
         </form>
