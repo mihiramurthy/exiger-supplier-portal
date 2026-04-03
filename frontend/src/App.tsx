@@ -7,6 +7,7 @@ import HomePage from "./pages/home";
 import DashboardPage from "./pages/dashboard";
 import TasksPage from "./pages/tasks";
 import AboutPage from "./pages/about";
+import WorkPage from "./pages/work";
 import AdminPage from "./pages/admin";
 import RegisterPage from "./pages/register";
 import RegisterErrorPage from "./pages/register-error";
@@ -24,6 +25,7 @@ export default function App() {
           <Route element={<AuthedLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/work" element={<WorkPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>

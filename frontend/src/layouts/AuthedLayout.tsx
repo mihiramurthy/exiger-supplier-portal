@@ -1,6 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { InfoIcon, LayoutGrid, ListCheck, PackageSearch, Send, TriangleAlert } from "lucide-react";
+import { Briefcase, InfoIcon, LayoutGrid, ListCheck, PackageSearch, Send, TriangleAlert } from "lucide-react";
 
 import { CompanyProvider } from "@/components/context/CompanyContext";
 import { AppSidebar } from "@/components/layout/AppSidebar";
@@ -15,7 +15,7 @@ const sidebarData = {
     { title: "Tasks", url: "/tasks", icon: <ListCheck /> },
     { title: "Orders", url: "/orders", icon: <PackageSearch /> },
     { title: "Risk Analysis", url: "/risk-analysis", icon: <TriangleAlert /> },
-    { title: "Chat", url: "/chat", icon: <Send /> },
+    { title: "Work", url: "/work", icon: <Briefcase /> },
     { title: "About", url: "/about", icon: <InfoIcon /> },
   ],
 };
