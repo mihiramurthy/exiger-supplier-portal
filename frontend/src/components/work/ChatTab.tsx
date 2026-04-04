@@ -1,5 +1,5 @@
 import * as React from "react";
 
 export default function ChatTab() {
-  return;
+  return null;
 }
