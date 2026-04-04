@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { CONVERSATIONS } from "./chat/mockData";
-import { Conversation, ChatMessage } from "./chat/types";
+import { useChat } from "@/contexts/ChatContext";
 import ConversationListPanel from "./chat/ConversationListPanel";
 import ActiveConversationPanel from "./chat/ActiveConversationPanel";
 
 export default function ChatTab() {
-  const [conversations, setConversations] = useState<Conversation[]>(CONVERSATIONS);
-  const [activeId, setActiveId] = useState<string>(CONVERSATIONS[0].id);
+  const { conversations, sendMessage } = useChat();
+
+  const [activeId, setActiveId] = useState<string>(conversations[0]?.id ?? "");
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [search, setSearch] = useState("");
   const [inputText, setInputText] = useState("");
@@ -16,23 +16,7 @@ export default function ChatTab() {
   function handleSend() {
     const text = inputText.trim();
     if (!text) return;
-
-    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-
-    const newMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      side: "sent",
-      text,
-      time,
-    };
-
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === activeId
-          ? { ...c, messages: [...c.messages, newMsg], preview: text, time: "Just now" }
-          : c
-      )
-    );
+    sendMessage(activeId, text);
     setInputText("");
   }
 

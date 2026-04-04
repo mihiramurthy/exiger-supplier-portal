@@ -8,6 +8,8 @@ import Header from "@/components/layout/Header";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import { Relationship } from "@/lib/types";
+import { ChatProvider } from "@/contexts/ChatContext";
+import FloatingChatWidget from "@/components/chat/FloatingChatWidget";
 
 const sidebarData = {
   navMain: [
@@ -43,18 +45,22 @@ export default function AuthedLayout() {
   console.log("Fetched relationships and permissions: ", data);
 
   return (
-    <CompanyProvider initialData={{}} defaultCompanyId="DEFAULT" initialRelationships={data}>
-      <SidebarProvider>
-        <div className="relative flex min-h-screen w-full flex-row overflow-hidden p-2">
-          <AppSidebar className="fixed left-2 top-2 max-h-[calc(100vh-1rem)]" data={sidebarData} />
-          <div className="flex flex-1 flex-col">
-            <Header />
-            <main className="ml-2 flex-1">
-              <Outlet />
-            </main>
+    <ChatProvider>
+      <CompanyProvider initialData={{}} defaultCompanyId="DEFAULT" initialRelationships={data}>
+        <SidebarProvider>
+          <div className="relative flex min-h-screen w-full flex-row overflow-hidden p-2">
+            <AppSidebar className="fixed left-2 top-2 max-h-[calc(100vh-1rem)]" data={sidebarData} />
+            <div className="flex flex-1 flex-col">
+              <Header />
+              <main className="ml-2 flex-1">
+                <Outlet />
+              </main>
+            </div>
           </div>
-        </div>
-      </SidebarProvider>
-    </CompanyProvider>
+        </SidebarProvider>
+      </CompanyProvider>
+      {/* Floating chat widget — renders on every authenticated page */}
+      <FloatingChatWidget />
+    </ChatProvider>
   );
 }

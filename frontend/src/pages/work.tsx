@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   BriefcaseBusiness,
   ClipboardList,
@@ -57,7 +58,12 @@ function WorkTabContent({ tab }: { tab: WorkTab }) {
 }
 
 export default function WorkPage() {
-  const [activeTab, setActiveTab] = useState<WorkTab>("Overview");
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab") as WorkTab | null;
+  const initialTab: WorkTab =
+    tabParam && WORK_TABS.includes(tabParam) ? tabParam : "Overview";
+
+  const [activeTab, setActiveTab] = useState<WorkTab>(initialTab);
 
   return (
     <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-10">
