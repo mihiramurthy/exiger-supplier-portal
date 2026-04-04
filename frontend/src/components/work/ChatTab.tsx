@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useChat } from "@/contexts/ChatContext";
 import ConversationListPanel from "./chat/ConversationListPanel";
 import ActiveConversationPanel from "./chat/ActiveConversationPanel";
@@ -6,7 +7,14 @@ import ActiveConversationPanel from "./chat/ActiveConversationPanel";
 export default function ChatTab() {
   const { conversations, sendMessage } = useChat();
 
-  const [activeId, setActiveId] = useState<string>(conversations[0]?.id ?? "");
+  const [searchParams] = useSearchParams();
+  const convIdParam = searchParams.get("convId");
+
+  const [activeId, setActiveId] = useState<string>(
+    convIdParam && conversations.some((c) => c.id === convIdParam)
+      ? convIdParam
+      : conversations[0]?.id ?? ""
+  );
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [search, setSearch] = useState("");
   const [inputText, setInputText] = useState("");

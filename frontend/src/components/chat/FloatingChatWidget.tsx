@@ -151,8 +151,10 @@ export default function FloatingChatWidget() {
     ? conversations.find((c) => c.id === activeConvId)
     : null;
 
-  function handleExpand() {
-    navigate("/work?tab=Chat");
+  function handleExpand(convId?: string) {
+    const params = new URLSearchParams({ tab: "Chat" });
+    if (convId) params.set("convId", convId);
+    navigate(`/work?${params.toString()}`);
     setIsOpen(false);
   }
 
@@ -200,12 +202,21 @@ export default function FloatingChatWidget() {
             <span className="flex-1 truncate font-semibold text-sm text-foreground">
               {activeConv.client}
             </span>
+            <button
+              type="button"
+              onClick={() => handleExpand(activeConv.id)}
+              className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted"
+              aria-label="Open this chat in full view"
+              title="Open in full chat"
+            >
+              <Maximize2 className="h-4 w-4" />
+            </button>
           </>
         ) : (
           <>
             <button
               type="button"
-              onClick={handleExpand}
+              onClick={() => handleExpand()}
               className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted"
               aria-label="Open full chat"
               title="Open in full chat"
