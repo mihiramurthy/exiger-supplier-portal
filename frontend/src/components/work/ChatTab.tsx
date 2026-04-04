@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useChat } from "@/contexts/ChatContext";
 import ConversationListPanel from "./chat/ConversationListPanel";
@@ -16,6 +16,12 @@ export default function ChatTab() {
       : conversations[0]?.id ?? ""
   );
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  // /work and expands a different conversation from the floating widget.
+  useEffect(() => {
+    if (convIdParam && conversations.some((c) => c.id === convIdParam)) {
+      setActiveId(convIdParam);
+    }
+  }, [convIdParam, conversations]);
   const [search, setSearch] = useState("");
   const [inputText, setInputText] = useState("");
 

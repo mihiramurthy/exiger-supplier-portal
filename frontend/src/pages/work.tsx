@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   BriefcaseBusiness,
@@ -64,6 +64,13 @@ export default function WorkPage() {
     tabParam && WORK_TABS.includes(tabParam) ? tabParam : "Overview";
 
   const [activeTab, setActiveTab] = useState<WorkTab>(initialTab);
+
+  //sync activeTab with URL param to handle navigation from external sources (like the chat widget)
+  useEffect(() => {
+    if (tabParam && WORK_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
   return (
     <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-10">
