@@ -62,6 +62,8 @@ application-*.yml
 application-*.yaml
 application-*.properties
 !application-example.yml   # Allow safe examples
+!backend/src/main/resources/application-prod.properties
+!backend/src/main/resources/application-production.properties
 
 # =========================
 # Docker
@@ -70,3 +72,5 @@ application-*.properties
 *.tar
 docker-compose.override.yml
 
+# Claude
+CLAUDE.md

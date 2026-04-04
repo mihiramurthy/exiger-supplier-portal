@@ -12,6 +12,7 @@ import AdminPage from "./pages/admin";
 import RegisterPage from "./pages/register";
 import RegisterErrorPage from "./pages/register-error";
 import NotFoundPage from "./pages/not-found";
+import ProductCatalogPage from "./pages/product-catalog";
 
 export default function App() {
   return (

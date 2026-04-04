@@ -13,28 +13,28 @@ import { buttonVariants } from "../ui/button";
 
 interface PurchaseOrder {
   order: string;
-  status: "Not started" | "In Progress" | "Completed" | "Delayed";
+  status: "Not Started" | "In-Progress" | "Completed" | "Delayed";
 }
 
 const mockOrders: PurchaseOrder[] = [
-  { order: "Part F95-OT65", status: "Not started" },
-  { order: "Part AD1-2-12", status: "In Progress" },
-  { order: "Part ZX3-4-56", status: "In Progress" },
+  { order: "Part F95-OT65", status: "Not Started" },
+  { order: "Part AD1-2-12", status: "In-Progress" },
+  { order: "Part ZX3-4-56", status: "In-Progress" },
   { order: "Part QW7-8-90", status: "Completed" },
 ];
 
 const getStatusClasses = (status: PurchaseOrder["status"]) => {
   switch (status) {
-    case "Not started":
-      return "bg-gray-100 text-gray-800";
-    case "In Progress":
-      return "bg-amber-100 text-amber-800";
+    case "Not Started":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100";
+    case "In-Progress":
+      return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100";
     case "Completed":
-      return "bg-green-100 text-green-800";
+      return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100";
     case "Delayed":
-      return "bg-red-100 text-red-800";
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
     default:
-      return "bg-gray-100 text-gray-800";
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
   }
 };
 
@@ -44,7 +44,7 @@ const PurchaseOrdersCard: React.FC = () => {
       <CardHeader>
         <CardTitle>
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-foreground">Purchase Orders</h2>
+            <h2 className="text-2xl font-semibold text-foreground">Purchase Orders</h2>
 
             <Link to="/orders" className={buttonVariants({ variant: "link" })}>
               View All

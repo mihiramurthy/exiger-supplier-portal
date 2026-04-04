@@ -62,6 +62,16 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
     boolean existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(String userEmail, Long clientSupplierId, UserRole userRole);
 
     /**
+     * Returns true when the user has a relationship access row whose role is not the provided role.
+     *
+     * @param userEmail email of user account
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param userRole role to exclude
+     * @return true if the user has access and it is not the excluded role
+     */
+    boolean existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(String userEmail, Long clientSupplierId, UserRole userRole);
+
+    /**
      * Get UserAccess object between userEmail and clientSupplierId, if it exists
      * @param userEmail email of user account
      * @param clientSupplierId ID of ClientSupplier object
