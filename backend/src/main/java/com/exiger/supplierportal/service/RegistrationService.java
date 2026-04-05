@@ -91,6 +91,7 @@ public class RegistrationService {
         userReq.setUserEmail(userEmail);
         userReq.setFirstName(request.getFirstName());
         userReq.setLastName(request.getLastName());
+        userReq.setGlobalRole(registration.getGlobalRole());
         userAccountService.createUser(userReq);
 
         // 3) Resolve ClientSupplier and create UserAccess

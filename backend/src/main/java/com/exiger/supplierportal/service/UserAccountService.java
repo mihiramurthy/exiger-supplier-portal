@@ -49,7 +49,7 @@ public class UserAccountService {
         user.setUserEmail(request.getUserEmail());
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
-        user.setGlobalRole(null);
+        user.setGlobalRole(request.getGlobalRole());
 
         // Save to database using JPA/Hibernate ORM
         UserAccount savedUser = userAccountRepository.save(user);

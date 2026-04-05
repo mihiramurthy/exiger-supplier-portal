@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.clientsupplier.request;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
@@ -28,4 +29,7 @@ public class InviteRequest {
 
     @Schema(description = "Permission level of user")
     private UserRole userRole;
+
+    @Schema(description = "Optional account-level global role", example = "GLOBAL_ADMIN")
+    private GlobalRole globalRole;
 }
