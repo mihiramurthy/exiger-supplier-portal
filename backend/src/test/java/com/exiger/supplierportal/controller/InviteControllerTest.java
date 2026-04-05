@@ -3,6 +3,7 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.service.InviteService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -226,5 +227,55 @@ class InviteControllerTest {
                .content(objectMapper.writeValueAsString(request)))
                .andExpect(status().isBadRequest())
                .andExpect(content().string(containsString("Client not found")));
+   }
+
+   @Test
+   void createInvite_WithGlobalRole_ShouldReturnCreatedResponse() throws Exception {
+       // Given
+       InviteRequest request = new InviteRequest();
+       request.setClientId("CLIENT-001");
+       request.setSupplierId("SUP-123");
+       request.setSupplierEmail("admin@supplier.com");
+       request.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
+
+       InviteResponse response = new InviteResponse();
+       response.setRegistrationUrl("https://portal.example.com/register?token=abc-123");
+       response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+
+       when(inviteService.createInvite(any(InviteRequest.class)))
+               .thenReturn(response);
+
+       // When & Then
+       mockMvc.perform(post("/api/invite")
+               .header("Authorization", "Bearer test-token-123")
+               .contentType(MediaType.APPLICATION_JSON)
+               .content(objectMapper.writeValueAsString(request)))
+               .andExpect(status().isCreated())
+               .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=abc-123"));
+   }
+
+   @Test
+   void createInvite_WithoutGlobalRole_ShouldReturnCreatedResponse() throws Exception {
+       // Given
+       InviteRequest request = new InviteRequest();
+       request.setClientId("CLIENT-001");
+       request.setSupplierId("SUP-123");
+       request.setSupplierEmail("user@supplier.com");
+       // globalRole intentionally not set
+
+       InviteResponse response = new InviteResponse();
+       response.setRegistrationUrl("https://portal.example.com/register?token=def-456");
+       response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+
+       when(inviteService.createInvite(any(InviteRequest.class)))
+               .thenReturn(response);
+
+       // When & Then
+       mockMvc.perform(post("/api/invite")
+               .header("Authorization", "Bearer test-token-123")
+               .contentType(MediaType.APPLICATION_JSON)
+               .content(objectMapper.writeValueAsString(request)))
+               .andExpect(status().isCreated())
+               .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=def-456"));
    }
 }

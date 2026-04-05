@@ -16,6 +16,7 @@ import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.service.AdminService;
 import com.exiger.supplierportal.service.InviteService;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.service.UserAccessService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -326,6 +327,60 @@ class AdminControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(invalidJson))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createInvite_WithGlobalRole_ShouldReturnOk() throws Exception {
+        // Given
+        AdminInviteRequest request = new AdminInviteRequest();
+        request.setClientId("CLIENT-001");
+        request.setSupplierId("SUP-123");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+        request.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
+
+        InviteResponse response = new InviteResponse();
+        response.setRegistrationUrl("https://portal.example.com/register?token=abc-123");
+        response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
+        when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
+
+        // When & Then
+        mockMvc.perform(post("/api/admin/invite")
+                .with(mockAuthentication("test@example.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=abc-123"));
+    }
+
+    @Test
+    void createInvite_WithoutGlobalRole_ShouldReturnOk() throws Exception {
+        // Given
+        AdminInviteRequest request = new AdminInviteRequest();
+        request.setClientId("CLIENT-001");
+        request.setSupplierId("SUP-123");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+        // globalRole intentionally not set
+
+        InviteResponse response = new InviteResponse();
+        response.setRegistrationUrl("https://portal.example.com/register?token=def-456");
+        response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
+        when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
+
+        // When & Then
+        mockMvc.perform(post("/api/admin/invite")
+                .with(mockAuthentication("test@example.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=def-456"));
     }
 
     // ========== GET api/admin/users TESTS ==========
