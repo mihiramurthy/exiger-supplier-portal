@@ -25,6 +25,7 @@ export default function App() {
           <Route element={<AuthedLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/product-catalog" element={<ProductCatalogPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/product-catalog" element={<ProductCatalogPage />} />

@@ -11,7 +11,7 @@ const RiskHistoryCard = () => {
       <CardHeader>
         <CardTitle>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-foreground">Risk Analysis</h2>
+            <h2 className="text-2xl font-semibold text-foreground">Risk Analysis</h2>
             <Link to="/orders" className={buttonVariants({ variant: "link" })}>
               View All
             </Link>

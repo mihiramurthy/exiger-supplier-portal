@@ -52,6 +52,14 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
+    @ExceptionHandler(ProfileNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleProfileNotFoundException(ProfileNotFoundException ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
     @ExceptionHandler(RelationshipNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleRelationshipNotFoundException(RelationshipNotFoundException ex) {
         ApiErrorResponse response = new ApiErrorResponse();

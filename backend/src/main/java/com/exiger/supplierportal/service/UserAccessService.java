@@ -218,6 +218,7 @@ public class UserAccessService {
         response.setSupplierStatus(relationship.getStatus());
         response.setUserEmail(access.getUserAccount().getUserEmail());
         response.setUserRole(access.getUserRole());
+        response.setGlobalRole(access.getUserAccount().getGlobalRole());
         return response;
     }
 

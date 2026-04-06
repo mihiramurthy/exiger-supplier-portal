@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccountRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccountResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.UserAccountRepository;
 import jakarta.persistence.EntityManager;
@@ -84,6 +85,24 @@ public class UserAccountServiceTest {
             .orElseThrow(() -> new AssertionError("User not persisted"));
         assertEquals("Alice", persisted.getFirstName());
         assertEquals("Johnson", persisted.getLastName());
+        assertNull(persisted.getGlobalRole());
+    }
+
+    @Test
+    public void createUser_WhenGlobalRoleProvided_ShouldIgnoreIt() {
+        UserAccountRequest request = new UserAccountRequest();
+        request.setUserEmail("globalrole@example.com");
+        request.setFirstName("Global");
+        request.setLastName("Role");
+        request.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
+
+        UserAccountResponse response = userAccountService.createUser(request);
+
+        assertNull(response.getGlobalRole());
+
+        UserAccount persisted = userAccountRepository.findById(response.getUserEmail())
+            .orElseThrow(() -> new AssertionError("User not persisted"));
+        assertNull(persisted.getGlobalRole());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.clientsupplier.response;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.enums.UserRole;
 import lombok.Data;
@@ -38,5 +39,8 @@ public class UserPermissionResponse {
 
     @Schema(description = "Permission level/role of the user", example = "ADMIN")
     private UserRole userRole;
+
+    @Schema(description = "Account-level global role", example = "GLOBAL_ADMIN")
+    private GlobalRole globalRole;
 }
 
