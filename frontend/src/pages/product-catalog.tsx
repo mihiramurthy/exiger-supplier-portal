@@ -1,5 +1,2 @@
-import ProductTable from "@/components/product-catalog/ProductTable";
-
-export default function ProductCatalogPage() {
-  return <ProductTable />;
-}
+import ProductCatalogPage from "@/components/product-catalog/ProductTable";
+export default ProductCatalogPage;
