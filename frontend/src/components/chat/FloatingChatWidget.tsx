@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ChevronUp,
@@ -142,9 +142,21 @@ function WidgetMessageView({
 
 export default function FloatingChatWidget() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { conversations, sendMessage } = useChat();
   const [isOpen, setIsOpen] = useState(false);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
+
+  //hide the widget if we are already on the Messages tab in the Work page
+  const isOnMessagesTab = 
+    location.pathname.replace(/\/$/, "") === "/work" && 
+    searchParams.get("tab")?.toLowerCase() === "messages";
+
+  const visibilityClasses = cn(
+    "transition-all duration-500 ease-in-out",
+    isOnMessagesTab ? "opacity-0 pointer-events-none translate-y-4" : "opacity-100 pointer-events-auto translate-y-0"
+  );
 
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unread ?? 0), 0);
   const activeConv = activeConvId
@@ -152,7 +164,7 @@ export default function FloatingChatWidget() {
     : null;
 
   function handleExpand(convId?: string) {
-    const params = new URLSearchParams({ tab: "Chat" });
+    const params = new URLSearchParams({ tab: "Messages" });
     if (convId) params.set("convId", convId);
     navigate(`/work?${params.toString()}`);
     setIsOpen(false);
@@ -166,7 +178,7 @@ export default function FloatingChatWidget() {
   //collapsed bar
   if (!isOpen) {
     return (
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className={cn("fixed bottom-6 right-6 z-50", visibilityClasses)}>
         <button
           type="button"
           onClick={() => setIsOpen(true)}
@@ -187,7 +199,7 @@ export default function FloatingChatWidget() {
 
   //expanded panel
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex w-[360px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+    <div className={cn("fixed bottom-6 right-6 z-50 flex w-[360px] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl", visibilityClasses)}>
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         {activeConv ? (
           <>
@@ -206,8 +218,8 @@ export default function FloatingChatWidget() {
               type="button"
               onClick={() => handleExpand(activeConv.id)}
               className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted"
-              aria-label="Open this chat in full view"
-              title="Open in full chat"
+              aria-label="Open this conversation in full view"
+              title="Open full view"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
@@ -218,13 +230,13 @@ export default function FloatingChatWidget() {
               type="button"
               onClick={() => handleExpand()}
               className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted"
-              aria-label="Open full chat"
-              title="Open in full chat"
+              aria-label="Open full messages view"
+              title="Open full view"
             >
               <Maximize2 className="h-4 w-4" />
             </button>
             <MessageSquare className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-foreground">Chat</span>
+            <span className="font-semibold text-foreground">Messages</span>
             {totalUnread > 0 && (
               <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
                 {totalUnread}
@@ -238,7 +250,7 @@ export default function FloatingChatWidget() {
           type="button"
           onClick={handleClose}
           className="ml-auto rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted"
-          aria-label="Close chat"
+          aria-label="Close messages"
         >
           <X className="h-4 w-4" />
         </button>

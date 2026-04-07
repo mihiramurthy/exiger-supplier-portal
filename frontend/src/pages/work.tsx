@@ -16,7 +16,7 @@ import AuditTab from "@/components/work/AuditTab";
 import ChatTab from "@/components/work/ChatTab";
 import FilesTab from "@/components/work/FilesTab";
 
-type WorkTab = "Overview" | "Tasks" | "Questionnaires" | "Audit" | "Chat" | "Files";
+type WorkTab = "Overview" | "Tasks" | "Questionnaires" | "Audit" | "Messages" | "Files";
 
 const WORK_TABS: WorkTab[] = [
   "Overview",
@@ -24,17 +24,17 @@ const WORK_TABS: WorkTab[] = [
   "Questionnaires",
   "Audit",
   "Files",
-  "Chat"
+  "Messages"
 ];
 
 function getWorkTabIcon(tab: WorkTab) {
   switch (tab) {
-    case "Overview":      return LayoutGrid;
-    case "Tasks":         return List;
+    case "Overview": return LayoutGrid;
+    case "Tasks": return List;
     case "Questionnaires": return ClipboardList;
-    case "Audit":         return FileText;
-    case "Chat":          return MessageSquare;
-    case "Files":         return FolderOpen;
+    case "Audit": return FileText;
+    case "Messages": return MessageSquare;
+    case "Files": return FolderOpen;
   }
 }
 
@@ -48,7 +48,7 @@ function WorkTabContent({ tab }: { tab: WorkTab }) {
       return <QuestionnairesTab />;
     case "Audit":
       return <AuditTab />;
-    case "Chat":
+    case "Messages":
       return <ChatTab />;
     case "Files":
       return <FilesTab />;
@@ -58,19 +58,17 @@ function WorkTabContent({ tab }: { tab: WorkTab }) {
 }
 
 export default function WorkPage() {
-  const [searchParams] = useSearchParams();
-  const tabParam = searchParams.get("tab") as WorkTab | null;
-  const initialTab: WorkTab =
-    tabParam && WORK_TABS.includes(tabParam) ? tabParam : "Overview";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  
+  const activeTab: WorkTab =
+    tabParam && WORK_TABS.includes(tabParam as WorkTab) 
+      ? (tabParam as WorkTab) 
+      : "Overview";
 
-  const [activeTab, setActiveTab] = useState<WorkTab>(initialTab);
-
-  //sync activeTab with URL param to handle navigation from external sources (like the chat widget)
-  useEffect(() => {
-    if (tabParam && WORK_TABS.includes(tabParam)) {
-      setActiveTab(tabParam);
-    }
-  }, [tabParam]);
+  const handleTabChange = (tab: WorkTab) => {
+    setSearchParams({ tab });
+  };
 
   return (
     <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-10">
@@ -101,7 +99,7 @@ export default function WorkPage() {
                   <li key={tab}>
                     <button
                       type="button"
-                      onClick={() => setActiveTab(tab)}
+                      onClick={() => handleTabChange(tab)}
                       className={[
                         "flex items-center gap-2 border-b-2 px-0 pb-4 pt-1 text-base transition-colors",
                         isActive
