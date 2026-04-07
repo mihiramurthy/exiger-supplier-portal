@@ -18,7 +18,6 @@ const sidebarData = {
     { title: "Product Catalog", url: "/product-catalog", icon: <PackageSearch /> },
     { title: "Chat", url: "/chat", icon: <Send /> },
     { title: "About", url: "/about", icon: <InfoIcon /> },
-    { title: "Product Catalog", url: "/product-catalog", icon: <PackageSearch /> },
   ],
 };
 

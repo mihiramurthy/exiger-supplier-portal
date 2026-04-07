@@ -28,7 +28,6 @@ export default function App() {
             <Route path="/product-catalog" element={<ProductCatalogPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
-            <Route path="/product-catalog" element={<ProductCatalogPage />} />
           </Route>
 
           <Route path="/home" element={<Navigate to="/" replace />} />
