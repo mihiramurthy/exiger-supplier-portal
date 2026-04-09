@@ -14,7 +14,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import CustomerDropdown from "../auth/CustomerDropdown";
-import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AdminButton from "./AdminButton";
@@ -99,11 +98,6 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
             </SidebarMenu>
           </SidebarGroup>
           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
-            <div className="flex flex-row items-center justify-center gap-2">
-              <ThemeButton mode="light" />
-              <ThemeButton mode="dark" />
-              <ThemeButton mode="system" />
-            </div>
             <SignOutButton className="w-fit" />
           </SidebarGroup>
         </SidebarContent>
