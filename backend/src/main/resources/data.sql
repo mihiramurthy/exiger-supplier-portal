@@ -107,4 +107,66 @@ JOIN client_supplier cs
 WHERE ua.user_email LIKE '%@pacnet.com'
 ON CONFLICT (client_supplier_id, user_email) DO NOTHING;
 
+-- =====================================================
+-- 6. Task Labels
+-- =====================================================
+INSERT INTO task_label (name, created_at)
+VALUES
+('Onboarding', NOW()),
+('Compliance', NOW()),
+('Security', NOW()),
+('Escalated', NOW()),
+('Questionnaire', NOW())
+ON CONFLICT (name) DO NOTHING;
+
+-- =====================================================
+-- 7. Tasks (linked to Pacnet ↔ McDonalds relationship)
+-- =====================================================
+INSERT INTO task (client_supplier_id, title, description, priority, blocked, group_id, questionnaire_id, created_by, updated_by, created_at, updated_at)
+SELECT
+    cs.id,
+    t.title,
+    t.description,
+    t.priority,
+    false,
+    t.group_id,
+    NULL,
+    'wgraham1@terpmail.umd.edu',
+    'wgraham1@terpmail.umd.edu',
+    NOW(),
+    NOW()
+FROM client_supplier cs
+CROSS JOIN (
+    VALUES
+        ('Complete onboarding questionnaire', 'Supplier must complete the onboarding package.', 'HIGH', NULL),
+        ('Annual compliance review', 'Review and update compliance documentation.', 'MEDIUM', NULL),
+        ('Security assessment', 'Complete the security risk assessment form.', 'CRITICAL', NULL)
+) AS t(title, description, priority, group_id)
+WHERE cs.supplier_id = 'Pacnet'
+  AND cs.client_id = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+-- =====================================================
+-- 8. Task ↔ Label Mappings
+-- =====================================================
+INSERT INTO task_label_map (task_id, task_label_id)
+SELECT t.id, tl.id
+FROM task t
+JOIN task_label tl ON tl.name IN ('Onboarding', 'Questionnaire')
+WHERE t.title = 'Complete onboarding questionnaire'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO task_label_map (task_id, task_label_id)
+SELECT t.id, tl.id
+FROM task t
+JOIN task_label tl ON tl.name = 'Compliance'
+WHERE t.title = 'Annual compliance review'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO task_label_map (task_id, task_label_id)
+SELECT t.id, tl.id
+FROM task t
+JOIN task_label tl ON tl.name IN ('Security', 'Escalated')
+WHERE t.title = 'Security assessment'
+ON CONFLICT DO NOTHING;
+
 COMMIT;
