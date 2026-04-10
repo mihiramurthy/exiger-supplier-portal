@@ -26,6 +26,6 @@ public class AdminUserRequest {
     @Schema(description = "Filter by user's email (case-insensitive partial match)", example = "john.doe@example.com")
     private String email;
 
-    @Schema(description = "Filter by user role", example = "ADMIN", allowableValues = {"ADMIN", "BASE", "INACTIVE"})
+    @Schema(description = "Filter by user role", example = "ADMIN", allowableValues = {"ADMIN", "BASE", "DEACTIVATED"})
     private UserRole userRole;
 }

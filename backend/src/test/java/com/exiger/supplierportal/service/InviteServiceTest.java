@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.Registration;
 import com.exiger.supplierportal.repository.ClientRepository;
@@ -105,4 +106,35 @@ public class InviteServiceTest {
        assertThat(result.get().getSupplierId()).isEqualTo("SUP-001");
        assertThat(result.get().getClient().getClientId()).isEqualTo(client.getClientId());
    }
+
+   @Test
+   void createInvite_WithGlobalRole_ShouldPersistGlobalRoleOnRegistration() {
+       InviteRequest request = new InviteRequest();
+       request.setClientId(client.getClientId());
+       request.setSupplierId("SUP-001");
+       request.setSupplierEmail("admin@supplier.com");
+       request.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
+
+       InviteResponse response = inviteService.createInvite(request);
+
+       UUID token = UUID.fromString(response.getRegistrationUrl().split("token=")[1]);
+       Optional<Registration> result = registrationRepository.findByTokenAndExpirationAfter(token, Instant.now());
+       assertThat(result).isNotEmpty();
+       assertThat(result.get().getGlobalRole()).isEqualTo(GlobalRole.GLOBAL_ADMIN);
+   }
+
+    @Test
+    void createInvite_WithoutGlobalRole_ShouldPersistDefaultGlobalRole() {
+        InviteRequest request = new InviteRequest();
+        request.setClientId(client.getClientId());
+        request.setSupplierId("SUP-001");
+        request.setSupplierEmail("user@supplier.com");
+
+       InviteResponse response = inviteService.createInvite(request);
+
+        UUID token = UUID.fromString(response.getRegistrationUrl().split("token=")[1]);
+        Optional<Registration> result = registrationRepository.findByTokenAndExpirationAfter(token, Instant.now());
+        assertThat(result).isNotEmpty();
+        assertThat(result.get().getGlobalRole()).isEqualTo(GlobalRole.DEFAULT);
+    }
 }

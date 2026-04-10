@@ -5,6 +5,7 @@ import com.exiger.supplierportal.dto.clientsupplier.request.UserAccessRequest;
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccountRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.RegistrationResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.TokenVerificationResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RegistrationException;
 import com.exiger.supplierportal.exception.RelationshipNotFoundException;
@@ -91,6 +92,7 @@ public class RegistrationService {
         userReq.setUserEmail(userEmail);
         userReq.setFirstName(request.getFirstName());
         userReq.setLastName(request.getLastName());
+        userReq.setGlobalRole(GlobalRole.normalize(registration.getGlobalRole()));
         userAccountService.createUser(userReq);
 
         // 3) Resolve ClientSupplier and create UserAccess

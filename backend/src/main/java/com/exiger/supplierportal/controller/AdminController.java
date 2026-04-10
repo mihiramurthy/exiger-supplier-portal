@@ -94,6 +94,7 @@ public class AdminController {
         inviteRequest.setSupplierId(request.getSupplierId());
         inviteRequest.setSupplierEmail(request.getInviteeEmail());
         inviteRequest.setUserRole(request.getUserRole());
+        inviteRequest.setGlobalRole(request.getGlobalRole());
 
         // Generates invitation token, same as normal invite
         InviteResponse inviteResponse = inviteService.createInvite(inviteRequest);
@@ -143,7 +144,7 @@ public class AdminController {
      * @param firstName optional partial match (case-insensitive) for user's first name
      * @param lastName optional partial match (case-insensitive) for user's last name
      * @param email optional partial match (case-insensitive) for user's email
-     * @param userRole optional exact match for user's role (ADMIN, BASE, INACTIVE)
+     * @param userRole optional exact match for user's role (ADMIN, BASE, DEACTIVATED)
      * @param pageable pagination and sorting information
      * @return ResponseEntity containing a Page of AdminUserResponse objects
      * @throws AccessDeniedException if the requesting user does not have admin access

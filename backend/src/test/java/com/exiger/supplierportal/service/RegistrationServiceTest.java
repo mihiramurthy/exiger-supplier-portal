@@ -3,6 +3,7 @@ package com.exiger.supplierportal.service;
 import com.exiger.supplierportal.dto.clientsupplier.request.RegistrationRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.RegistrationResponse;
 import com.exiger.supplierportal.dto.clientsupplier.response.TokenVerificationResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.RegistrationException;
@@ -10,7 +11,9 @@ import com.exiger.supplierportal.exception.RelationshipNotFoundException;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.Registration;
+import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.RegistrationRepository;
+import com.exiger.supplierportal.repository.UserAccountRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +53,9 @@ class RegistrationServiceTest {
 
     @Autowired
     private RegistrationRepository registrationRepository;
+
+    @Autowired
+    private UserAccountRepository userAccountRepository;
 
     @Autowired
     private EntityManager entityManager;
@@ -97,6 +103,11 @@ class RegistrationServiceTest {
 
     private Registration persistRegistration(UUID token, Client client, String supplierId,
         String inviteEmail, Instant expiration, UserRole userRole) {
+        return persistRegistration(token, client, supplierId, inviteEmail, expiration, userRole, null);
+    }
+
+    private Registration persistRegistration(UUID token, Client client, String supplierId,
+        String inviteEmail, Instant expiration, UserRole userRole, GlobalRole globalRole) {
         Registration reg = new Registration();
         reg.setToken(token);
         reg.setClient(client);
@@ -104,6 +115,7 @@ class RegistrationServiceTest {
         reg.setInviteEmail(inviteEmail);
         reg.setExpiration(expiration);
         reg.setUserRole(userRole);
+        reg.setGlobalRole(globalRole);
         entityManager.persist(reg);
         entityManager.flush();
         return reg;
@@ -378,6 +390,41 @@ class RegistrationServiceTest {
 
         assertThat(response.isSuccess()).isTrue();
         assertThat(response.getUserEmail()).isEqualTo("admin@example.com");
+    }
+
+    @Test
+    void processRegistration_WithGlobalAdminRole_ShouldApplyGlobalRoleToUserAccount() {
+        UUID globalAdminToken = UUID.randomUUID();
+        persistRegistration(globalAdminToken, testClient, "TEST-SUPPLIER-001", "globaladmin@supplier.com",
+            Instant.now().plus(Duration.ofHours(24)), UserRole.ADMIN, GlobalRole.GLOBAL_ADMIN);
+        RegistrationRequest request = createRegistrationRequest("globaladmin@example.com", "Global", "Admin");
+        mockSuccessfulOktaCalls("okta-global-admin-123");
+
+        RegistrationResponse response = registrationService.processRegistration(globalAdminToken, request);
+
+        assertThat(response.isSuccess()).isTrue();
+        assertThat(response.getUserEmail()).isEqualTo("globaladmin@example.com");
+
+        Optional<UserAccount> userAccount = userAccountRepository.findByUserEmail("globaladmin@example.com");
+        assertThat(userAccount).isPresent();
+        assertThat(userAccount.get().getGlobalRole()).isEqualTo(GlobalRole.GLOBAL_ADMIN);
+    }
+
+    @Test
+    void processRegistration_WithoutGlobalRole_ShouldLeaveGlobalRoleNull() {
+        UUID noGlobalRoleToken = UUID.randomUUID();
+        persistRegistration(noGlobalRoleToken, testClient, "TEST-SUPPLIER-001", "regular@supplier.com",
+            Instant.now().plus(Duration.ofHours(24)), UserRole.BASE, null);
+        RegistrationRequest request = createRegistrationRequest("regular@example.com", "Regular", "User");
+        mockSuccessfulOktaCalls("okta-regular-123");
+
+        RegistrationResponse response = registrationService.processRegistration(noGlobalRoleToken, request);
+
+        assertThat(response.isSuccess()).isTrue();
+
+        Optional<UserAccount> userAccount = userAccountRepository.findByUserEmail("regular@example.com");
+        assertThat(userAccount).isPresent();
+        assertThat(userAccount.get().getGlobalRole()).isEqualTo(GlobalRole.DEFAULT);
     }
 
     // ========== verifyToken TESTS ==========
