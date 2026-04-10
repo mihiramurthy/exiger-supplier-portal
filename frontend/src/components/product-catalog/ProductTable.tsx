@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompany } from "@/components/context/CompanyContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -190,7 +190,7 @@ interface PopoverData {
 function ProductPopover({ data, onClose, anchorRef }: {
   data: PopoverData;
   onClose: () => void;
-  anchorRef: React.RefObject<HTMLButtonElement>;
+  anchorRef: React.RefObject<HTMLButtonElement | null>;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -296,11 +296,11 @@ export default function ProductCatalogPage() {
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedClients, setExpandedClients] = useState<Set<string>>(new Set());
   const [openPopover, setOpenPopover] = useState<string | null>(null);
-  const buttonRefs = useRef<Record<string, React.RefObject<HTMLButtonElement>>>({});
+  const buttonRefs = useRef<Record<string, React.RefObject<HTMLButtonElement | null>>>({});
 
   const getButtonRef = (id: string) => {
     if (!buttonRefs.current[id]) {
-      buttonRefs.current[id] = { current: null } as React.RefObject<HTMLButtonElement>;
+      buttonRefs.current[id] = React.createRef<HTMLButtonElement>();
     }
     return buttonRefs.current[id];
   };
@@ -469,8 +469,8 @@ export default function ProductCatalogPage() {
                   ) : filteredProducts.map((product) => {
                     const btnRef = getButtonRef(product.id);
                     return (
-                      <>
-                        <tr key={product.id} className="hover:bg-muted/30 transition-colors cursor-pointer"
+                      <React.Fragment key={product.id}>
+                        <tr className="hover:bg-muted/30 transition-colors cursor-pointer"
                           onClick={() => { toggleRow(product.id); setOpenPopover(null); }}>
                           <td className="px-4 py-4 text-muted-foreground">
                             {expandedRows.has(product.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -512,8 +512,8 @@ export default function ProductCatalogPage() {
                         {expandedRows.has(product.id) && product.clients.map((client, idx) => {
                           const clientKey = `${product.id}-${idx}`;
                           return (
-                            <>
-                              <tr key={clientKey} className="bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer"
+                            <React.Fragment key={clientKey}>
+                              <tr className="bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer"
                                 onClick={(e) => { e.stopPropagation(); toggleClient(clientKey); }}>
                                 <td className="px-4 py-3" />
                                 <td className="px-6 py-3 pl-10" colSpan={2}>
@@ -538,10 +538,10 @@ export default function ProductCatalogPage() {
                                   </td>
                                 </tr>
                               )}
-                            </>
+                            </React.Fragment>
                           );
                         })}
-                      </>
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
@@ -563,8 +563,8 @@ export default function ProductCatalogPage() {
                     const riskOrder: RiskLevel[] = ["Critical", "High", "Medium", "Low"];
                     const highestRisk = riskOrder.find((r) => client.parts.some((p) => p.risk === r)) as RiskLevel;
                     return (
-                      <>
-                        <tr key={client.clientName} className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => toggleRow(client.clientName)}>
+                      <React.Fragment key={client.clientName}>
+                        <tr className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => toggleRow(client.clientName)}>
                           <td className="px-4 py-4 text-muted-foreground">
                             {expandedRows.has(client.clientName) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </td>
@@ -651,7 +651,7 @@ export default function ProductCatalogPage() {
                             </tr>
                           );
                         })}
-                      </>
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
