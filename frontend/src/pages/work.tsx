@@ -16,7 +16,7 @@ import AuditTab from "@/components/work/AuditTab";
 import ChatTab from "@/components/work/ChatTab";
 import FilesTab from "@/components/work/FilesTab";
 
-type WorkTab = "Overview" | "Tasks" | "Questionnaires" | "Audit" | "Messages" | "Files";
+type WorkTab = "Overview" | "Tasks" | "Questionnaires" | "Audit" | "Chat" | "Files";
 
 const WORK_TABS: WorkTab[] = [
   "Overview",
@@ -24,7 +24,7 @@ const WORK_TABS: WorkTab[] = [
   "Questionnaires",
   "Audit",
   "Files",
-  "Messages"
+  "Chat"
 ];
 
 function getWorkTabIcon(tab: WorkTab) {
@@ -33,7 +33,7 @@ function getWorkTabIcon(tab: WorkTab) {
     case "Tasks": return List;
     case "Questionnaires": return ClipboardList;
     case "Audit": return FileText;
-    case "Messages": return MessageSquare;
+    case "Chat": return MessageSquare;
     case "Files": return FolderOpen;
   }
 }
@@ -48,7 +48,7 @@ function WorkTabContent({ tab }: { tab: WorkTab }) {
       return <QuestionnairesTab />;
     case "Audit":
       return <AuditTab />;
-    case "Messages":
+    case "Chat":
       return <ChatTab />;
     case "Files":
       return <FilesTab />;
@@ -67,6 +67,11 @@ export default function WorkPage() {
       : "Overview";
 
   const handleTabChange = (tab: WorkTab) => {
+    setSearchParams({ tab });
+  };
+
+  const handleTabChange = (tab: WorkTab) => {
+    setActiveTab(tab);
     setSearchParams({ tab });
   };
 
