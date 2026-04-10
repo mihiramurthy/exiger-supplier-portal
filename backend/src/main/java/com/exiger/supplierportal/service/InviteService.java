@@ -1,6 +1,7 @@
 package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.InviteRequest;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.dto.clientsupplier.response.InviteResponse;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.model.Client;
@@ -63,6 +64,10 @@ public class InviteService {
         // Set default user role if not provided
         if (request.getUserRole() == null) {
             request.setUserRole(UserRole.ADMIN);
+        }
+
+        if (request.getGlobalRole() == null) {
+            request.setGlobalRole(GlobalRole.DEFAULT);
         }
 
         // Generate registration token

@@ -424,7 +424,7 @@ class RegistrationServiceTest {
 
         Optional<UserAccount> userAccount = userAccountRepository.findByUserEmail("regular@example.com");
         assertThat(userAccount).isPresent();
-        assertThat(userAccount.get().getGlobalRole()).isNull();
+        assertThat(userAccount.get().getGlobalRole()).isEqualTo(GlobalRole.DEFAULT);
     }
 
     // ========== verifyToken TESTS ==========

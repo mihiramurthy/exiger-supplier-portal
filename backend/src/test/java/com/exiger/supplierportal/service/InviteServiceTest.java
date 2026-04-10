@@ -123,18 +123,18 @@ public class InviteServiceTest {
        assertThat(result.get().getGlobalRole()).isEqualTo(GlobalRole.GLOBAL_ADMIN);
    }
 
-   @Test
-   void createInvite_WithoutGlobalRole_ShouldPersistNullGlobalRole() {
-       InviteRequest request = new InviteRequest();
-       request.setClientId(client.getClientId());
-       request.setSupplierId("SUP-001");
-       request.setSupplierEmail("user@supplier.com");
+    @Test
+    void createInvite_WithoutGlobalRole_ShouldPersistDefaultGlobalRole() {
+        InviteRequest request = new InviteRequest();
+        request.setClientId(client.getClientId());
+        request.setSupplierId("SUP-001");
+        request.setSupplierEmail("user@supplier.com");
 
        InviteResponse response = inviteService.createInvite(request);
 
-       UUID token = UUID.fromString(response.getRegistrationUrl().split("token=")[1]);
-       Optional<Registration> result = registrationRepository.findByTokenAndExpirationAfter(token, Instant.now());
-       assertThat(result).isNotEmpty();
-       assertThat(result.get().getGlobalRole()).isNull();
-   }
+        UUID token = UUID.fromString(response.getRegistrationUrl().split("token=")[1]);
+        Optional<Registration> result = registrationRepository.findByTokenAndExpirationAfter(token, Instant.now());
+        assertThat(result).isNotEmpty();
+        assertThat(result.get().getGlobalRole()).isEqualTo(GlobalRole.DEFAULT);
+    }
 }
