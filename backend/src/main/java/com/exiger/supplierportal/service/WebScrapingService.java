@@ -1,11 +1,14 @@
 package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.scraper.ExtractedLink;
-import com.exiger.supplierportal.dto.scraper.ScrapedPageResult;
+import com.exiger.supplierportal.dto.scraper.ScrapedPageWithDetails;
+import com.exiger.supplierportal.dto.scraper.WebsiteScrapeResult;
 import com.exiger.supplierportal.exception.WebScrapingException;
 import com.exiger.supplierportal.model.ScrapedLink;
 import com.exiger.supplierportal.model.ScrapedPage;
 import com.exiger.supplierportal.repository.ScrapedPageRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -17,16 +20,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.net.URI;
 import java.net.URL;
+import java.util.ArrayDeque;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Queue;
 import java.util.Set;
 
 /**
- * Service for fetching web pages and extracting links.
- * Works with any URL: fetches HTML, parses it, and returns important same-host links
- * (excluding static assets and non-http(s) schemes). Can persist results to the database.
+ * Web scraper for supplier (and other) websites. Used to gather full page details for
+ * due diligence: crawls same-host pages, extracts full main content (stored in full in DB),
+ * meta description, headings, and links. No truncation of stored content; snippet is for
+ * API/display only. Uniqueness: each URL is visited at most once per run; each link is
+ * stored at most once per page (deduped by normalized URL and DB unique constraint).
  */
 @Service
 public class WebScrapingService {
@@ -37,6 +46,14 @@ public class WebScrapingService {
     private static final int READ_TIMEOUT_MS = 15_000;
     private static final String USER_AGENT = "Mozilla/5.0 (compatible; ExigerSupplierPortal/1.0; +https://www.exiger.com/)";
     private static final int MAX_LINKS_DEFAULT = 500;
+    /** Cap on total pages visited in one website scrape. */
+    private static final int MAX_PAGES_TO_VISIT = 100;
+    /** Delay between requests (ms) to be polite to servers. */
+    private static final int CRAWL_DELAY_MS = 300;
+    /** Max length for content snippet. */
+    private static final int CONTENT_SNIPPET_MAX_LENGTH = 500;
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     /** File extensions typically used for static/binary assets; links with these are excluded. */
     private static final Set<String> STATIC_EXTENSIONS = Set.of(
@@ -47,63 +64,174 @@ public class WebScrapingService {
     );
 
     /**
-     * Fetches the page at the given URL, parses the HTML, and extracts important links.
-     * Important links are same-host, non-static (no common asset extensions), and non-empty.
+     * Scrapes a website from a start URL: crawls same-host links up to a page limit, and for each
+     * page extracts both links and parsed details (title, meta, headings, snippet). Single unified flow.
      *
-     * @param urlString absolute URL of the page to scrape (e.g. https://www.example.com/)
-     * @return scraped page result with title and list of extracted links
-     * @throws WebScrapingException if the URL is invalid, fetch fails, or parsing fails
+     * @param startUrl  absolute URL to start from
+     * @param pageLimit max number of pages to visit (1 to MAX_PAGES_TO_VISIT)
+     * @return result with one entry per visited page (details + links)
      */
-    public ScrapedPageResult scrapePage(String urlString) {
-        return scrapePage(urlString, MAX_LINKS_DEFAULT, true);
-    }
+    public WebsiteScrapeResult scrapeWebsite(String startUrl, int pageLimit) {
+        validateUrl(startUrl);
+        validatePageLimit(pageLimit);
+        String startHost = getHost(startUrl);
+        if (startHost == null) {
+            throw new WebScrapingException("Could not determine host for URL: " + startUrl);
+        }
 
-    /**
-     * Fetches the page at the given URL and extracts links with configurable options.
-     *
-     * @param urlString    absolute URL of the page to scrape
-     * @param maxLinks     maximum number of links to return
-     * @param sameHostOnly if true, only links targeting the same host are included
-     * @return scraped page result with title and extracted links
-     * @throws WebScrapingException if the URL is invalid, fetch fails, or parsing fails
-     */
-    public ScrapedPageResult scrapePage(String urlString, int maxLinks, boolean sameHostOnly) {
-        validateUrl(urlString);
-        Document document = fetchHtml(urlString);
-        String baseUrl = document.baseUri();
-        String pageTitle = document.title();
-        List<ExtractedLink> links = extractImportantLinks(document, baseUrl, sameHostOnly, maxLinks);
-        return ScrapedPageResult.builder()
-            .pageUrl(baseUrl)
-            .pageTitle(pageTitle != null ? pageTitle : "")
-            .links(links)
+        List<ScrapedPageWithDetails> pages = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        Set<String> scheduled = new HashSet<>();
+        Queue<String> queue = new ArrayDeque<>();
+        String startNorm = normalizeForDedup(startUrl);
+        queue.add(startUrl);
+        scheduled.add(startNorm);
+
+        while (!queue.isEmpty() && pages.size() < pageLimit) {
+            String url = queue.poll();
+            String normalized = normalizeForDedup(url);
+            if (visited.contains(normalized)) {
+                continue;
+            }
+            visited.add(normalized);
+
+            Document doc;
+            try {
+                doc = fetchHtml(url);
+            } catch (WebScrapingException e) {
+                continue;
+            }
+            String baseUrl = doc.baseUri();
+            String pageHost = getHost(baseUrl);
+            if (pageHost == null || !pageHost.equalsIgnoreCase(startHost)) {
+                continue;
+            }
+
+            List<ExtractedLink> links = extractImportantLinks(doc, baseUrl, true, MAX_LINKS_DEFAULT);
+            ScrapedPageWithDetails pageWithDetails = buildPageWithDetails(doc, links);
+            pages.add(pageWithDetails);
+
+            if (pages.size() > 1 && CRAWL_DELAY_MS > 0) {
+                try {
+                    TimeUnit.MILLISECONDS.sleep(CRAWL_DELAY_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new WebScrapingException("Scrape interrupted", e);
+                }
+            }
+
+            for (ExtractedLink link : links) {
+                if (!link.isSameHost()) {
+                    continue;
+                }
+                String linkUrl = link.getUrl();
+                String linkHost = getHost(linkUrl);
+                if (linkHost == null || !linkHost.equalsIgnoreCase(startHost)) {
+                    continue;
+                }
+                String normLink = normalizeForDedup(linkUrl);
+                if (!scheduled.contains(normLink)) {
+                    scheduled.add(normLink);
+                    queue.add(linkUrl);
+                }
+            }
+        }
+
+        return WebsiteScrapeResult.builder()
+            .totalPagesVisited(pages.size())
+            .pages(pages)
             .build();
     }
 
     /**
-     * Fetches the page at the given URL, extracts important links, and persists the result to the database.
-     *
-     * @param urlString absolute URL of the page to scrape
-     * @return scraped page result with title and extracted links (same as in-memory scrape)
-     * @throws WebScrapingException if the URL is invalid, fetch fails, or parsing fails
+     * Scrapes the website from the start URL (same as scrapeWebsite) and persists each page
+     * and its links to the database, including parsed fields (meta description, snippet, headings).
      */
     @Transactional
-    public ScrapedPageResult scrapePageAndSave(String urlString) {
-        ScrapedPageResult result = scrapePage(urlString);
-        ScrapedPage entity = new ScrapedPage();
-        entity.setPageUrl(result.getPageUrl());
-        entity.setPageTitle(result.getPageTitle());
-        entity.setScrapedAt(Instant.now());
-        for (ExtractedLink link : result.getLinks()) {
-            ScrapedLink linkEntity = new ScrapedLink();
-            linkEntity.setScrapedPage(entity);
-            linkEntity.setUrl(link.getUrl());
-            linkEntity.setLinkText(link.getText());
-            linkEntity.setSameHost(link.isSameHost());
-            entity.getLinks().add(linkEntity);
+    public WebsiteScrapeResult scrapeWebsiteAndSave(String startUrl, int pageLimit) {
+        WebsiteScrapeResult result = scrapeWebsite(startUrl, pageLimit);
+        for (ScrapedPageWithDetails page : result.getPages()) {
+            ScrapedPage entity = new ScrapedPage();
+            entity.setPageUrl(page.getPageUrl());
+            entity.setPageTitle(page.getTitle() != null ? page.getTitle() : "");
+            entity.setMetaDescription(page.getMetaDescription() != null ? page.getMetaDescription() : "");
+            entity.setContentSnippet(page.getContentSnippet() != null ? page.getContentSnippet() : "");
+            entity.setContentFull(page.getContentFull() != null ? page.getContentFull() : "");
+            entity.setH1HeadingsJson(listToJson(page.getH1Headings()));
+            entity.setH2HeadingsJson(listToJson(page.getH2Headings()));
+            entity.setScrapedAt(Instant.now());
+            Set<String> seenLinkUrls = new HashSet<>();
+            for (ExtractedLink link : page.getLinks()) {
+                String normUrl = normalizeForDedup(link.getUrl());
+                if (seenLinkUrls.contains(normUrl)) {
+                    continue;
+                }
+                seenLinkUrls.add(normUrl);
+                ScrapedLink linkEntity = new ScrapedLink();
+                linkEntity.setScrapedPage(entity);
+                linkEntity.setUrl(link.getUrl());
+                linkEntity.setLinkText(link.getText() != null ? link.getText() : "");
+                linkEntity.setSameHost(link.isSameHost());
+                entity.getLinks().add(linkEntity);
+            }
+            scrapedPageRepository.save(entity);
         }
-        scrapedPageRepository.save(entity);
         return result;
+    }
+
+    private static String listToJson(List<String> list) {
+        if (list == null || list.isEmpty()) {
+            return "[]";
+        }
+        try {
+            return OBJECT_MAPPER.writeValueAsString(list);
+        } catch (JsonProcessingException e) {
+            return "[]";
+        }
+    }
+
+    private void validatePageLimit(int pageLimit) {
+        if (pageLimit < 1 || pageLimit > MAX_PAGES_TO_VISIT) {
+            throw new WebScrapingException(
+                "pageLimit must be between 1 and " + MAX_PAGES_TO_VISIT + ", got: " + pageLimit);
+        }
+    }
+
+    private ScrapedPageWithDetails buildPageWithDetails(Document doc, List<ExtractedLink> links) {
+        String pageUrl = doc.baseUri();
+        String title = doc.title();
+        if (title == null) {
+            title = "";
+        }
+        String metaDescription = doc.select("meta[name=description]").attr("content").trim();
+        List<String> h1List = doc.select("h1").eachText();
+        List<String> h2List = doc.select("h2").eachText();
+        String contentFull = extractFullContent(doc);
+        String contentSnippet = contentFull.length() > CONTENT_SNIPPET_MAX_LENGTH
+            ? contentFull.substring(0, CONTENT_SNIPPET_MAX_LENGTH) + "..."
+            : contentFull;
+        return ScrapedPageWithDetails.builder()
+            .pageUrl(pageUrl)
+            .title(title)
+            .metaDescription(metaDescription)
+            .h1Headings(h1List != null ? h1List : List.of())
+            .h2Headings(h2List != null ? h2List : List.of())
+            .contentSnippet(contentSnippet)
+            .contentFull(contentFull)
+            .links(links != null ? links : List.of())
+            .build();
+    }
+
+    /**
+     * Full main-content text (no truncation). Used for DB storage.
+     */
+    private String extractFullContent(Document doc) {
+        if (doc.body() == null) {
+            return "";
+        }
+        Element main = doc.selectFirst("main, article, [role='main'], #content, .content, .main-content");
+        String text = main != null ? main.text() : doc.body().text();
+        return text.replaceAll("\\s+", " ").trim();
     }
 
     /**
@@ -211,12 +339,18 @@ public class WebScrapingService {
         }
     }
 
+    /**
+     * Normalizes a URL for deduplication: same host + path (trailing slash and query stripped)
+     * so that e.g. https://example.com/about and https://example.com/about/ count as one.
+     */
     private static String normalizeForDedup(String url) {
         try {
             URI uri = URI.create(url).normalize();
             String path = uri.getRawPath();
             if (path == null || path.isEmpty()) {
                 path = "/";
+            } else if (path.length() > 1 && path.endsWith("/")) {
+                path = path.substring(0, path.length() - 1);
             }
             return (uri.getScheme() + "://" + uri.getHost().toLowerCase(Locale.ROOT) + path).toLowerCase(Locale.ROOT);
         } catch (Exception e) {

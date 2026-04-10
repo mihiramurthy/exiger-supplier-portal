@@ -1,14 +1,21 @@
 package com.exiger.supplierportal.config;
 
+import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -37,14 +44,30 @@ public class SecurityConfig {
     @Value("${app.frontend.url}")
     private String frontendUrl;
 
+    private static final PathPatternRequestMatcher API_REQUEST_MATCHER =
+        PathPatternRequestMatcher.withDefaults().matcher("/api/**");
+
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ClientRegistrationRepository repo) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ClientRegistrationRepository repo,
+            ObjectMapper objectMapper) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email", "/api/scrape", "/api/scrape/demo").permitAll()
+                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email", "/api/scrape/demo", "/api/scrape/website", "/api/about-page/generate", "/api/about-page/demo").permitAll()
                 .anyRequest().authenticated()
+            )
+            .exceptionHandling(ex -> ex
+                .defaultAuthenticationEntryPointFor(
+                    apiAuthenticationEntryPoint(objectMapper),
+                    API_REQUEST_MATCHER
+                )
+                .defaultAccessDeniedHandlerFor(
+                    apiAccessDeniedHandler(objectMapper),
+                    API_REQUEST_MATCHER
+                )
             )
             .oauth2Login(oauth2 -> oauth2
                     .successHandler(customAuthenticationSuccessHandler()))
@@ -126,5 +149,40 @@ public class SecurityConfig {
     @Bean
     public RestTemplate restTemplate() {
         return new RestTemplate();
+    }
+
+    private AuthenticationEntryPoint apiAuthenticationEntryPoint(ObjectMapper objectMapper) {
+        return (request, response, authException) ->
+            writeApiErrorResponse(
+                response,
+                objectMapper,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                "Authentication required or session expired"
+            );
+    }
+
+    private AccessDeniedHandler apiAccessDeniedHandler(ObjectMapper objectMapper) {
+        return (request, response, accessDeniedException) ->
+            writeApiErrorResponse(
+                response,
+                objectMapper,
+                HttpServletResponse.SC_FORBIDDEN,
+                "Access denied"
+            );
+    }
+
+    private void writeApiErrorResponse(
+            HttpServletResponse response,
+            ObjectMapper objectMapper,
+            int status,
+            String message) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse();
+        errorResponse.setStatus(status);
+        errorResponse.setMessage(message);
+
+        objectMapper.writeValue(response.getWriter(), errorResponse);
     }
 }

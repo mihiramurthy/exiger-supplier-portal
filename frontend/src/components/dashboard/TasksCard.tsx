@@ -12,12 +12,13 @@ const getStatusClasses = (status: string) => {
     case "completed":
       return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100";
     case "in-progress":
-      return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100";
-    case "pending":
-    case "not started":
       return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100";
+    case "not started":
+      return "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100";
+    case "pending":
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
     default:
-      return "bg-gray-100 text-gray-600";
+      return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-100";
   }
 };
 
@@ -81,7 +82,7 @@ function Tasks() {
       task: "Purchase order details",
       company: "Company A",
       dueDate: "2025-11-20",
-      status: "pending",
+      status: "not started",
     },
     {
       id: "2",
@@ -109,9 +110,20 @@ function Tasks() {
   //the sorting state
   const [sortField, setSortField] = useState<SortField | null>("dueDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
-  const { selectedCompanyId } = useCompany();
 
   //the sorting handler
+  const { selectedCompanyId, relationships } = useCompany();
+
+  const activeRelationship = relationships.find((rel) => rel.clientId === selectedCompanyId);
+
+  // Determine what name to display
+  const displayLabel =
+    selectedCompanyId === "DEFAULT"
+      ? "All Customers"
+      : activeRelationship?.clientName || "Unknown Client";
+
+  // the sorting handler
+
   const handleSort = (field: SortField) => {
     setSortField((currentField) => {
       //toggle order if the same field is clicked
@@ -136,9 +148,7 @@ function Tasks() {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2 className="text-2xl font-semibold">
-            {makePossessive(selectedCompanyId)} Task Overview
-          </h2>
+          <h2 className="text-2xl font-semibold">{makePossessive(displayLabel)} Task Overview</h2>
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -205,11 +215,11 @@ function Tasks() {
                   <td className="py-3 px-4">
                     <span
                       className={cn(
-                        "px-3 py-1 rounded-full text-sm font-medium",
+                        "px-3 py-1 rounded-full text-sm font-semibold",
                         getStatusClasses(task.status)
                       )}
                     >
-                      {task.status.charAt(0).toUpperCase() + task.status.slice(1)}
+                      {task.status.replace(/(^|[\s-])\S/g, (s) => s.toUpperCase())}
                     </span>
                   </td>
                 </tr>

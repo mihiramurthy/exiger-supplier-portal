@@ -4,11 +4,14 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 /**
- * Represents a single link extracted from a scraped page.
+ * A link extracted from a scraped page. One row per (page, url); the same URL is not stored
+ * twice for the same page (enforced by unique constraint and dedupe in service).
  */
 @Entity
 @Data
-@Table(name = "scraped_link")
+@Table(name = "scraped_link", uniqueConstraints = {
+    @UniqueConstraint(columnNames = {"scraped_page_id", "url"})
+})
 public class ScrapedLink {
 
     @Id

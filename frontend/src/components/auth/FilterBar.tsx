@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Field, FieldGroup, FieldLabel } from "../ui/field";
+import AddUserDialog from "./AddUserDialog";
+import { UserRoundPlus } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -14,41 +16,65 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const PAGE_SIZE = 25;
+
 interface FilterState {
   firstName: string;
   lastName: string;
   email: string;
-  status: string | undefined;
+  userRole: string | undefined;
+  pageSize: number;
 }
 
-export const FilterBar: React.FC = () => {
+interface FilterBarProps {
+  clientSupplierId: number;
+  onFiltersChange: (filters: FilterState) => void;
+  pageSize: number;
+}
+
+export const FilterBar: React.FC<FilterBarProps> = ({ clientSupplierId, onFiltersChange, pageSize }) => {
+  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const initialFilters: FilterState = {
     firstName: "",
     lastName: "",
     email: "",
-    status: undefined,
+    userRole: "",
+    pageSize: PAGE_SIZE,
   };
+
   const [filters, setFilters] = useState<FilterState>(initialFilters);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    setFilters((prev) => ({ ...prev, [id]: value }));
+    const updatedFilters = { ...filters, [id]: value };
+    setFilters(updatedFilters);
+    onFiltersChange(updatedFilters); // trigger backend call when input changes
   };
 
-  const handleSubmit = () => {
-    // onApplyFilters(filters);
-    console.log("Applying filters:", filters); //TODO: actually do the filtering with backend
+  const handleRoleChange = (newRole: string) => {
+    const updatedFilters = {...filters, userRole: newRole};
+    setFilters(updatedFilters);
+    onFiltersChange(updatedFilters); // trigger backend call when role changes
   };
 
   const handleReset = () => {
-    setFilters({ ...initialFilters }); //TODO: actually reset the filtering with backend
-    console.log("Resetting filters.");
+    const resetFilters = { ...initialFilters, pageSize };
+    setFilters(resetFilters);
+    onFiltersChange(resetFilters);
   };
 
   return (
     <div className="">
-      <FieldGroup className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <FieldLabel className="text-lg font-semibold col-span-4">Filter Users</FieldLabel>
+      <div className="flex items-center justify-between mb-2">
+        <FieldLabel className="text-xl font-semibold">Filter Users</FieldLabel>
+        <Button title="Add New User" className="w-17.5" onClick={() => setIsAddUserOpen(true)}><UserRoundPlus className="size-6"/></Button>
+        <AddUserDialog
+          isOpen={isAddUserOpen}
+          onClose={() => setIsAddUserOpen(false)}
+          onSuccess={() => onFiltersChange(filters)}
+        />
+      </div>
+      <FieldGroup className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4">
         <Field>
           <FieldLabel htmlFor="firstName">First Name</FieldLabel>
           <Input
@@ -84,35 +110,30 @@ export const FilterBar: React.FC = () => {
 
         <Field>
           <FieldLabel htmlFor="status">User Role</FieldLabel>
-          <Select
-            key={filters.status}
-            value={filters.status || undefined}
-            onValueChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
-          >
+          <Select value={filters.userRole} onValueChange={handleRoleChange}>
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select status" />
+              <SelectValue placeholder="Select user role" />
             </SelectTrigger>
 
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>Status</SelectLabel>
-                <SelectItem value="base">Base</SelectItem>
-                <SelectItem value="admin">Admin</SelectItem>
-                <SelectItem value="inactive">Inactive</SelectItem>
+                <SelectLabel>Role</SelectLabel>
+                <SelectItem value="BASE">Base</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
         </Field>
-      </FieldGroup>
 
-      <div className="flex justify-end space-x-3 mt-6">
-        <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
-          Filter
-        </Button>
-        <Button variant="outline" onClick={handleReset}>
-          Reset
-        </Button>
-      </div>
+        <Field>
+          <div className="mt-auto">
+            <Button variant="outline" onClick={handleReset}>
+              Reset
+            </Button>
+          </div>
+        </Field>
+      </FieldGroup>
     </div>
   );
 };

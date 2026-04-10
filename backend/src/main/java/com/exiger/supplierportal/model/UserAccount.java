@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.model;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.hibernate.annotations.CreationTimestamp;
@@ -25,6 +26,10 @@ public class UserAccount {
 
     @Column(name = "last_name", nullable = false)
     private String lastName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "global_role")
+    private GlobalRole globalRole;
 
     @CreationTimestamp
     @Column(name = "date_created", updatable = false, nullable = false)

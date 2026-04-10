@@ -1,157 +1,193 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight, ChevronLeft } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { PaginatedUsersResponse, User } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PreviousButton, NextButton } from "@/components/ui/page-nav";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import EditAdminForm from "./EditAdminForm";
 import { toast } from "sonner";
-import { AddUserDialog } from "../auth/AddUserDialog";
 import { FilterBar } from "../auth/FilterBar";
 
-const PAGE_SIZE = 15;
-
-type SortField =
-  | "firstName"
-  | "lastName"
-  | "userEmail"
+// Backend sort field mapping
+type BackendSortField =
+  | "userAccount.firstName"
+  | "userAccount.lastName"
+  | "userAccount.userEmail"
   | "userRole"
-  | "dateAccountCreated"
-  | "dateAccessUpdated";
+  | "dateCreated"
+  | "dateUpdated";
 
-type SortOrder = "ascending" | "descending";
+type SortOrder = "asc" | "desc";
 
 interface AdminTableProps {
   initialMeta: PaginatedUsersResponse;
+  clientSupplierId: number;
 }
 
-const AdminTable = ({ initialMeta }: AdminTableProps) => {
-  const [usersPage, setUsersPage] = useState<PaginatedUsersResponse>(initialMeta);
-  const [page, setPage] = useState(initialMeta.number);
-  const [sortField, setSortField] = useState<SortField | null>(null);
-  const [sortOrder, setSortOrder] = useState<SortOrder>("ascending");
+interface FilterState {
+  firstName: string;
+  lastName: string;
+  email: string;
+  userRole: string | undefined;
+  pageSize: number;
+}
 
-  async function fetchUsers(pageNumber: number) {
+const AdminTable = ({ initialMeta, clientSupplierId }: AdminTableProps) => {
+  const [usersPage, setUsersPage] = useState<PaginatedUsersResponse>(initialMeta);
+  const [page, setPage] = useState(0);
+  const [sortField, setSortField] = useState<BackendSortField>("userAccount.userEmail");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
+  const [filters, setFilters] = useState<FilterState>({
+    firstName: "",
+    lastName: "",
+    email: "",
+    userRole: undefined,
+    pageSize: 25,
+  });
+  const initialFilters: FilterState = {
+    firstName: "",
+    lastName: "",
+    email: "",
+    userRole: "",
+    pageSize: filters.pageSize,
+  };
+
+  async function fetchUsers() {
     try {
+      const params: Record<string, string | number> = {
+        clientSupplierId,
+        page,
+        size: filters.pageSize,
+        sort: `${sortField},${sortOrder}`,
+      };
+
+      // Add filters only if they have values
+      if (filters.firstName) params.firstName = filters.firstName;
+      if (filters.lastName) params.lastName = filters.lastName;
+      if (filters.email) params.email = filters.email;
+      if (filters.userRole) params.userRole = filters.userRole;
+
       const response = await fetchWithAuth<PaginatedUsersResponse>({
         path: "/admin/users",
-        params: {
-          clientSupplierId: 3,
-          page: pageNumber,
-          size: PAGE_SIZE,
-        },
+        params,
       });
       setUsersPage(response);
     } catch (error) {
       console.error("Failed to fetch users:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to fetch users");
     }
   }
 
+  // Fetch users whenever page, sort, or filters change
   useEffect(() => {
-    fetchUsers(page);
-  }, [page]);
+    fetchUsers();
+  }, [page, sortField, sortOrder, filters]);
 
-  // Sorting
-  const sortedUsers = useMemo(() => {
-    if (!usersPage?.content) return [];
+  const handleFiltersChange = (newFilters: FilterState) => {
+    setFilters({ ...newFilters, pageSize: filters.pageSize });
+    setPage(0); // Reset to first page when filters change
+  };
 
-    if (!sortField) return usersPage.content;
+  const handlePageSizeChange = (value: string) => {
+    const updatedFilters = { ...filters, pageSize: parseInt(value) };
+    setFilters(updatedFilters);
+    setPage(0);
+  };
 
-    return [...usersPage.content].sort((a, b) => {
-      const valA = a[sortField] ?? "";
-      const valB = b[sortField] ?? "";
+  // Map frontend field names to backend field names
+  const fieldMapping: Record<string, BackendSortField> = {
+    firstName: "userAccount.firstName",
+    lastName: "userAccount.lastName",
+    userEmail: "userAccount.userEmail",
+    userRole: "userRole",
+    dateAccountCreated: "dateCreated",
+    dateAccessUpdated: "dateUpdated",
+  };
 
-      const result = sortField.includes("date")
-        ? new Date(valA).getTime() - new Date(valB).getTime()
-        : String(valA).localeCompare(String(valB));
+  function handleSort(field: string) {
+    const backendField = fieldMapping[field];
 
-      return sortOrder === "ascending" ? result : -result;
-    });
-  }, [usersPage, sortField, sortOrder]);
+    if (sortField === backendField) {
+      // Toggle sort order if clicking the same field
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      // Set new field with ascending order
+      setSortField(backendField);
+      setSortOrder("asc");
+    }
+    setPage(0); // Reset to first page when sorting changes
+  }
 
-  function SortIcon({ field }: { field: SortField }) {
-    if (sortField !== field) return <ArrowUpDown className="w-4 h-4 opacity-40" />;
+  function SortIcon({ field }: { field: string }) {
+    const backendField = fieldMapping[field];
 
-    return sortOrder === "ascending" ? (
+    if (sortField !== backendField) {
+      return <ArrowUpDown className="w-4 h-4 opacity-40" />;
+    }
+
+    return sortOrder === "asc" ? (
       <ArrowUp className="w-4 h-4" />
     ) : (
       <ArrowDown className="w-4 h-4" />
     );
   }
 
-  function handleSort(field: SortField) {
-    if (sortField === field) {
-      setSortOrder(sortOrder === "ascending" ? "descending" : "ascending");
-    } else {
-      setSortField(field);
-      setSortOrder("ascending");
-    }
-  }
-
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
+  const filterFields: Record<string, string> = {
+    // fields by which we filter, mapped to an appropriate label
+    firstName: "First Name",
+    lastName: "Last Name",
+    userEmail: "Email",
+    userRole: "Role",
+    dateAccountCreated: "Created On",
+    dateAccessUpdated: "Updated On",
+  };
 
   return (
     <Card>
-      <CardHeader className="text-xl font-bold">User Management</CardHeader>
+      <CardHeader className="flex items-center justify-between">
+        <h2 className="text-3xl font-semibold">User Management</h2>
+      </CardHeader>
       <CardContent>
         {!usersPage ? (
           <p>Loading users...</p>
         ) : (
           <div className="overflow-x-auto flex flex-col gap-5">
-            <FilterBar />
+            <FilterBar
+              clientSupplierId={clientSupplierId}
+              onFiltersChange={handleFiltersChange}
+              pageSize={filters.pageSize}
+            />
+
             <table className="w-full border-collapse">
               <thead>
                 <tr className="border-b">
-                  <HeaderButton
-                    field="firstName"
-                    label="First Name"
-                    onSort={handleSort}
-                    SortIcon={SortIcon}
-                  />
-                  <HeaderButton
-                    field="lastName"
-                    label="Last Name"
-                    onSort={handleSort}
-                    SortIcon={SortIcon}
-                  />
-                  <HeaderButton
-                    field="userEmail"
-                    label="Email"
-                    onSort={handleSort}
-                    SortIcon={SortIcon}
-                  />
-                  <HeaderButton
-                    field="userRole"
-                    label="Role"
-                    onSort={handleSort}
-                    SortIcon={SortIcon}
-                  />
-                  <HeaderButton
-                    field="dateAccountCreated"
-                    label="Created On"
-                    onSort={handleSort}
-                    SortIcon={SortIcon}
-                  />
-                  <HeaderButton
-                    field="dateAccessUpdated"
-                    label="Updated On"
-                    onSort={handleSort}
-                    SortIcon={SortIcon}
-                  />
-                  <th className="text-left p-2">Actions</th>
+                  {Object.entries(filterFields).map(([field, label]) => (
+                    <HeaderButton
+                      key={field}
+                      field={field}
+                      label={label}
+                      onSort={handleSort}
+                      SortIcon={SortIcon}
+                    />
+                  ))}
+                  <th className="text-right p-2">Actions</th>
                 </tr>
               </thead>
 
               <tbody>
-                {sortedUsers.map((u, i) => (
+                {usersPage.content?.map((u, i) => (
                   <tr key={i} className="border-b hover:bg-muted/50">
                     <td className="p-1">{u.firstName}</td>
                     <td className="p-1">{u.lastName}</td>
@@ -159,14 +195,14 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
                     <td className="p-1">{u.userRole}</td>
                     <td className="p-1">{new Date(u.dateAccountCreated).toLocaleString()}</td>
                     <td className="p-1">{new Date(u.dateAccessUpdated).toLocaleString()}</td>
-                    <td className="p-1">
+                    <td className="p-1 text-right">
                       <Dialog
                         open={openDialogIndex === i}
                         onOpenChange={(v) => {
                           if (!v) setOpenDialogIndex(null);
                         }}
                       >
-                        <Button onClick={() => setOpenDialogIndex(i)}>Edit</Button>
+                        <Button className = "h-7" onClick={() => setOpenDialogIndex(i)}>EDIT</Button>
                         <DialogContent className="bg-card">
                           <DialogHeader>
                             <DialogTitle hidden>Edit User</DialogTitle>
@@ -175,7 +211,7 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
                               onSaved={() => {
                                 toast.success("User updated successfully");
                                 setOpenDialogIndex(null);
-                                fetchUsers(page);
+                                fetchUsers();
                               }}
                             />
                           </DialogHeader>
@@ -187,25 +223,48 @@ const AdminTable = ({ initialMeta }: AdminTableProps) => {
               </tbody>
             </table>
 
-            <div className="flex items-center justify-between mt-4">
-              {/* PAGINATION */}
-              <div className="flex gap-4">
-                <Button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}>
-                  <ChevronLeft />
-                  Previous
-                </Button>
+            {/* PAGINATION */}
+            <div className="flex items-center justify-between">
+              {/* Spacer to balance the right side */}
+              <div className="flex-1" />
 
-                <Button
+              {/* Page navigation*/}
+              <div className="flex items-center gap-4">
+                <PreviousButton
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  disabled={page === 0}
+                />
+                <div className="text-sm text-muted-foreground whitespace-nowrap">
+                  Page {page + 1} of {usersPage.totalPages} ({usersPage.totalElements} total{" "}
+                  {usersPage.totalElements > 1 ? "users" : "user"})
+                </div>
+                <NextButton
                   onClick={() =>
                     setPage((p) => (usersPage && p + 1 < usersPage.totalPages ? p + 1 : p))
                   }
                   disabled={page + 1 >= usersPage.totalPages}
-                >
-                  Next
-                  <ChevronRight />
-                </Button>
+                />
               </div>
-              <AddUserDialog />
+
+              {/* Results per page dropdown selector */}
+              <div className="flex flex-1 items-center gap-2 justify-end">
+                <span className="text-sm text-muted-foreground whitespace-nowrap">
+                  Results per page:
+                </span>
+                <Select value={filters.pageSize.toString()} onValueChange={handlePageSizeChange}>
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="25">25</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </div>
         )}
@@ -221,9 +280,9 @@ function HeaderButton({
   onSort,
   SortIcon,
 }: {
-  field: SortField;
+  field: string;
   label: string;
-  onSort: (f: SortField) => void;
+  onSort: (f: string) => void;
   SortIcon: any;
 }) {
   return (
