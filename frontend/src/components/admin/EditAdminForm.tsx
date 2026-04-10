@@ -63,7 +63,7 @@ export default function EditAdminForm({ userInfo, onSaved }: Props) {
   const roleLabels: Record<string, string> = {
     ADMIN: "Admin",
     BASE: "Base",
-    INACTIVE: "Inactive",
+    DEACTIVATED: "Deactivated",
   };
   const [role, setRole] = useState<User["userRole"]>(userInfo.userRole);
   const [dropDownTxt, setDropDownTxt] = useState(roleLabels[userInfo.userRole] ?? "Base");
@@ -107,8 +107,8 @@ export default function EditAdminForm({ userInfo, onSaved }: Props) {
                 <DropdownMenuRadioItem key="base" value="BASE">
                   Base
                 </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem key="inactive" value="INACTIVE">
-                  Inactive
+                <DropdownMenuRadioItem key="deactivated" value="DEACTIVATED">
+                  Deactivated
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
