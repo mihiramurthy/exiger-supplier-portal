@@ -52,7 +52,7 @@ public class AccessEvaluator {
             return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
                 userEmail,
                 clientSupplierId,
-                UserRole.INACTIVE
+                UserRole.DEACTIVATED
             );
         }
         
@@ -87,7 +87,7 @@ public class AccessEvaluator {
         return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
             userEmail,
             clientSupplierId,
-            UserRole.INACTIVE
+            UserRole.DEACTIVATED
         );
     }
     

@@ -341,7 +341,7 @@ public class UserAccessService {
      * @param firstName optional partial match for first name (case-insensitive)
      * @param lastName optional partial match for last name (case-insensitive)
      * @param email optional partial match for email (case-insensitive)
-     * @param userRole optional exact match for UserRole (ADMIN, BASE, INACTIVE)
+     * @param userRole optional exact match for UserRole (ADMIN, BASE, DEACTIVATED)
      * @param pageable pagination and sorting information
      * @return a Page of UserAccess entities matching the given filters
      */
