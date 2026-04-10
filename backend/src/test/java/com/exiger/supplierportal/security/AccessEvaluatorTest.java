@@ -133,7 +133,7 @@ public class AccessEvaluatorTest {
         when(userAccountRepository.findGlobalRoleByUserEmail("globaladmin@test.com"))
             .thenReturn(Optional.of(GlobalRole.GLOBAL_ADMIN));
         when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
-            "globaladmin@test.com", 1L, UserRole.INACTIVE))
+            "globaladmin@test.com", 1L, UserRole.DEACTIVATED))
             .thenReturn(true);
 
         boolean result = accessEvaluator.isAdmin(1L);
@@ -160,7 +160,7 @@ public class AccessEvaluatorTest {
         when(userAccountRepository.findGlobalRoleByUserEmail("globaladmin@test.com"))
             .thenReturn(Optional.of(GlobalRole.GLOBAL_ADMIN));
         when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
-            "globaladmin@test.com", 1L, UserRole.INACTIVE))
+            "globaladmin@test.com", 1L, UserRole.DEACTIVATED))
             .thenReturn(false);
 
         boolean result = accessEvaluator.isAdmin(1L);
@@ -236,7 +236,7 @@ public class AccessEvaluatorTest {
 
         when(userAccessRepository
             .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
-                "a@test.com", 1L, UserRole.INACTIVE))
+                "a@test.com", 1L, UserRole.DEACTIVATED))
             .thenReturn(false);
 
         boolean result = accessEvaluator.isActive(1L);
@@ -244,12 +244,12 @@ public class AccessEvaluatorTest {
     }
 
     @Test
-    void isActive1_WhenIsInactive_ReturnsFrue() {
+    void isActive1_WhenIsInactive_ReturnsFalse() {
         authenticate("a@test.com");
 
         when(userAccessRepository
             .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
-                "a@test.com", 1L, UserRole.INACTIVE))
+                "a@test.com", 1L, UserRole.DEACTIVATED))
             .thenReturn(true);
 
         boolean result = accessEvaluator.isActive(1L);
@@ -286,7 +286,7 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
-            "a@test.com", 1L, UserRole.INACTIVE))
+            "a@test.com", 1L, UserRole.DEACTIVATED))
             .thenReturn(false);
 
         boolean result = accessEvaluator.isActive(1L);
@@ -302,7 +302,7 @@ public class AccessEvaluatorTest {
 
         when(userAccessRepository
             .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
-                "a@test.com", 1L, UserRole.INACTIVE))
+                "a@test.com", 1L, UserRole.DEACTIVATED))
             .thenReturn(false);
 
         boolean result = accessEvaluator.isActive(client1.getClientId(), relationship.getSupplierId());

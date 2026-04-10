@@ -124,7 +124,7 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @param userEmail email of user account
      * @return List of ClientSupplier objects
      */
-    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.userRole != 'INACTIVE'")
+    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.userRole != 'DEACTIVATED'")
     List<ClientSupplier> findAllActiveClientSuppliersByUserEmail(@Param("userEmail") String userEmail);
 
     /**

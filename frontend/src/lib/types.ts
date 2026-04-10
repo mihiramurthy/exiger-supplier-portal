@@ -70,7 +70,7 @@ export type Relationship = {
   supplierName: string;
   supplierStatus: "INVITED" | "ONBOARDING" | "APPROVED";
   userEmail: string;
-  userRole: "BASE" | "ADMIN" | "INACTIVE";
+  userRole: "BASE" | "ADMIN" | "DEACTIVATED";
 };
 
 export type ThirdPartyData = {
@@ -145,7 +145,7 @@ export interface User {
   userEmail: string;
   firstName: string;
   lastName: string;
-  userRole: "ADMIN" | "BASE" | "INACTIVE";
+  userRole: "ADMIN" | "BASE" | "DEACTIVATED";
   dateAccountCreated: string;
   dateAccessCreated: string;
   dateAccessUpdated: string;
