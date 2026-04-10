@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.model;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.UserRole;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -42,4 +43,8 @@ public class Registration {
     @Enumerated(EnumType.STRING)
     @Column(name = "user_role", nullable = false)
     private UserRole userRole;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "global_role")
+    private GlobalRole globalRole;
 }

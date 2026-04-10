@@ -94,6 +94,7 @@ public class AdminController {
         inviteRequest.setSupplierId(request.getSupplierId());
         inviteRequest.setSupplierEmail(request.getInviteeEmail());
         inviteRequest.setUserRole(request.getUserRole());
+        inviteRequest.setGlobalRole(request.getGlobalRole());
 
         // Generates invitation token, same as normal invite
         InviteResponse inviteResponse = inviteService.createInvite(inviteRequest);
