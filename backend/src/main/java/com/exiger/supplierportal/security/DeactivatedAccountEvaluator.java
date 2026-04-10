@@ -18,7 +18,14 @@ public class DeactivatedAccountEvaluator {
     private final UserAccessRepository userAccessRepository;
 
     public boolean isDeactivated(String userEmail) {
-        return userAccountRepository.existsByUserEmailAndGlobalRole(userEmail, GlobalRole.DEACTIVATED)
-            || userAccessRepository.existsByUserAccount_UserEmailAndUserRole(userEmail, UserRole.DEACTIVATED);
+        return userAccountRepository.existsByUserEmailAndGlobalRole(userEmail, GlobalRole.DEACTIVATED);
+    }
+
+    public boolean isRelationshipDeactivated(String userEmail, Long clientSupplierId) {
+        return userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+            userEmail,
+            clientSupplierId,
+            UserRole.DEACTIVATED
+        );
     }
 }

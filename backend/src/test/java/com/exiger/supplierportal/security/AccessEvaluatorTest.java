@@ -235,9 +235,9 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         when(userAccessRepository
-            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
                 "a@test.com", 1L, UserRole.DEACTIVATED))
-            .thenReturn(false);
+            .thenReturn(true);
 
         boolean result = accessEvaluator.isActive(1L);
         assertTrue(result);
@@ -248,9 +248,9 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         when(userAccessRepository
-            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
                 "a@test.com", 1L, UserRole.DEACTIVATED))
-            .thenReturn(true);
+            .thenReturn(false);
 
         boolean result = accessEvaluator.isActive(1L);
         assertFalse(result);
@@ -301,12 +301,27 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         when(userAccessRepository
-            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
                 "a@test.com", 1L, UserRole.DEACTIVATED))
-            .thenReturn(false);
+            .thenReturn(true);
 
         boolean result = accessEvaluator.isActive(client1.getClientId(), relationship.getSupplierId());
         assertTrue(result);
+    }
+
+    @Test
+    void isActive1_WhenDeactivatedForOneRelationship_OtherRelationshipStillWorks() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "a@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(false);
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "a@test.com", 2L, UserRole.DEACTIVATED))
+            .thenReturn(true);
+
+        assertFalse(accessEvaluator.isActive(1L));
+        assertTrue(accessEvaluator.isActive(2L));
     }
 
     @Test
