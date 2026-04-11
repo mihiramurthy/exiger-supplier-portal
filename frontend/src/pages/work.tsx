@@ -70,11 +70,6 @@ export default function WorkPage() {
     setSearchParams({ tab });
   };
 
-  const handleTabChange = (tab: WorkTab) => {
-    setActiveTab(tab);
-    setSearchParams({ tab });
-  };
-
   return (
     <div className="px-4 pb-10 pt-4 sm:px-6 lg:px-10">
       <div className="mx-auto flex max-w-7xl flex-col gap-10">
