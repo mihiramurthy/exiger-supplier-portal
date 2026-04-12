@@ -13,6 +13,11 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import CustomerDropdown from "../auth/CustomerDropdown";
 import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
@@ -37,7 +42,7 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
-  const { pathname, search } = useLocation(); // Extracted search from useLocation
+  const { pathname, search } = useLocation();
   const { relationships, selectedCompanyId } = useCompany();
 
   const isAdmin = relationships.some(
@@ -47,27 +52,32 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // If user is no longer admin but is viewing an admin route, redirect to the dashboard
     if (!isAdmin && pathname.startsWith("/admin")) {
       navigate(`/dashboard${search}`, { replace: true });
     }
   }, [isAdmin, pathname, search, navigate]);
 
   return (
-    <>
-      {!open && (
-        <SidebarTrigger className="fixed top-3 left-3 z-50 rounded-xl bg-background/80 backdrop-blur-sm border shadow-sm" />
-      )}
-
-      <Sidebar variant="floating" {...props}>
-        <SidebarHeader>
-          <div className="flex flex-row justify-between items-center w-full mb-1">
+    <Sidebar collapsible="icon" variant="floating" {...props}>
+      <SidebarHeader>
+        <div className="flex flex-row justify-between items-center w-full mb-1">
+          {open && (
             <span className="flex items-center gap-2">
               <ExigerLogo />
               <p className="text-lg font-semibold">Supplier Portal</p>
             </span>
-            <SidebarTrigger />
-          </div>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <SidebarTrigger className={`rounded-md hover:bg-primary/45 hover:text-primary-foreground ${open ? "" : "mx-auto"}`} />
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {open ? "Close sidebar" : "Open sidebar"}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+
+        {open && (
           <SidebarMenu>
             <SidebarMenuItem className="my-1">
               <SidebarMenuButton size="lg" asChild>
@@ -75,26 +85,34 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
-        </SidebarHeader>
+        )}
+      </SidebarHeader>
 
-        <SidebarSeparator />
+      <SidebarSeparator />
 
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarMenu className="gap-2">
-              {data.navMain.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="h-full" isActive={pathname === item.url}>
-                    <Link to={item.url} className="font-medium">
-                      {item.icon}
-                      {item.title}
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-              {isAdmin && <AdminButton isActive={pathname === "/admin"} />}
-            </SidebarMenu>
-          </SidebarGroup>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu className="gap-2">
+            {data.navMain.map((item) => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton
+                  asChild
+                  className="h-full"
+                  isActive={pathname === item.url}
+                  tooltip={item.title}
+                >
+                  <Link to={item.url} className="font-medium">
+                    {item.icon}
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+            {isAdmin && <AdminButton isActive={pathname === "/admin"} />}
+          </SidebarMenu>
+        </SidebarGroup>
+
+        {open && (
           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
             <div className="flex flex-row items-center justify-center gap-2">
               <ThemeButton mode="light" />
@@ -103,8 +121,8 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
             </div>
             <SignOutButton className="w-fit" />
           </SidebarGroup>
-        </SidebarContent>
-      </Sidebar>
-    </>
+        )}
+      </SidebarContent>
+    </Sidebar>
   );
 }
