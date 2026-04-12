@@ -35,11 +35,11 @@ export default function DocumentsTab() {
                     <Table>
                         <TableHeader>
                             <TableRow className="hover:bg-transparent bg-muted/30">
-                                <TableHead className="w-[35%] font-medium">File Name</TableHead>
-                                <TableHead className="w-[20%] font-medium">Date Uploaded</TableHead>
-                                <TableHead className="w-[20%] font-medium">Uploaded By</TableHead>
+                                <TableHead className="w-[50%] font-medium">File Name</TableHead>
+                                <TableHead className="w-[15%] font-medium">Date Uploaded</TableHead>
+                                <TableHead className="w-[15%] font-medium">Uploaded By</TableHead>
                                 <TableHead className="w-[10%] font-medium">Size</TableHead>
-                                <TableHead className="w-[15%] text-center font-medium">Actions</TableHead>
+                                <TableHead className="w-[10%] text-center font-medium">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -55,7 +55,7 @@ export default function DocumentsTab() {
                                     <TableCell className="text-muted-foreground text-sm">{doc.uploadedBy}</TableCell>
                                     <TableCell className="text-muted-foreground text-sm">{doc.size}</TableCell>
                                     <TableCell className="text">
-                                        <div className="flex justify-end items-center gap-1 transition-opacity">
+                                        <div className="flex justify-center items-center gap-1 transition-opacity">
                                             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary" title="Download">
                                                 <Download className="h-4 w-4" />
                                             </Button>
