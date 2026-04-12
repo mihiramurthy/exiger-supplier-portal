@@ -9,7 +9,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import { Relationship } from "@/lib/types";
 import { ChatProvider } from "@/contexts/ChatContext";
-import FloatingChatWidget from "@/components/chat/FloatingChatWidget";
+import FloatingChatWidget from "@/components/work/chat/FloatingChatWidget";
 
 const sidebarData = {
   navMain: [
