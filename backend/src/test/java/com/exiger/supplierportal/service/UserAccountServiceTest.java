@@ -85,11 +85,11 @@ public class UserAccountServiceTest {
             .orElseThrow(() -> new AssertionError("User not persisted"));
         assertEquals("Alice", persisted.getFirstName());
         assertEquals("Johnson", persisted.getLastName());
-        assertNull(persisted.getGlobalRole());
+        assertEquals(GlobalRole.DEFAULT, persisted.getGlobalRole());
     }
 
     @Test
-    public void createUser_WhenGlobalRoleProvided_ShouldIgnoreIt() {
+    public void createUser_WhenGlobalRoleProvided_ShouldPersistIt() {
         UserAccountRequest request = new UserAccountRequest();
         request.setUserEmail("globalrole@example.com");
         request.setFirstName("Global");
@@ -98,11 +98,11 @@ public class UserAccountServiceTest {
 
         UserAccountResponse response = userAccountService.createUser(request);
 
-        assertNull(response.getGlobalRole());
+        assertEquals(GlobalRole.GLOBAL_ADMIN, response.getGlobalRole());
 
         UserAccount persisted = userAccountRepository.findById(response.getUserEmail())
             .orElseThrow(() -> new AssertionError("User not persisted"));
-        assertNull(persisted.getGlobalRole());
+        assertEquals(GlobalRole.GLOBAL_ADMIN, persisted.getGlobalRole());
     }
 
     @Test
