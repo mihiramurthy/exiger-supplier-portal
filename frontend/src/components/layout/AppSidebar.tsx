@@ -53,8 +53,6 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
     }
   }, [isAdmin, pathname, search, navigate]);
 
-  // console.log(isAdmin);
-
   return (
     <>
       {!open && (

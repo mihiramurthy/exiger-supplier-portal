@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useChat } from "@/contexts/ChatContext";
-import ConversationListPanel from "./chat/ConversationListPanel";
-import ActiveConversationPanel from "./chat/ActiveConversationPanel";
+import ConversationListPanel from "@/components/work/chat/ConversationListPanel";
+import ActiveConversationPanel from "@/components/work/chat/ActiveConversationPanel";
 
 export default function ChatTab() {
   const { conversations, sendMessage } = useChat();
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const convIdParam = searchParams.get("convId");
 
   const [activeId, setActiveId] = useState<string>(
@@ -41,7 +41,10 @@ export default function ChatTab() {
         activeId={activeId}
         filter={filter}
         search={search}
-        onSelectConversation={setActiveId}
+        onSelectConversation={(id) => {
+          setActiveId(id);
+          setSearchParams({ tab: "Messages", convId: id });
+        }}
         onFilterChange={setFilter}
         onSearchChange={setSearch}
       />

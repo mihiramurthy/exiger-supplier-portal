@@ -13,10 +13,10 @@ import OverviewTab from "@/components/work/OverviewTab";
 import TasksTab from "@/components/work/TasksTab";
 import QuestionnairesTab from "@/components/work/QuestionnairesTab";
 import AuditTab from "@/components/work/AuditTab";
-import ChatTab from "@/components/work/ChatTab";
+import ChatTab from "@/components/work/MessagesTab";
 import FilesTab from "@/components/work/FilesTab";
 
-type WorkTab = "Overview" | "Tasks" | "Questionnaires" | "Audit" | "Chat" | "Files";
+type WorkTab = "Overview" | "Tasks" | "Questionnaires" | "Audit" | "Messages" | "Files";
 
 const WORK_TABS: WorkTab[] = [
   "Overview",
@@ -24,7 +24,7 @@ const WORK_TABS: WorkTab[] = [
   "Questionnaires",
   "Audit",
   "Files",
-  "Chat"
+  "Messages"
 ];
 
 function getWorkTabIcon(tab: WorkTab) {
@@ -33,7 +33,7 @@ function getWorkTabIcon(tab: WorkTab) {
     case "Tasks": return List;
     case "Questionnaires": return ClipboardList;
     case "Audit": return FileText;
-    case "Chat": return MessageSquare;
+    case "Messages": return MessageSquare;
     case "Files": return FolderOpen;
   }
 }
@@ -48,7 +48,7 @@ function WorkTabContent({ tab }: { tab: WorkTab }) {
       return <QuestionnairesTab />;
     case "Audit":
       return <AuditTab />;
-    case "Chat":
+    case "Messages":
       return <ChatTab />;
     case "Files":
       return <FilesTab />;
@@ -62,8 +62,9 @@ export default function WorkPage() {
   const tabParam = searchParams.get("tab");
   
   const activeTab: WorkTab =
-    tabParam && WORK_TABS.includes(tabParam as WorkTab) 
-      ? (tabParam as WorkTab) 
+    tabParam === "Messages" ? "Messages"
+    : tabParam && WORK_TABS.includes(tabParam as WorkTab)
+      ? (tabParam as WorkTab)
       : "Overview";
 
   const handleTabChange = (tab: WorkTab) => {
