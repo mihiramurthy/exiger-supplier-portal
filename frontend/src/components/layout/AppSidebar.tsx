@@ -85,15 +85,14 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
               {data.navMain.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild className="h-full" isActive={pathname === item.url}>
-                    {/* Concatenated search to the url to preserve params */}
-                    <Link to={`${item.url}${search}`} className="font-medium">
+                    <Link to={item.url} className="font-medium">
                       {item.icon}
                       {item.title}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              {isAdmin && <AdminButton isActive={pathname === "/admin"} search={search} />}
+              {isAdmin && <AdminButton isActive={pathname === "/admin"} />}
             </SidebarMenu>
           </SidebarGroup>
           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">

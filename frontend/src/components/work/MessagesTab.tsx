@@ -16,6 +16,13 @@ export default function ChatTab() {
       : conversations[0]?.id ?? ""
   );
   const [filter, setFilter] = useState<"all" | "unread">("all");
+
+  useEffect(() => {
+    if (!convIdParam && activeId) {
+      setSearchParams({ tab: "Messages", convId: activeId }, { replace: true });
+    }
+  }, []);
+
   // /work and expands a different conversation from the floating widget.
   useEffect(() => {
     if (convIdParam && conversations.some((c) => c.id === convIdParam)) {
