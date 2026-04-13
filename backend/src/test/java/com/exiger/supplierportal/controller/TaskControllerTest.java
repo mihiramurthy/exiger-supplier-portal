@@ -91,7 +91,7 @@ class TaskControllerTest {
         response.setPriority(TaskPriority.CRITICAL);
         response.setGroupId(3L);
         response.setLabels(List.of("Escalated", "Security"));
-        response.setBlocked(true);
+        response.setBlocked("test@example.com");
 
         when(taskRepository.findById(taskId)).thenReturn(Optional.of(task));
         when(accessEvaluator.isActive(100L)).thenReturn(true);
@@ -110,7 +110,7 @@ class TaskControllerTest {
             .andExpect(jsonPath("$.groupId").value(3))
             .andExpect(jsonPath("$.labels[0]").value("Escalated"))
             .andExpect(jsonPath("$.labels[1]").value("Security"))
-            .andExpect(jsonPath("$.blocked").value(true));
+            .andExpect(jsonPath("$.blocked").value("test@example.com"));
     }
 
     @Test

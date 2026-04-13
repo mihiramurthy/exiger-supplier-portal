@@ -128,7 +128,7 @@ SELECT
     t.title,
     t.description,
     t.priority,
-    false,
+    '',
     t.group_id,
     NULL,
     'wgraham1@terpmail.umd.edu',

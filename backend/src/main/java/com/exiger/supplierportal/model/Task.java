@@ -34,7 +34,7 @@ public class Task {
     private TaskPriority priority;
 
     @Column(name = "blocked", nullable = false)
-    private boolean blocked = false;
+    private String blocked = "";
 
     @Column(name = "due_at")
     private Instant dueAt;

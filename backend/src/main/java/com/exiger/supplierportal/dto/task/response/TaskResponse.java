@@ -16,7 +16,7 @@ public class TaskResponse {
     private String title;
     private String description;
     private TaskPriority priority;
-    private boolean blocked;
+    private String blocked;
     private Instant dueAt;
     private Instant completedAt;
     private Long groupId;

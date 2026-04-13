@@ -47,10 +47,11 @@ public class TaskService {
         }
 
         if (request.getBlocked() != null) {
-            String oldValue = String.valueOf(task.isBlocked());
-            task.setBlocked(request.getBlocked());
+            String oldValue = task.getBlocked();
+            String newValue = request.getBlocked() ? performedBy : "";
+            task.setBlocked(newValue);
             events.add(new TaskEvent(task, TaskEventType.BLOCKED_CHANGED, "blocked",
-                oldValue, String.valueOf(request.getBlocked()), performedBy));
+                oldValue, newValue, performedBy));
         }
 
         if (request.getLabels() != null) {
@@ -92,7 +93,7 @@ public class TaskService {
         response.setTitle(task.getTitle());
         response.setDescription(task.getDescription());
         response.setPriority(task.getPriority());
-        response.setBlocked(task.isBlocked());
+        response.setBlocked(task.getBlocked());
         response.setDueAt(task.getDueAt());
         response.setCompletedAt(task.getCompletedAt());
         response.setGroupId(task.getGroupId());
