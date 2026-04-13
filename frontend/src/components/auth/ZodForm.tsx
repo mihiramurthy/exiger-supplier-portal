@@ -31,7 +31,7 @@ type Props<T extends ZodObject<any>> = {
 export default function ZodForm<T extends ZodObject<any>>({
   validationSchema,
   formSubmit,
-  buttonText = "Continue",
+  buttonText = "Confirm",
   formTitle = "",
   formDescription = "",
   className,
@@ -54,7 +54,6 @@ export default function ZodForm<T extends ZodObject<any>>({
   });
 
   const [isLoading, setIsLoading] = useState(false);
-
   const getInputType = (field: z.ZodType<any>): string => {
     if (field instanceof ZodNumber) return "number";
     if (field instanceof ZodString) {
