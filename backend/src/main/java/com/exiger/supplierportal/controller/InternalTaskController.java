@@ -1,6 +1,7 @@
 package com.exiger.supplierportal.controller;
 
 import com.exiger.supplierportal.dto.task.internal.Response.InternalGetTaskResponse;
+import com.exiger.supplierportal.dto.task.internal.Response.InternalTaskItemResponse;
 import com.exiger.supplierportal.dto.task.internal.request.InternalGetTaskQueryParams;
 import com.exiger.supplierportal.service.task.InternalTaskService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -9,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,5 +29,16 @@ public class InternalTaskController {
             @ModelAttribute InternalGetTaskQueryParams queryParams
     ) {
         return ResponseEntity.ok(internalTaskService.getTasks(queryParams));
+    }
+
+    @Operation(summary = "Get internal task by id", description = "Returns a single internal task mapped from questionnaire data")
+    @GetMapping("/{taskId}")
+    public ResponseEntity<InternalTaskItemResponse> getTaskById(
+            @PathVariable Long taskId,
+            @RequestParam(required = false) Boolean includeArchived
+    ) {
+        return internalTaskService.getTaskById(taskId, includeArchived)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

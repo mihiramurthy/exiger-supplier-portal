@@ -33,4 +33,16 @@ public interface QuestionnaireRepository extends JpaRepository<Questionnaire, Lo
                         @Param("status") QuestionnaireStatus status,
                         @Param("search") String search
         );
+
+        @Query("""
+                        SELECT q
+                        FROM Questionnaire q
+                        WHERE (q.taskId = :taskId OR q.id = :taskId)
+                            AND (:includeArchived = true OR q.deleted = false)
+                        ORDER BY q.createdAt DESC
+                        """)
+        List<Questionnaire> findForInternalTaskById(
+                        @Param("taskId") Long taskId,
+                        @Param("includeArchived") boolean includeArchived
+        );
 }

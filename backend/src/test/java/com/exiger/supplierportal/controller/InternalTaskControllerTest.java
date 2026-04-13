@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -72,5 +73,30 @@ class InternalTaskControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Validation failed"));
+    }
+
+    @Test
+    void getTaskById_shouldReturnTaskWhenFound() throws Exception {
+        InternalTaskItemResponse item = new InternalTaskItemResponse();
+        item.setId(101L);
+        item.setQuestionnaireId(93L);
+        item.setTitle("Complete onboarding questionnaire");
+
+        when(internalTaskService.getTaskById(101L, false)).thenReturn(Optional.of(item));
+
+        mockMvc.perform(get("/api/internal/tasks/101")
+                        .param("includeArchived", "false"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(101))
+                .andExpect(jsonPath("$.questionnaireId").value(93))
+                .andExpect(jsonPath("$.title").value("Complete onboarding questionnaire"));
+    }
+
+    @Test
+    void getTaskById_shouldReturnNotFoundWhenMissing() throws Exception {
+        when(internalTaskService.getTaskById(999L, null)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/internal/tasks/999"))
+                .andExpect(status().isNotFound());
     }
 }

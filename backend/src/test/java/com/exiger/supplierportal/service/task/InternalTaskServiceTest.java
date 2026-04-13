@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -108,6 +109,29 @@ class InternalTaskServiceTest {
         assertThat(response.getItems()).hasSize(1);
         assertThat(response.getItems().get(0).getCompanyId()).isNull();
     }
+
+        @Test
+        void getTaskById_shouldReturnMappedTaskItemWhenFound() {
+        Questionnaire questionnaire = questionnaire(
+            30L,
+            130L,
+            "Acme",
+            "Single task",
+            QuestionnaireStatus.IN_PROGRESS,
+            Instant.now().plusSeconds(86400)
+        );
+
+        when(questionnaireRepository.findForInternalTaskById(130L, false))
+            .thenReturn(java.util.List.of(questionnaire));
+
+        Optional<com.exiger.supplierportal.dto.task.internal.Response.InternalTaskItemResponse> result =
+            internalTaskService.getTaskById(130L, false);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().getId()).isEqualTo(130L);
+        assertThat(result.get().getQuestionnaireId()).isEqualTo(30L);
+        assertThat(result.get().getTitle()).isEqualTo("Single task");
+        }
 
     private Questionnaire questionnaire(
             Long questionnaireId,

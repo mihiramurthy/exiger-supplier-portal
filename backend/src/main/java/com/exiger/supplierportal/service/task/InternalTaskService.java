@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -53,6 +54,14 @@ public class InternalTaskService {
         response.setItems(items);
         response.setCount((long) dueFiltered.size());
         return response;
+    }
+
+    public Optional<InternalTaskItemResponse> getTaskById(Long taskId, Boolean includeArchived) {
+        boolean archivedAllowed = Boolean.TRUE.equals(includeArchived);
+
+        return questionnaireRepository.findForInternalTaskById(taskId, archivedAllowed).stream()
+                .findFirst()
+                .map(questionnaire -> toTaskItem(questionnaire, new InternalGetTaskQueryParams()));
     }
 
     private InternalTaskItemResponse toTaskItem(Questionnaire questionnaire, InternalGetTaskQueryParams queryParams) {
