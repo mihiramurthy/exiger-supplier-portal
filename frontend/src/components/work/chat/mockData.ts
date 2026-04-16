@@ -1,5 +1,34 @@
 import { Conversation } from "./types";
 
+export interface SuggestedCompany {
+  id: string;
+  name: string;
+  tagline: string;
+}
+
+export const SUGGESTED_COMPANIES: SuggestedCompany[] = [
+  {
+    id: "c1",
+    name: "McDonald's",
+    tagline: "Global Food & Beverage · Active Vendor · Packaging",
+  },
+  {
+    id: "c2",
+    name: "Hilton",
+    tagline: "Hospitality & Lodging · Logistics Partner",
+  },
+  {
+    id: "c3",
+    name: "Starbucks Global",
+    tagline: "Food & Beverage · Coffee Sourcing · Global Supply",
+  },
+  {
+    id: "c4",
+    name: "Walmart Tech",
+    tagline: "Retail Technology · Hardware Operations · US-based",
+  },
+];
+
 export const CONVERSATIONS: Conversation[] = [
   {
     id: "1",
