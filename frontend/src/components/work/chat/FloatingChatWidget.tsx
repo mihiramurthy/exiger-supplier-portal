@@ -18,44 +18,51 @@ import { Conversation } from "@/components/work/chat/types";
 import { SUGGESTED_COMPANIES, SuggestedCompany } from "@/components/work/chat/mockData";
 import MessageBubble from "@/components/work/chat/MessageBubble";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 type PanelView = "list" | "compose" | "chat";
 
-// ─── Avatar initials helper ───────────────────────────────────────────────────
+type AvatarSize = "sm" | "md" | "lg";
 
-function AvatarBadge({
-  name,
-  size = "md",
-  online,
-}: {
-  name: string;
-  size?: "sm" | "md" | "lg";
-  online?: boolean;
-}) {
-  const initials = name
+const PANEL_WIDTH = "w-[320px]";
+
+//shared className for every header variant
+const HEADER_CLS =
+  "flex items-center gap-2 border-b border-border bg-card shrink-0 px-4 py-1.5";
+
+//shared className for every icon-only action button in headers
+const ICON_BTN_CLS =
+  "flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted";
+
+const AVATAR_SIZE_CLASS: Record<AvatarSize, string> = {
+  sm: "h-8 w-8 text-xs",
+  md: "h-10 w-10 text-sm",
+  lg: "h-12 w-12 text-base",
+};
+
+function getInitials(name: string): string {
+  return name
     .split(" ")
     .map((w) => w[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
+}
 
-  const sizeClass =
-    size === "sm"
-      ? "h-8 w-8 text-xs"
-      : size === "lg"
-      ? "h-12 w-12 text-base"
-      : "h-10 w-10 text-sm";
+interface AvatarBadgeProps {
+  name: string;
+  size?: AvatarSize;
+  online?: boolean;
+}
 
+function AvatarBadge({ name, size = "md", online }: AvatarBadgeProps) {
   return (
     <div className="relative shrink-0">
       <div
         className={cn(
           "flex items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold select-none",
-          sizeClass
+          AVATAR_SIZE_CLASS[size]
         )}
       >
-        {initials}
+        {getInitials(name)}
       </div>
       {online && (
         <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-card" />
@@ -64,15 +71,12 @@ function AvatarBadge({
   );
 }
 
-// ─── Conversation row (inbox list) ────────────────────────────────────────────
-
-function WidgetConvRow({
-  conv,
-  onClick,
-}: {
+interface WidgetConvRowProps {
   conv: Conversation;
   onClick: () => void;
-}) {
+}
+
+function WidgetConvRow({ conv, onClick }: WidgetConvRowProps) {
   const hasUnread = (conv.unread ?? 0) > 0;
 
   return (
@@ -86,8 +90,8 @@ function WidgetConvRow({
         <div className="flex items-center justify-between gap-2">
           <span
             className={cn(
-              "truncate text-sm",
-              hasUnread ? "font-bold text-foreground" : "font-medium text-foreground"
+              "truncate text-sm text-foreground",
+              hasUnread ? "font-bold" : "font-medium"
             )}
           >
             {conv.client}
@@ -121,15 +125,12 @@ function WidgetConvRow({
   );
 }
 
-// ─── Suggested company row (compose panel) ────────────────────────────────────
-
-function CompanyRow({
-  company,
-  onClick,
-}: {
+interface CompanyRowProps {
   company: SuggestedCompany;
   onClick: () => void;
-}) {
+}
+
+function CompanyRow({ company, onClick }: CompanyRowProps) {
   return (
     <button
       type="button"
@@ -138,26 +139,19 @@ function CompanyRow({
     >
       <AvatarBadge name={company.name} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-foreground">
-          {company.name}
-        </p>
-        <p className="truncate text-xs text-muted-foreground mt-0.5">
-          {company.tagline}
-        </p>
+        <p className="truncate text-sm font-semibold text-foreground">{company.name}</p>
+        <p className="truncate text-xs text-muted-foreground mt-0.5">{company.tagline}</p>
       </div>
     </button>
   );
 }
 
-// ─── Active message view ──────────────────────────────────────────────────────
-
-function WidgetMessageView({
-  conv,
-  onSend,
-}: {
+interface WidgetMessageViewProps {
   conv: Conversation;
   onSend: (text: string) => void;
-}) {
+}
+
+function WidgetMessageView({ conv, onSend }: WidgetMessageViewProps) {
   const [text, setText] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -171,6 +165,8 @@ function WidgetMessageView({
     onSend(trimmed);
     setText("");
   }
+
+  const canSend = text.trim().length > 0;
 
   return (
     <>
@@ -223,10 +219,10 @@ function WidgetMessageView({
           <button
             type="button"
             onClick={handleSend}
-            disabled={!text.trim()}
+            disabled={!canSend}
             className={cn(
               "flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors",
-              text.trim()
+              canSend
                 ? "bg-primary text-primary-foreground hover:bg-primary/90"
                 : "cursor-not-allowed text-muted-foreground"
             )}
@@ -240,13 +236,11 @@ function WidgetMessageView({
   );
 }
 
-// ─── Compose new message view ─────────────────────────────────────────────────
-
-function ComposeView({
-  onSelectCompany,
-}: {
+interface ComposeViewProps {
   onSelectCompany: (company: SuggestedCompany) => void;
-}) {
+}
+
+function ComposeView({ onSelectCompany }: ComposeViewProps) {
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -260,7 +254,6 @@ function ComposeView({
 
   return (
     <>
-      {/* "To:" search field */}
       <div className="border-b border-border px-4 py-2.5 flex items-center gap-2">
         <span className="text-xs font-medium text-muted-foreground shrink-0">To:</span>
         <input
@@ -283,12 +276,10 @@ function ComposeView({
         )}
       </div>
 
-      {/* Suggested label */}
       <p className="px-4 pt-3 pb-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
         {query ? "Results" : "Suggested"}
       </p>
 
-      {/* Company list */}
       <div className="flex-1 overflow-y-auto divide-y divide-border">
         {filtered.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground text-center">
@@ -308,7 +299,130 @@ function ComposeView({
   );
 }
 
-// ─── MAIN WIDGET ──────────────────────────────────────────────────────────────
+//panelHeader defined at module level (not inside FloatingChatWidget) to maintain stable
+//component identity
+
+interface PanelHeaderProps {
+  view: PanelView;
+  activeConv: Conversation | null | undefined;
+  totalUnread: number;
+  firstClientName: string;
+  onBackToList: () => void;
+  onOpenCompose: () => void;
+  onExpand: (convId?: string) => void;
+  onClose: () => void;
+}
+
+function PanelHeader({
+  view,
+  activeConv,
+  totalUnread,
+  firstClientName,
+  onBackToList,
+  onOpenCompose,
+  onExpand,
+  onClose,
+}: PanelHeaderProps) {
+  if (view === "compose") {
+    return (
+      <div className={HEADER_CLS}>
+        <span className="flex-1 text-sm font-bold text-foreground">New message</span>
+        <button
+          type="button"
+          onClick={onBackToList}
+          className={ICON_BTN_CLS}
+          aria-label="Close compose"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  if (view === "chat" && activeConv) {
+    return (
+      <div className={cn(HEADER_CLS, "h-12")}>
+        <button
+          type="button"
+          onClick={onBackToList}
+          className={ICON_BTN_CLS}
+          aria-label="Back to conversations"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </button>
+
+        <AvatarBadge name={activeConv.client} size="sm" online />
+
+        <span className="flex-1 truncate text-sm font-semibold text-foreground">
+          {activeConv.client}
+        </span>
+
+        <button
+          type="button"
+          onClick={() => onExpand(activeConv.id)}
+          className={ICON_BTN_CLS}
+          aria-label="Open full view"
+          title="Open full view"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={ICON_BTN_CLS}
+          aria-label="Collapse"
+        >
+          <ChevronDown className="h-4 w-4" />
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={HEADER_CLS}>
+      <AvatarBadge name={firstClientName} size="sm" online />
+
+      <span className="text-sm font-semibold text-foreground">Messaging</span>
+
+      {totalUnread > 0 && (
+        <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold px-1">
+          {totalUnread}
+        </span>
+      )}
+
+      <div className="ml-auto flex items-center gap-1">
+        <button
+          type="button"
+          onClick={onOpenCompose}
+          className={ICON_BTN_CLS}
+          aria-label="New message"
+          title="New message"
+        >
+          <Edit2 className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onExpand()}
+          className={ICON_BTN_CLS}
+          aria-label="Maximize messages"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={ICON_BTN_CLS}
+          aria-label="Collapse"
+        >
+          <ChevronDown className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function FloatingChatWidget() {
   const navigate = useNavigate();
@@ -321,7 +435,7 @@ export default function FloatingChatWidget() {
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  // Hide widget when already on the Messages tab of Work page
+  //hide widget when already on the Messages tab of Work page
   const isOnMessagesTab =
     location.pathname.replace(/\/$/, "") === "/work" &&
     searchParams.get("tab")?.toLowerCase() === "messages";
@@ -332,14 +446,15 @@ export default function FloatingChatWidget() {
   const activeConv = activeConvId
     ? conversations.find((c) => c.id === activeConvId)
     : null;
+  const firstClientName = conversations[0]?.client ?? "U";
 
-  const filteredConversations = conversations.filter((c) => {
-    if (!search) return true;
-    return (
-      c.client.toLowerCase().includes(search.toLowerCase()) ||
-      c.preview.toLowerCase().includes(search.toLowerCase())
-    );
-  });
+  const filteredConversations = search
+    ? conversations.filter(
+        (c) =>
+          c.client.toLowerCase().includes(search.toLowerCase()) ||
+          c.preview.toLowerCase().includes(search.toLowerCase())
+      )
+    : conversations;
 
   function handleExpand(convId?: string) {
     const params = new URLSearchParams({ tab: "Messages" });
@@ -371,137 +486,22 @@ export default function FloatingChatWidget() {
     setActiveConvId(null);
   }
 
-  /** Called when a company is chosen in the compose panel */
   function handleSelectCompany(company: SuggestedCompany) {
     const convId = startConversation(company.name);
     setActiveConvId(convId);
     setView("chat");
   }
 
-  // ── Panel header ─────────────────────────────────────────────────────────────
-
-  const PanelHeader = () => {
-    if (view === "compose") {
-      return (
-        <div className="flex items-center h-12 px-3 gap-2 border-b border-border bg-card shrink-0">
-          <span className="flex-1 text-sm font-bold text-foreground pl-1">
-            New message
-          </span>
-          <button
-            type="button"
-            onClick={handleBackToList}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="Close compose"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      );
-    }
-
-    if (view === "chat" && activeConv) {
-      return (
-        <div className="flex items-center h-12 px-3 gap-2 border-b border-border bg-card shrink-0">
-          <button
-            type="button"
-            onClick={handleBackToList}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="Back to conversations"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-
-          <AvatarBadge name={activeConv.client} size="sm" online />
-
-          <span className="flex-1 truncate text-sm font-semibold text-foreground">
-            {activeConv.client}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => handleExpand(activeConv.id)}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="Open full view"
-            title="Open full view"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="Collapse"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </button>
-        </div>
-      );
-    }
-
-    // Default: list view header — mirrors the collapsed bar exactly
-    return (
-      <div className="flex items-center px-4 py-1.5 gap-2 border-b border-border bg-card shrink-0">
-        {/* Same avatar + label + badge as the collapsed tab */}
-        <AvatarBadge name={conversations[0]?.client ?? "U"} size="sm" online />
-
-        <span className="text-sm font-semibold text-foreground">Messaging</span>
-
-        {totalUnread > 0 && (
-          <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold px-1">
-            {totalUnread}
-          </span>
-        )}
-
-        {/* Action icons pushed to the right */}
-        <div className="ml-auto flex items-center gap-1">
-          <button
-            type="button"
-            onClick={handleOpenCompose}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="New message"
-            title="New message"
-          >
-            <Edit2 className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleExpand()}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="Maximize messages"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
-            aria-label="Collapse"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  // ── Collapsed tab ─────────────────────────────────────────────────────────────
-
+  //collapsed tab
   if (!isOpen) {
     return (
-      <div className="fixed bottom-0 right-6 z-50 w-[320px]">
+      <div className={cn("fixed bottom-0 right-6 z-50", PANEL_WIDTH)}>
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className={cn(
-            "flex w-full items-center gap-2.5 rounded-t-xl border border-b-0 border-border bg-card px-4 py-1.5",
-            "shadow-[0_-2px_12px_rgba(0,0,0,0.08)] transition-all duration-200",
-            "hover:bg-muted/40 hover:shadow-[0_-4px_18px_rgba(0,0,0,0.12)]"
-          )}
+          className="flex w-full items-center gap-2.5 rounded-t-xl border border-b-0 border-border bg-card px-4 py-1.5 shadow-[0_-2px_12px_rgba(0,0,0,0.08)] transition-all duration-200 hover:bg-muted/40 hover:shadow-[0_-4px_18px_rgba(0,0,0,0.12)]"
         >
-          <AvatarBadge name={conversations[0]?.client ?? "U"} size="sm" online />
+          <AvatarBadge name={firstClientName} size="sm" online />
 
           <span className="text-sm font-semibold text-foreground">Messaging</span>
 
@@ -517,18 +517,26 @@ export default function FloatingChatWidget() {
     );
   }
 
-  // ── Expanded panel ─────────────────────────────────────────────────────────────
-
+  //expanded panel
   return (
     <div
       className={cn(
         "fixed bottom-0 right-6 z-50 flex flex-col overflow-hidden",
-        "w-[320px] rounded-t-xl border border-b-0 border-border bg-card",
-        "shadow-[0_-4px_24px_rgba(0,0,0,0.12)]"
+        PANEL_WIDTH,
+        "rounded-t-xl border border-b-0 border-border bg-card shadow-[0_-4px_24px_rgba(0,0,0,0.12)]"
       )}
       style={{ height: view === "chat" ? 460 : 480, maxHeight: "calc(100vh - 80px)" }}
     >
-      <PanelHeader />
+      <PanelHeader
+        view={view}
+        activeConv={activeConv}
+        totalUnread={totalUnread}
+        firstClientName={firstClientName}
+        onBackToList={handleBackToList}
+        onOpenCompose={handleOpenCompose}
+        onExpand={handleExpand}
+        onClose={handleClose}
+      />
 
       {view === "compose" && (
         <ComposeView onSelectCompany={handleSelectCompany} />
@@ -543,7 +551,6 @@ export default function FloatingChatWidget() {
 
       {view === "list" && (
         <>
-          {/* Inbox search */}
           <div className="relative px-3 py-2.5 border-b border-border">
             <Search className="absolute left-6 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
