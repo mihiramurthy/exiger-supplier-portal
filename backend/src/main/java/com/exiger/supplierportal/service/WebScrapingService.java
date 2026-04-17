@@ -13,6 +13,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -174,7 +175,14 @@ public class WebScrapingService {
                 linkEntity.setSameHost(link.isSameHost());
                 entity.getLinks().add(linkEntity);
             }
-            scrapedPageRepository.save(entity);
+            try {
+                scrapedPageRepository.save(entity);
+            } catch (DataIntegrityViolationException e) {
+                throw new WebScrapingException(
+                    "Failed to save scraped page for URL: " + page.getPageUrl()
+                        + ". The database schema may still be using outdated column sizes for scraped content.",
+                    e);
+            }
         }
         return result;
     }

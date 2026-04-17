@@ -2,10 +2,13 @@ package com.exiger.supplierportal.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import lombok.Data;
+
 /**
  * Exiger Entity Resolution Lookup API (Basic Auth). Set via {@code ENTITY_RESOLUTION_*} env vars.
  */
 @ConfigurationProperties(prefix = "exiger.entity-resolution")
+@Data
 public class EntityResolutionProperties {
 
     private String baseUrl = "";
@@ -24,53 +27,5 @@ public class EntityResolutionProperties {
         return baseUrl != null && !baseUrl.isBlank()
             && username != null && !username.isBlank()
             && password != null && !password.isBlank();
-    }
-
-    public String getBaseUrl() {
-        return baseUrl;
-    }
-
-    public void setBaseUrl(String baseUrl) {
-        this.baseUrl = baseUrl;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public double getMinMatchScore() {
-        return minMatchScore;
-    }
-
-    public void setMinMatchScore(double minMatchScore) {
-        this.minMatchScore = minMatchScore;
-    }
-
-    public int getSearchPageSize() {
-        return searchPageSize;
-    }
-
-    public void setSearchPageSize(int searchPageSize) {
-        this.searchPageSize = searchPageSize;
-    }
-
-    public String getDefaultSearchCountry() {
-        return defaultSearchCountry;
-    }
-
-    public void setDefaultSearchCountry(String defaultSearchCountry) {
-        this.defaultSearchCountry = defaultSearchCountry;
     }
 }

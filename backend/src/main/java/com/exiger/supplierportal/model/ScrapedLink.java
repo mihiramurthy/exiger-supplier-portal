@@ -22,10 +22,10 @@ public class ScrapedLink {
     @JoinColumn(name = "scraped_page_id", nullable = false)
     private ScrapedPage scrapedPage;
 
-    @Column(nullable = false, length = 2048)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String url;
 
-    @Column(name = "link_text", length = 1024)
+    @Column(name = "link_text", columnDefinition = "TEXT")
     private String linkText;
 
     @Column(name = "same_host", nullable = false)
