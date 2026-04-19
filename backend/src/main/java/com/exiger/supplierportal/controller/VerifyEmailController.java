@@ -3,6 +3,7 @@ package com.exiger.supplierportal.controller;
 import com.exiger.supplierportal.config.ApiTokenValidator;
 import com.exiger.supplierportal.dto.clientsupplier.request.VerifyEmailRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.VerifyEmailResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import org.springframework.security.core.Authentication;
 import com.exiger.supplierportal.util.AuthenticationUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import com.exiger.supplierportal.model.Registration;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.service.VerifyEmailService;
 import com.exiger.supplierportal.service.UserAccessService;
+import com.exiger.supplierportal.service.UserAccountService;
 import com.exiger.supplierportal.service.RegistrationService;
 import com.exiger.supplierportal.service.ClientSupplierService;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,6 +43,7 @@ import java.util.UUID;
 public class VerifyEmailController {
 
     private final UserAccessService userAccessService;
+    private final UserAccountService userAccountService;
     private final VerifyEmailService verifyEmailService;
     private final RegistrationService registrationService;
     private final ClientSupplierService clientSupplierService;
@@ -131,6 +134,12 @@ public class VerifyEmailController {
             UserAccessRequest userAccessRequest = new UserAccessRequest();
             userAccessRequest.setClientSupplierId(clientSupplierResponse.getId());
             userAccessRequest.setUserEmail(userEmail);
+            userAccessRequest.setUserRole(registration.getUserRole());
+
+            userAccountService.updateGlobalRole(
+                userEmail,
+                GlobalRole.normalize(registration.getGlobalRole())
+            );
 
             // Create the new UserAccess record in the system
             try {
