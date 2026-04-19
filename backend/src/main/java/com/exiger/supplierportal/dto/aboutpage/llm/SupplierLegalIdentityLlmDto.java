@@ -17,7 +17,11 @@ public class SupplierLegalIdentityLlmDto {
 
     @JsonDeserialize(using = StringOrStringArrayToStringDeserializer.class)
     private String registrationNumbers;
+
+    @JsonDeserialize(using = StringOrStringArrayToStringDeserializer.class)
     private String dunsUei;
+
+    @JsonDeserialize(using = StringOrStringArrayToStringDeserializer.class)
     private String taxId;
     private String countryOfIncorporation;
     private Integer yearEstablished;

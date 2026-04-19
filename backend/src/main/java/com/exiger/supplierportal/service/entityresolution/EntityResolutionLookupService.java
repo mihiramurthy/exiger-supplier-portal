@@ -1,6 +1,7 @@
 package com.exiger.supplierportal.service.entityresolution;
 
 import com.exiger.supplierportal.config.EntityResolutionProperties;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,6 +13,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -87,5 +89,78 @@ public class EntityResolutionLookupService {
             log.warn("Entity resolution request failed: {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    public EntityResolutionWebsiteCandidates resolveWebsiteCandidatesByCompanyName(String companyName) {
+        String searchedCompanyName = companyName != null ? companyName.trim() : null;
+        if (!properties.isConfigured()) {
+            throw new IllegalArgumentException(
+                "Entity resolution is not configured; companyName-only URL resolution is unavailable");
+        }
+        String rawJson = searchEntitiesByCompanyName(searchedCompanyName)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "Entity resolution returned no response for company name: " + searchedCompanyName));
+
+        try {
+            JsonNode content = objectMapper.readTree(rawJson).path("queryResponses").path("content");
+            if (!content.isArray() || content.isEmpty()) {
+                throw new IllegalArgumentException(
+                    "Entity resolution returned no matches for company name: " + searchedCompanyName);
+            }
+
+            JsonNode bestMatch = null;
+            double bestScore = Double.NEGATIVE_INFINITY;
+            for (JsonNode match : content) {
+                List<String> urls = readTextArray(match.path("urls"));
+                if (urls.isEmpty()) {
+                    continue;
+                }
+                double score = match.path("matchScore").asDouble(Double.NEGATIVE_INFINITY);
+                if (bestMatch == null || score > bestScore) {
+                    bestMatch = match;
+                    bestScore = score;
+                }
+            }
+
+            if (bestMatch == null) {
+                throw new IllegalArgumentException(
+                    "Entity resolution returned matches but no website URLs for company name: " + searchedCompanyName);
+            }
+
+            if (bestScore < properties.getMinResolvedWebsiteMatchScore()) {
+                throw new IllegalArgumentException(String.format(
+                    "Best entity match score %.3f for '%s' is below required threshold %.2f",
+                    bestScore,
+                    searchedCompanyName,
+                    properties.getMinResolvedWebsiteMatchScore()));
+            }
+
+            return new EntityResolutionWebsiteCandidates(
+                searchedCompanyName,
+                rawJson,
+                bestScore,
+                bestMatch.path("entityName").asText(null),
+                readTextArray(bestMatch.path("alternateNames")),
+                readTextArray(bestMatch.path("urls")));
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalArgumentException(
+                "Failed to parse entity resolution response for company name: " + searchedCompanyName, e);
+        }
+    }
+
+    private List<String> readTextArray(JsonNode node) {
+        if (!node.isArray() || node.isEmpty()) {
+            return List.of();
+        }
+        java.util.ArrayList<String> values = new java.util.ArrayList<>();
+        for (JsonNode item : node) {
+            String value = item.asText(null);
+            if (value != null && !value.isBlank()) {
+                values.add(value.trim());
+            }
+        }
+        return values;
     }
 }

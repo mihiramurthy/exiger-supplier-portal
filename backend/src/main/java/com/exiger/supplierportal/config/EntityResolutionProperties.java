@@ -16,6 +16,7 @@ public class EntityResolutionProperties {
     private String password = "";
     /** Min match score for POST /entities/search (0–1). */
     private double minMatchScore = 0.4;
+    private double minResolvedWebsiteMatchScore = 0.9;
     private int searchPageSize = 10;
     /**
      * ISO country code for {@code address.country} when no street-level address is available.

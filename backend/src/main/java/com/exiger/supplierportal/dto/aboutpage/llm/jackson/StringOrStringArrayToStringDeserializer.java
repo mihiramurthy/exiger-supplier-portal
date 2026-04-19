@@ -48,6 +48,18 @@ public class StringOrStringArrayToStringDeserializer extends JsonDeserializer<St
         if (node.isNumber()) {
             return node.asText();
         }
+        if (node.isObject()) {
+            if (node.hasNonNull("identifierNumber")) {
+                return node.get("identifierNumber").asText();
+            }
+            if (node.hasNonNull("value")) {
+                return node.get("value").asText();
+            }
+            if (node.hasNonNull("name")) {
+                return node.get("name").asText();
+            }
+            return node.toString();
+        }
         return node.asText(null);
     }
 }

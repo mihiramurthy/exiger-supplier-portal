@@ -27,7 +27,7 @@ public class AboutPageLlmController {
 
     private final SupplierAboutPageLlmService supplierAboutPageLlmService;
 
-    @Operation(summary = "Generate profile from scrape + entity lookup + LLM", description = "Scrapes the site, derives a company name from the homepage <title> (brand-style segment after the last hyphen when present, else text before the first pipe), calls Exiger POST /entities/search with Basic Auth when ENTITY_RESOLUTION_* is set, merges JSON with optional externalSupplierDataJson, runs Gemini, and optionally saves profile/legal/UBO when save=true.")
+    @Operation(summary = "Generate profile from scrape + entity lookup + LLM", description = "Scrapes the supplied site when request.startUrl is present. If request.startUrl is omitted and request.companyName is provided, it first resolves the best website from Exiger entity resolution and requires a match score of at least 0.90 before scraping. Entity lookup uses request.companyName when provided; otherwise it derives a company name from the homepage <title>.")
     @PostMapping("/generate")
     public ResponseEntity<GenerateAboutPageResponse> generate(@Valid @RequestBody GenerateAboutPageRequest request) {
         return ResponseEntity.ok(supplierAboutPageLlmService.generate(request));
@@ -333,6 +333,35 @@ public class AboutPageLlmController {
 
     .flag-yes { color: oklch(0.45 0.15 30); font-weight: 600; }
     .flag-no  { color: oklch(0.45 0.1 145); }
+
+    .id-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .id-item {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: baseline;
+      padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      background: var(--muted);
+    }
+    .id-auth {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted-foreground);
+    }
+    .id-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      color: var(--foreground);
+      word-break: break-all;
+    }
   </style>
 </head>
 <body>
@@ -352,7 +381,7 @@ public class AboutPageLlmController {
     <div>
       <h1>About Page Generator</h1>
       <p>
-        Flow: scrape → <strong>entity resolution</strong> (company name from homepage <code>&lt;title&gt;</code>: prefers segment after last <code> - </code> when it looks like a real name, otherwise text before first <code> | </code>; HTML entities decoded) → <strong>Gemini</strong>.
+        Flow: scrape → <strong>entity resolution</strong> (uses provided company name when present; otherwise derives a company name from homepage <code>&lt;title&gt;</code>: prefers segment after last <code> - </code> when it looks like a real name, otherwise text before first <code> | </code>; HTML entities decoded) → <strong>Gemini</strong>.
         Set <code>ENTITY_RESOLUTION_*</code> and <code>GEMINI_API_KEY</code> in <code>.env</code>. Optional <strong>Save</strong> writes profile, legal identity, and UBOs.
       </p>
     </div>
@@ -377,9 +406,15 @@ public class AboutPageLlmController {
     </div>
 
     <div class="field">
-      <label for="startUrl">Start URL</label>
-      <input type="url" id="startUrl" value="https://www.gsmwinc.com/" required>
-      <p class="hint">Example <code>gsmwinc.com</code>: title ends with <code>… - General Stamping &amp; Metalworks</code>, so lookup uses that brand string (not the SEO prefix before the pipe).</p>
+      <label for="startUrl">Start URL <span style="font-weight:400;color:var(--muted-foreground)">(optional if Company Name is provided)</span></label>
+      <input type="url" id="startUrl" value="">
+      <p class="hint">Provide this when you already know the website to scrape. If blank, the API will try to resolve a website from Company Name using entity resolution before scraping.</p>
+    </div>
+
+    <div class="field">
+      <label for="companyName">Company Name <span style="font-weight:400;color:var(--muted-foreground)">(required if Start URL is blank)</span></label>
+      <input type="text" id="companyName" value="Exiger">
+      <p class="hint">Used directly for entity resolution. When Start URL is blank, the demo resolves candidate website URLs from this name and only proceeds when the best entity match score is at least <code>0.90</code>.</p>
     </div>
 
     <div class="field">
@@ -476,9 +511,26 @@ public class AboutPageLlmController {
     return esc(v);
   }
 
+  function formatRegistrationNumbers(v) {
+    if (v == null || v === '') return val(v);
+    if (Array.isArray(v)) return val(v);
+    if (typeof v !== 'string') return val(v);
+
+    const matches = [...v.matchAll(/{"authority":"([^"]+)","identifierNumber":"([^"]+)"}/g)];
+    if (!matches.length) return val(v);
+
+    return `<div class="id-list">${matches.map(([, authority, identifier]) => `
+      <div class="id-item">
+        <span class="id-auth">${esc(authority)}</span>
+        <span class="id-value">${esc(identifier)}</span>
+      </div>
+    `).join('')}</div>`;
+  }
+
   async function runGenerate() {
     const supplierId = document.getElementById('supplierId').value.trim();
     const startUrl   = document.getElementById('startUrl').value.trim();
+    const companyName = document.getElementById('companyName').value.trim();
     const pageLimit  = parseInt(document.getElementById('pageLimit').value, 10) || 3;
     const ext        = document.getElementById('external').value.trim();
     const save       = document.getElementById('save').checked;
@@ -491,7 +543,17 @@ public class AboutPageLlmController {
     btn.classList.add('loading');
     btn.disabled = true;
 
-    const body = { supplierId, startUrl, pageLimit, save };
+    if (!startUrl && !companyName) {
+      errEl.textContent = 'Provide either Start URL or Company Name.';
+      errEl.style.display = 'block';
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      return;
+    }
+
+    const body = { supplierId, pageLimit, save };
+    if (startUrl) body.startUrl = startUrl;
+    if (companyName) body.companyName = companyName;
     if (ext) {
       try { JSON.parse(ext); body.externalSupplierDataJson = ext; }
       catch {
@@ -607,7 +669,7 @@ public class AboutPageLlmController {
       <table class="kv-table">
         <tr><td class="kv-key">Legal Name</td><td class="kv-val">${val(li.legalName)}</td></tr>
         <tr><td class="kv-key">DBA Names</td><td class="kv-val">${val(li.dbaNames)}</td></tr>
-        <tr><td class="kv-key">Registration Number(s)</td><td class="kv-val">${val(li.registrationNumbers)}</td></tr>
+        <tr><td class="kv-key">Registration Number(s)</td><td class="kv-val">${formatRegistrationNumbers(li.registrationNumbers)}</td></tr>
         <tr><td class="kv-key">DUNS / UEI</td><td class="kv-val">${val(li.dunsUei)}</td></tr>
         <tr><td class="kv-key">Tax ID</td><td class="kv-val">${val(li.taxId)}</td></tr>
         <tr><td class="kv-key">Country of Incorporation</td><td class="kv-val">${val(li.countryOfIncorporation)}</td></tr>

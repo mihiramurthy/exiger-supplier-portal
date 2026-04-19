@@ -16,7 +16,7 @@ public class GenerateAboutPageResponse {
     private int pagesScraped;
     private SupplierAboutPageLlmResult profile;
 
-    /** Company name derived from the first scraped page title and used for entity search. */
+    /** Company name used for entity search, from request override when present or derived from the scraped title. */
     private String entityResolutionCompanyNameSearched;
     /** True when credentials are configured and a non-blank name was used for lookup. */
     private boolean entityResolutionLookupAttempted;

@@ -87,6 +87,7 @@ public class WebScrapingService {
         String startNorm = normalizeForDedup(startUrl);
         queue.add(startUrl);
         scheduled.add(startNorm);
+        WebScrapingException firstFetchFailure = null;
 
         while (!queue.isEmpty() && pages.size() < pageLimit) {
             String url = queue.poll();
@@ -100,11 +101,14 @@ public class WebScrapingService {
             try {
                 doc = fetchHtml(url);
             } catch (WebScrapingException e) {
+                if (firstFetchFailure == null && normalized.equals(startNorm)) {
+                    firstFetchFailure = e;
+                }
                 continue;
             }
             String baseUrl = doc.baseUri();
             String pageHost = getHost(baseUrl);
-            if (pageHost == null || !pageHost.equalsIgnoreCase(startHost)) {
+            if (pageHost == null || !sameSiteHost(pageHost, startHost)) {
                 continue;
             }
 
@@ -127,7 +131,7 @@ public class WebScrapingService {
                 }
                 String linkUrl = link.getUrl();
                 String linkHost = getHost(linkUrl);
-                if (linkHost == null || !linkHost.equalsIgnoreCase(startHost)) {
+                if (linkHost == null || !sameSiteHost(linkHost, startHost)) {
                     continue;
                 }
                 String normLink = normalizeForDedup(linkUrl);
@@ -136,6 +140,13 @@ public class WebScrapingService {
                     queue.add(linkUrl);
                 }
             }
+        }
+
+        if (pages.isEmpty()) {
+            if (firstFetchFailure != null) {
+                throw firstFetchFailure;
+            }
+            throw new WebScrapingException("Failed to scrape any pages from start URL: " + startUrl);
         }
 
         return WebsiteScrapeResult.builder()
@@ -257,6 +268,18 @@ public class WebScrapingService {
                 .followRedirects(true)
                 .get();
         } catch (Exception e) {
+            String wwwVariant = toWwwVariant(urlString);
+            if (wwwVariant != null) {
+                try {
+                    return Jsoup.connect(wwwVariant)
+                        .userAgent(USER_AGENT)
+                        .timeout(READ_TIMEOUT_MS)
+                        .followRedirects(true)
+                        .get();
+                } catch (Exception ignored) {
+                    // Fall through and report the original URL failure.
+                }
+            }
             throw new WebScrapingException("Failed to fetch URL: " + urlString + " - " + e.getMessage(), e);
         }
     }
@@ -345,6 +368,46 @@ public class WebScrapingService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    static String toWwwVariant(String urlString) {
+        try {
+            URI uri = URI.create(urlString.trim());
+            String host = uri.getHost();
+            if (host == null || host.isBlank() || host.startsWith("www.")) {
+                return null;
+            }
+            String path = uri.getRawPath();
+            if (path != null && !path.isBlank() && !"/".equals(path)) {
+                return null;
+            }
+
+            URI wwwUri = new URI(
+                uri.getScheme(),
+                uri.getUserInfo(),
+                "www." + host,
+                uri.getPort(),
+                uri.getPath(),
+                uri.getQuery(),
+                uri.getFragment());
+            return wwwUri.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static boolean sameSiteHost(String leftHost, String rightHost) {
+        String left = canonicalHost(leftHost);
+        String right = canonicalHost(rightHost);
+        return left != null && right != null && left.equalsIgnoreCase(right);
+    }
+
+    private static String canonicalHost(String host) {
+        if (host == null || host.isBlank()) {
+            return null;
+        }
+        String normalized = host.trim().toLowerCase(Locale.ROOT);
+        return normalized.startsWith("www.") ? normalized.substring(4) : normalized;
     }
 
     /**
