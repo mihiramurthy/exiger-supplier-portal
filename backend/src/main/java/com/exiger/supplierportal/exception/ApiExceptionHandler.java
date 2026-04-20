@@ -68,6 +68,14 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
+    @ExceptionHandler(TaskNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleTaskNotFoundException(TaskNotFoundException ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
     @ExceptionHandler(WebScrapingException.class)
     public ResponseEntity<ApiErrorResponse> handleWebScrapingException(WebScrapingException ex) {
         ApiErrorResponse response = new ApiErrorResponse();
