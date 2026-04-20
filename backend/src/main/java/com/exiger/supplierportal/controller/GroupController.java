@@ -51,43 +51,53 @@ public class GroupController {
         return ResponseEntity.ok(groupService.getGroupsForUser(userEmail));
     }
 
-    @Operation(summary = "Create a new group")
+    @Operation(summary = "Create a new group (admin only)")
     @PostMapping
     public ResponseEntity<GroupDetailResponse> createGroup(
+            Authentication authentication,
             @Valid @RequestBody CreateGroupRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(groupService.createGroup(request));
+        String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        return ResponseEntity.status(HttpStatus.CREATED).body(groupService.createGroup(userEmail, request));
     }
 
-    @Operation(summary = "Add members to a group")
+    @Operation(summary = "Add members to a group (admin only)")
     @PostMapping("/{groupId}/members")
     public ResponseEntity<GroupDetailResponse> addMembers(
+            Authentication authentication,
             @Parameter(description = "ID of the group") @PathVariable Long groupId,
             @Valid @RequestBody AddMembersRequest request) {
-        return ResponseEntity.ok(groupService.addMembers(groupId, request));
+        String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        return ResponseEntity.ok(groupService.addMembers(userEmail, groupId, request));
     }
 
-    @Operation(summary = "Remove members from a group")
+    @Operation(summary = "Remove members from a group (admin only)")
     @DeleteMapping("/{groupId}/members")
     public ResponseEntity<Void> removeMembers(
+            Authentication authentication,
             @Parameter(description = "ID of the group") @PathVariable Long groupId,
             @Valid @RequestBody RemoveMembersRequest request) {
-        groupService.removeMembers(groupId, request);
+        String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        groupService.removeMembers(userEmail, groupId, request);
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Delete a group")
+    @Operation(summary = "Delete a group (admin only)")
     @DeleteMapping("/{groupId}")
     public ResponseEntity<Void> deleteGroup(
+            Authentication authentication,
             @Parameter(description = "ID of the group") @PathVariable Long groupId) {
-        groupService.deleteGroup(groupId);
+        String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        groupService.deleteGroup(userEmail, groupId);
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Update group name or description")
+    @Operation(summary = "Update group name or description (admin only)")
     @PatchMapping("/{groupId}")
     public ResponseEntity<GroupSummaryResponse> updateGroup(
+            Authentication authentication,
             @Parameter(description = "ID of the group") @PathVariable Long groupId,
             @Valid @RequestBody UpdateGroupRequest request) {
-        return ResponseEntity.ok(groupService.updateGroup(groupId, request));
+        String userEmail = AuthenticationUtils.getUserEmail(authentication);
+        return ResponseEntity.ok(groupService.updateGroup(userEmail, groupId, request));
     }
 }

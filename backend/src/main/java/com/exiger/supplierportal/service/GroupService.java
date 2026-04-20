@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.sql.Timestamp;
 import java.util.List;
 
 @Service
@@ -43,7 +42,6 @@ public class GroupService {
         List<GroupDetailResponse> groups = jdbc.query("""
                 SELECT id, name, description, created_at, updated_at FROM user_group ORDER BY name
                 """, (rs, i) -> toDetail(rs));
-
         groups.forEach(g -> g.setMembers(fetchMembers(g.getId())));
         return groups;
     }
@@ -53,7 +51,6 @@ public class GroupService {
                 SELECT id, name, description, created_at, updated_at
                 FROM user_group WHERE id = ?
                 """, (rs, i) -> toDetail(rs), groupId);
-
         if (group != null) group.setMembers(fetchMembers(groupId));
         return group;
     }
@@ -61,11 +58,10 @@ public class GroupService {
     public List<GroupSummaryResponse> getGroupsForUser(String userEmail) {
         return jdbc.query("""
                 SELECT g.id, g.name, g.description, g.created_at, g.updated_at,
-                       COUNT(m.id) AS member_count
+                       COUNT(m2.id) AS member_count
                 FROM user_group g
-                JOIN user_group_member m ON m.group_id = g.id
-                LEFT JOIN user_group_member mc ON mc.group_id = g.id
-                WHERE m.user_email = ?
+                JOIN user_group_member m ON m.group_id = g.id AND m.user_email = ?
+                LEFT JOIN user_group_member m2 ON m2.group_id = g.id
                 GROUP BY g.id
                 ORDER BY g.name
                 """, (rs, i) -> {
@@ -81,7 +77,9 @@ public class GroupService {
     }
 
     @Transactional
-    public GroupDetailResponse createGroup(CreateGroupRequest request) {
+    public GroupDetailResponse createGroup(String callerEmail, CreateGroupRequest request) {
+        requireAdmin(callerEmail);
+
         KeyHolder key = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
@@ -93,18 +91,18 @@ public class GroupService {
         }, key);
 
         Long groupId = key.getKey().longValue();
-
         if (request.getMemberEmails() != null) {
             for (String email : request.getMemberEmails()) {
                 insertMember(groupId, email);
             }
         }
-
         return getGroupById(groupId);
     }
 
     @Transactional
-    public GroupDetailResponse addMembers(Long groupId, AddMembersRequest request) {
+    public GroupDetailResponse addMembers(String callerEmail, Long groupId, AddMembersRequest request) {
+        requireAdmin(callerEmail);
+
         List<Long> targets = (request.getGroupIds() != null && !request.getGroupIds().isEmpty())
                 ? request.getGroupIds() : List.of(groupId);
 
@@ -113,12 +111,12 @@ public class GroupService {
                 insertMember(gid, email);
             }
         }
-
         return getGroupById(groupId);
     }
 
     @Transactional
-    public void removeMembers(Long groupId, RemoveMembersRequest request) {
+    public void removeMembers(String callerEmail, Long groupId, RemoveMembersRequest request) {
+        requireAdmin(callerEmail);
         for (String email : request.getUserEmails()) {
             jdbc.update("DELETE FROM user_group_member WHERE group_id = ? AND user_email = ?",
                     groupId, email);
@@ -126,12 +124,14 @@ public class GroupService {
     }
 
     @Transactional
-    public void deleteGroup(Long groupId) {
+    public void deleteGroup(String callerEmail, Long groupId) {
+        requireAdmin(callerEmail);
         jdbc.update("DELETE FROM user_group WHERE id = ?", groupId);
     }
 
     @Transactional
-    public GroupSummaryResponse updateGroup(Long groupId, UpdateGroupRequest request) {
+    public GroupSummaryResponse updateGroup(String callerEmail, Long groupId, UpdateGroupRequest request) {
+        requireAdmin(callerEmail);
         if (request.getName() != null) {
             jdbc.update("UPDATE user_group SET name = ?, updated_at = now() WHERE id = ?",
                     request.getName(), groupId);
@@ -144,6 +144,18 @@ public class GroupService {
                 .filter(g -> g.getId().equals(groupId))
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Group not found: " + groupId));
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private void requireAdmin(String userEmail) {
+        String role = jdbc.queryForObject(
+                "SELECT global_role FROM user_account WHERE user_email = ?",
+                String.class, userEmail);
+        if (!"GLOBAL_ADMIN".equals(role)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Only admins can perform this action");
+        }
     }
 
     private void insertMember(Long groupId, String email) {
