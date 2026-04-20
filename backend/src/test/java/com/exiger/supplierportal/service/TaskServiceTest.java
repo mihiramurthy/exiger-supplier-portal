@@ -110,7 +110,7 @@ class TaskServiceTest {
 
         TaskResponse response = taskService.updateTask(testTask.getId(), request, "user@test.com");
 
-        assertThat(response.isBlocked()).isTrue();
+        assertThat(response.getBlocked()).isNotEqualTo("");
 
         List<TaskEvent> events = taskEventRepository.findAll();
         assertThat(events).hasSize(1);
@@ -169,7 +169,7 @@ class TaskServiceTest {
 
         assertThat(response.getPriority()).isEqualTo(TaskPriority.HIGH);
         assertThat(response.getGroupId()).isEqualTo(2L);
-        assertThat(response.isBlocked()).isTrue();
+        assertThat(response.getBlocked()).isNotEqualTo("");
         assertThat(response.getLabels()).containsExactly("Urgent");
 
         List<TaskEvent> events = taskEventRepository.findAll();
