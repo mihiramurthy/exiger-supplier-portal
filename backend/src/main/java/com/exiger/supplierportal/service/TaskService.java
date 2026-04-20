@@ -3,10 +3,13 @@ package com.exiger.supplierportal.service;
 import com.exiger.supplierportal.dto.task.request.UpdateTaskRequest;
 import com.exiger.supplierportal.dto.task.response.TaskResponse;
 import com.exiger.supplierportal.enums.TaskEventType;
+import com.exiger.supplierportal.enums.TaskPriority;
 import com.exiger.supplierportal.exception.TaskNotFoundException;
+import com.exiger.supplierportal.model.Questionnaire;
 import com.exiger.supplierportal.model.Task;
 import com.exiger.supplierportal.model.TaskEvent;
 import com.exiger.supplierportal.model.TaskLabel;
+import com.exiger.supplierportal.repository.QuestionnaireRepository;
 import com.exiger.supplierportal.repository.TaskEventRepository;
 import com.exiger.supplierportal.repository.TaskLabelRepository;
 import com.exiger.supplierportal.repository.TaskRepository;
@@ -22,6 +25,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class TaskService {
 
+    private final QuestionnaireRepository questionnaireRepository;
     private final TaskRepository taskRepository;
     private final TaskLabelRepository taskLabelRepository;
     private final TaskEventRepository taskEventRepository;
@@ -30,6 +34,21 @@ public class TaskService {
         Task task = taskRepository.findById(taskId)
             .orElseThrow(() -> new TaskNotFoundException(taskId));
 
+        return updateExistingTask(task, request, performedBy);
+    }
+
+    public TaskResponse updateQuestionnaireTask(Long questionnaireLookupId, UpdateTaskRequest request, String performedBy) {
+        Questionnaire questionnaire = questionnaireRepository.findForInternalTaskById(questionnaireLookupId, true).stream()
+            .findFirst()
+            .orElseThrow(() -> new TaskNotFoundException(questionnaireLookupId));
+
+        Task task = taskRepository.findByQuestionnaireId(questionnaire.getId())
+            .orElseGet(() -> createQuestionnaireTask(questionnaire, performedBy));
+
+        return updateExistingTask(task, request, performedBy);
+    }
+
+    private TaskResponse updateExistingTask(Task task, UpdateTaskRequest request, String performedBy) {
         List<TaskEvent> events = new ArrayList<>();
 
         if (request.getPriority() != null) {
@@ -84,6 +103,20 @@ public class TaskService {
         taskEventRepository.saveAll(events);
 
         return convertToResponse(saved);
+    }
+
+    private Task createQuestionnaireTask(Questionnaire questionnaire, String performedBy) {
+        Task task = new Task();
+        task.setClientSupplier(questionnaire.getClientSupplier());
+        task.setTitle(questionnaire.getTitle());
+        task.setDescription(questionnaire.getDescription());
+        task.setPriority(TaskPriority.MEDIUM);
+        task.setDueAt(questionnaire.getDueAt());
+        task.setCompletedAt(questionnaire.getSubmittedAt());
+        task.setQuestionnaireId(questionnaire.getId());
+        task.setCreatedBy(performedBy);
+        task.setUpdatedBy(performedBy);
+        return taskRepository.save(task);
     }
 
     private TaskResponse convertToResponse(Task task) {

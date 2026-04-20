@@ -5,7 +5,9 @@ import com.exiger.supplierportal.dto.task.internal.Response.InternalTaskItemResp
 import com.exiger.supplierportal.dto.task.internal.request.InternalGetTaskQueryParams;
 import com.exiger.supplierportal.enums.QuestionnaireStatus;
 import com.exiger.supplierportal.model.Questionnaire;
+import com.exiger.supplierportal.model.Task;
 import com.exiger.supplierportal.repository.QuestionnaireRepository;
+import com.exiger.supplierportal.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,9 +15,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -25,6 +30,7 @@ public class InternalTaskService {
     private static final DateTimeFormatter DUE_LABEL_FORMATTER = DateTimeFormatter.ofPattern("M/d/yyyy");
 
     private final QuestionnaireRepository questionnaireRepository;
+    private final TaskRepository taskRepository;
 
     public InternalGetTaskResponse getTasks(InternalGetTaskQueryParams queryParams) {
         boolean includeArchived = Boolean.TRUE.equals(queryParams.getIncludeArchived());
@@ -41,18 +47,23 @@ public class InternalTaskService {
                 .filter(questionnaire -> matchesDueBucket(questionnaire, queryParams.getDueBucket()))
                 .toList();
 
+        Map<Long, Task> taskByQuestionnaireId = loadTasksByQuestionnaireId(dueFiltered);
+        List<Questionnaire> metadataFiltered = dueFiltered.stream()
+                .filter(questionnaire -> matchesTaskMetadata(questionnaire, taskByQuestionnaireId.get(questionnaire.getId()), queryParams))
+                .toList();
+
         int page = queryParams.getPage() == null ? 0 : Math.max(queryParams.getPage(), 0);
         int size = queryParams.getSize() == null ? 20 : Math.max(queryParams.getSize(), 1);
-        int from = Math.min(page * size, dueFiltered.size());
-        int to = Math.min(from + size, dueFiltered.size());
+        int from = Math.min(page * size, metadataFiltered.size());
+        int to = Math.min(from + size, metadataFiltered.size());
 
-        List<InternalTaskItemResponse> items = dueFiltered.subList(from, to).stream()
-                .map(questionnaire -> toTaskItem(questionnaire, queryParams))
+        List<InternalTaskItemResponse> items = metadataFiltered.subList(from, to).stream()
+                .map(questionnaire -> toTaskItem(questionnaire, taskByQuestionnaireId.get(questionnaire.getId()), queryParams))
                 .toList();
 
         InternalGetTaskResponse response = new InternalGetTaskResponse();
         response.setItems(items);
-        response.setCount((long) dueFiltered.size());
+        response.setCount((long) metadataFiltered.size());
         return response;
     }
 
@@ -61,24 +72,31 @@ public class InternalTaskService {
 
         return questionnaireRepository.findForInternalTaskById(taskId, archivedAllowed).stream()
                 .findFirst()
-                .map(questionnaire -> toTaskItem(questionnaire, new InternalGetTaskQueryParams()));
+                .map(questionnaire -> toTaskItem(
+                        questionnaire,
+                        taskRepository.findByQuestionnaireId(questionnaire.getId()).orElse(null),
+                        new InternalGetTaskQueryParams()));
     }
 
-    private InternalTaskItemResponse toTaskItem(Questionnaire questionnaire, InternalGetTaskQueryParams queryParams) {
+    private InternalTaskItemResponse toTaskItem(Questionnaire questionnaire, Task task, InternalGetTaskQueryParams queryParams) {
         InternalTaskItemResponse item = new InternalTaskItemResponse();
 
         item.setId(questionnaire.getTaskId() != null ? questionnaire.getTaskId() : questionnaire.getId());
         item.setCompanyId(resolveCompanyId(questionnaire));
         item.setTitle(questionnaire.getTitle());
         item.setDetail(questionnaire.getDescription());
-        item.setPriority(null);
-        item.setLabels(Collections.emptyList());
-        item.setGroupId(normalize(queryParams.getGroupId()));
+        item.setPriority(task != null && task.getPriority() != null ? task.getPriority().name().toLowerCase(Locale.ROOT) : null);
+        item.setLabels(task != null
+                ? task.getLabels().stream().map(label -> label.getName()).sorted().toList()
+                : Collections.emptyList());
+        item.setGroupId(task != null && task.getGroupId() != null ? String.valueOf(task.getGroupId()) : null);
         item.setGroup(null);
         item.setAssigneeName(null);
         item.setAssigneeInitials(null);
         item.setDueLabel(formatDueLabel(questionnaire.getDueAt()));
-        item.setStatus(toTaskStatus(questionnaire.getStatus()));
+        item.setStatus(task != null && task.getBlocked() != null && !task.getBlocked().isBlank()
+                ? "blocked"
+                : toTaskStatus(questionnaire.getStatus()));
         item.setOwner(queryParams.getOwner() == null ? InternalGetTaskQueryParams.Owner.all.name() : queryParams.getOwner().name());
         item.setCompletedAt(questionnaire.getSubmittedAt());
         item.setQuestionnaireId(questionnaire.getId());
@@ -97,6 +115,58 @@ public class InternalTaskService {
         }
 
         return questionnaire.getClientSupplier().getSupplierId();
+    }
+
+    private Map<Long, Task> loadTasksByQuestionnaireId(Collection<Questionnaire> questionnaires) {
+        List<Long> questionnaireIds = questionnaires.stream()
+                .map(Questionnaire::getId)
+                .toList();
+        if (questionnaireIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        Map<Long, Task> taskByQuestionnaireId = new HashMap<>();
+        for (Task task : taskRepository.findByQuestionnaireIdIn(questionnaireIds)) {
+            taskByQuestionnaireId.put(task.getQuestionnaireId(), task);
+        }
+        return taskByQuestionnaireId;
+    }
+
+    private boolean matchesTaskMetadata(Questionnaire questionnaire, Task task, InternalGetTaskQueryParams queryParams) {
+        String normalizedGroupId = normalize(queryParams.getGroupId());
+        if (normalizedGroupId != null) {
+            String taskGroupId = task != null && task.getGroupId() != null ? String.valueOf(task.getGroupId()) : null;
+            if (!normalizedGroupId.equals(taskGroupId)) {
+                return false;
+            }
+        }
+
+        String normalizedPriority = normalize(queryParams.getPriority());
+        if (normalizedPriority != null) {
+            String taskPriority = task != null && task.getPriority() != null
+                    ? task.getPriority().name().toLowerCase(Locale.ROOT)
+                    : null;
+            if (taskPriority == null || !taskPriority.equals(normalizedPriority.toLowerCase(Locale.ROOT))) {
+                return false;
+            }
+        }
+
+        String normalizedLabel = normalize(queryParams.getLabel());
+        if (normalizedLabel != null) {
+            boolean hasLabel = task != null && task.getLabels().stream()
+                    .map(label -> label.getName().trim())
+                    .anyMatch(label -> label.equalsIgnoreCase(normalizedLabel));
+            if (!hasLabel) {
+                return false;
+            }
+        }
+
+        String normalizedStatus = normalize(queryParams.getStatus());
+        if (task != null && task.getBlocked() != null && !task.getBlocked().isBlank()) {
+            return normalizedStatus == null || normalizedStatus.equalsIgnoreCase("blocked");
+        }
+
+        return true;
     }
 
     private boolean matchesDueBucket(Questionnaire questionnaire, InternalGetTaskQueryParams.DueBucket dueBucket) {

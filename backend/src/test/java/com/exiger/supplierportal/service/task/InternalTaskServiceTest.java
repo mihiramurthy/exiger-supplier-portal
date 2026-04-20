@@ -3,9 +3,13 @@ package com.exiger.supplierportal.service.task;
 import com.exiger.supplierportal.dto.task.internal.Response.InternalGetTaskResponse;
 import com.exiger.supplierportal.dto.task.internal.request.InternalGetTaskQueryParams;
 import com.exiger.supplierportal.enums.QuestionnaireStatus;
+import com.exiger.supplierportal.enums.TaskPriority;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.model.Questionnaire;
+import com.exiger.supplierportal.model.Task;
+import com.exiger.supplierportal.model.TaskLabel;
 import com.exiger.supplierportal.repository.QuestionnaireRepository;
+import com.exiger.supplierportal.repository.TaskRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +32,9 @@ class InternalTaskServiceTest {
 
     @Mock
     private QuestionnaireRepository questionnaireRepository;
+
+    @Mock
+    private TaskRepository taskRepository;
 
     @InjectMocks
     private InternalTaskService internalTaskService;
@@ -44,9 +52,14 @@ class InternalTaskServiceTest {
 
         Questionnaire first = questionnaire(1L, 101L, "Pacnet", "Complete onboarding questionnaire", QuestionnaireStatus.SENT, Instant.now().plusSeconds(86400));
         Questionnaire second = questionnaire(2L, 102L, "Other Co", "Second task", QuestionnaireStatus.SENT, Instant.now().plusSeconds(172800));
+        Task firstTask = new Task();
+        firstTask.setQuestionnaireId(1L);
+        firstTask.setGroupId(2L);
 
         when(questionnaireRepository.findForInternalTasks(false, "supplier-1", QuestionnaireStatus.SENT, "onboarding"))
                 .thenReturn(java.util.List.of(first, second));
+        when(taskRepository.findByQuestionnaireIdIn(List.of(1L, 2L)))
+                .thenReturn(java.util.List.of(firstTask));
 
         InternalGetTaskResponse response = internalTaskService.getTasks(params);
 
@@ -57,7 +70,7 @@ class InternalTaskServiceTest {
                 eq("onboarding")
         );
 
-        assertThat(response.getCount()).isEqualTo(2L);
+        assertThat(response.getCount()).isEqualTo(1L);
         assertThat(response.getItems()).hasSize(1);
         assertThat(response.getItems().get(0).getId()).isEqualTo(101L);
         assertThat(response.getItems().get(0).getCompanyId()).isEqualTo("Pacnet");
@@ -81,6 +94,8 @@ class InternalTaskServiceTest {
 
         when(questionnaireRepository.findForInternalTasks(false, null, null, null))
                 .thenReturn(java.util.List.of(overdueTask, futureTask, noDueTask));
+        when(taskRepository.findByQuestionnaireIdIn(List.of(10L)))
+                .thenReturn(java.util.List.of());
 
         InternalGetTaskResponse response = internalTaskService.getTasks(params);
 
@@ -102,6 +117,8 @@ class InternalTaskServiceTest {
 
         when(questionnaireRepository.findForInternalTasks(false, null, null, null))
                 .thenReturn(java.util.List.of(questionnaire));
+        when(taskRepository.findByQuestionnaireIdIn(List.of(20L)))
+                .thenReturn(java.util.List.of());
 
         InternalGetTaskResponse response = internalTaskService.getTasks(params);
 
@@ -123,6 +140,7 @@ class InternalTaskServiceTest {
 
         when(questionnaireRepository.findForInternalTaskById(130L, false))
             .thenReturn(java.util.List.of(questionnaire));
+        when(taskRepository.findByQuestionnaireId(30L)).thenReturn(Optional.empty());
 
         Optional<com.exiger.supplierportal.dto.task.internal.Response.InternalTaskItemResponse> result =
             internalTaskService.getTaskById(130L, false);
@@ -132,6 +150,32 @@ class InternalTaskServiceTest {
         assertThat(result.get().getQuestionnaireId()).isEqualTo(30L);
         assertThat(result.get().getTitle()).isEqualTo("Single task");
         }
+
+    @Test
+    void getTasks_shouldOverlayTaskMetadataAndBlockedStatus() {
+        InternalGetTaskQueryParams params = new InternalGetTaskQueryParams();
+
+        Questionnaire questionnaire = questionnaire(40L, 140L, "Pacnet", "Review task", QuestionnaireStatus.IN_PROGRESS, Instant.now().plusSeconds(86400));
+        Task task = new Task();
+        task.setQuestionnaireId(40L);
+        task.setPriority(TaskPriority.HIGH);
+        task.setGroupId(7L);
+        task.setBlocked("reviewer@example.com");
+        task.getLabels().add(new TaskLabel("Escalated"));
+
+        when(questionnaireRepository.findForInternalTasks(false, null, null, null))
+                .thenReturn(java.util.List.of(questionnaire));
+        when(taskRepository.findByQuestionnaireIdIn(List.of(40L)))
+                .thenReturn(java.util.List.of(task));
+
+        InternalGetTaskResponse response = internalTaskService.getTasks(params);
+
+        assertThat(response.getItems()).hasSize(1);
+        assertThat(response.getItems().get(0).getPriority()).isEqualTo("high");
+        assertThat(response.getItems().get(0).getGroupId()).isEqualTo("7");
+        assertThat(response.getItems().get(0).getLabels()).containsExactly("Escalated");
+        assertThat(response.getItems().get(0).getStatus()).isEqualTo("blocked");
+    }
 
     private Questionnaire questionnaire(
             Long questionnaireId,

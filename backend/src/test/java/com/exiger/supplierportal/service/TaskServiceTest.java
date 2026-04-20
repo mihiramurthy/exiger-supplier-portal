@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.task.request.UpdateTaskRequest;
 import com.exiger.supplierportal.dto.task.response.TaskResponse;
+import com.exiger.supplierportal.enums.QuestionnaireStatus;
 import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.enums.TaskEventType;
 import com.exiger.supplierportal.enums.TaskPriority;
@@ -45,6 +46,7 @@ class TaskServiceTest {
 
     private Task testTask;
     private ClientSupplier testClientSupplier;
+    private Questionnaire questionnaire;
 
     @BeforeEach
     void setUp() {
@@ -59,6 +61,15 @@ class TaskServiceTest {
         testClientSupplier.setSupplierName("Test Supplier");
         testClientSupplier.setStatus(SupplierStatus.INVITED);
         entityManager.persist(testClientSupplier);
+
+        questionnaire = new Questionnaire();
+        questionnaire.setClientSupplier(testClientSupplier);
+        questionnaire.setTitle("Questionnaire task");
+        questionnaire.setDescription("Questionnaire description");
+        questionnaire.setStatus(QuestionnaireStatus.SENT);
+        questionnaire.setCreatedBy("setup@test.com");
+        questionnaire.setUpdatedBy("setup@test.com");
+        entityManager.persist(questionnaire);
 
         testTask = new Task();
         testTask.setClientSupplier(testClientSupplier);
@@ -115,8 +126,8 @@ class TaskServiceTest {
         List<TaskEvent> events = taskEventRepository.findAll();
         assertThat(events).hasSize(1);
         assertThat(events.get(0).getEventType()).isEqualTo(TaskEventType.BLOCKED_CHANGED);
-        assertThat(events.get(0).getOldValue()).isEqualTo("false");
-        assertThat(events.get(0).getNewValue()).isEqualTo("true");
+        assertThat(events.get(0).getOldValue()).isEmpty();
+        assertThat(events.get(0).getNewValue()).isEqualTo("user@test.com");
     }
 
     @Test
@@ -197,5 +208,22 @@ class TaskServiceTest {
         assertThatThrownBy(() -> taskService.updateTask(9999L, request, "user@test.com"))
             .isInstanceOf(TaskNotFoundException.class)
             .hasMessageContaining("Task not found with id: 9999");
+    }
+
+    @Test
+    void updateQuestionnaireTask_ShouldCreateAndUpdateLinkedTask() {
+        UpdateTaskRequest request = new UpdateTaskRequest();
+        request.setBlocked(true);
+        request.setLabels(List.of("Escalated"));
+
+        TaskResponse response = taskService.updateQuestionnaireTask(questionnaire.getId(), request, "user@test.com");
+
+        assertThat(response.getQuestionnaireId()).isEqualTo(questionnaire.getId());
+        assertThat(response.getBlocked()).isEqualTo("user@test.com");
+        assertThat(response.getLabels()).containsExactly("Escalated");
+
+        Task persistedTask = taskRepository.findByQuestionnaireId(questionnaire.getId()).orElseThrow();
+        assertThat(persistedTask.getTitle()).isEqualTo("Questionnaire task");
+        assertThat(persistedTask.getClientSupplier().getId()).isEqualTo(testClientSupplier.getId());
     }
 }
