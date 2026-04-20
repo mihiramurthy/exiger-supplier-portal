@@ -1,84 +1,72 @@
 import { CompanyData, Relationship } from "@/lib/types";
-import { createContext, useContext, useState, ReactNode, useMemo, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { createContext, useContext, useState, ReactNode, useMemo, useCallback } from "react";
+import { fetchWithAuth } from "@/lib/utils/fetchWithAuth"; 
+import { toast } from "sonner"; 
 
 type CompanyContextType = {
   selectedCompanyId: string | "DEFAULT";
-  setSelectedCompany: (companyId: string) => void;
+  setSelectedCompany: (companyId: string) => Promise<void>;
   companyData: CompanyData | null;
   setCompanyData: (companyId: string, companyData: CompanyData) => void;
   relationships: Relationship[];
   setRelationships: (relationships: Relationship[]) => void;
+  isLoading: boolean;
 };
 
 const CompanyContext = createContext<CompanyContextType | undefined>(undefined);
 
 export const CompanyProvider = ({
   children,
-  initialData,
+  initialData = {},
   defaultCompanyId = "DEFAULT",
   initialRelationships = [],
 }: {
   children: ReactNode;
-  initialData: Record<string, CompanyData>;
-  defaultCompanyId: string | "DEFAULT";
+  initialData?: Record<string, CompanyData>;
+  defaultCompanyId?: string | "DEFAULT";
   initialRelationships?: Relationship[];
 }) => {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  // Initialize state from URL if present, otherwise fallback to default
-  const urlParamId = searchParams.get("supplierClientId");
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string | "DEFAULT">(
-    urlParamId || defaultCompanyId
-  );
-
-  const [data, setData] = useState<Record<string, CompanyData>>({});
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | "DEFAULT">(defaultCompanyId);
+  const [data, setData] = useState<Record<string, CompanyData>>(initialData);
   const [relationships, setRelationships] = useState<Relationship[]>(initialRelationships);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Change URL
-  useEffect(() => {
-    const idFromUrl = searchParams.get("supplierClientId") || "DEFAULT";
-    if (idFromUrl !== selectedCompanyId) {
-      setSelectedCompanyId(idFromUrl);
-    }
-  }, [searchParams]);
+const ENDPOINTS = {
+  COMPANY_DETAILS: "/companies",
+};
 
-  // Handle invalid IDs
-  useEffect(() => {
-    if (relationships.length > 0 && selectedCompanyId !== "DEFAULT") {
-      const isValid = relationships.some((rel) => rel.clientId === selectedCompanyId);
-      if (!isValid) {
-        setSelectedCompany("DEFAULT");
-      }
-    }
-  }, [relationships, selectedCompanyId]);
+const fetchCompanyDetails = useCallback(async (id: string) => {
+  setIsLoading(true);
+  try {
+    const response = await fetchWithAuth<CompanyData>({
+      path: `${ENDPOINTS.COMPANY_DETAILS}/${id}`,
+    });
+    
+    setData((prev) => ({ ...prev, [id]: response }));
+  } catch (error) {
+    toast.error("Failed to load company details");
+  } finally {
+    setIsLoading(false);
+  }
+}, []);
 
-  const setSelectedCompany = (companyId: string) => {
+  const setSelectedCompany = async (companyId: string) => {
     setSelectedCompanyId(companyId);
 
-    // Update URL query params
-    setSearchParams(
-      (prevParams) => {
-        if (companyId === "DEFAULT") {
-          prevParams.delete("supplierClientId");
-        } else {
-          prevParams.set("supplierClientId", companyId);
-        }
-        return prevParams;
-      },
-      { replace: true }
-    );
+    if (companyId !== "DEFAULT" && !data[companyId]) {
+      await fetchCompanyDetails(companyId);
+    }
   };
 
   const companyData = useMemo(() => {
-    if (!selectedCompanyId) return null;
+    if (selectedCompanyId === "DEFAULT") return null;
     return data[selectedCompanyId] || null;
   }, [selectedCompanyId, data]);
 
-  const setCompanyData = (companyId: string, companyData: CompanyData) => {
+  const setCompanyData = (companyId: string, companyDetails: CompanyData) => {
     setData((prevData) => ({
       ...prevData,
-      [companyId]: companyData,
+      [companyId]: companyDetails,
     }));
   };
 
@@ -91,6 +79,7 @@ export const CompanyProvider = ({
         setCompanyData,
         relationships,
         setRelationships,
+        isLoading,
       }}
     >
       {children}
