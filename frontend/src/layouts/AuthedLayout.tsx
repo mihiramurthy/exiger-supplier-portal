@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Briefcase, InfoIcon, LayoutGrid, ListCheck, PackageSearch, PanelsTopLeft, Send, TriangleAlert } from "lucide-react";
 
@@ -24,7 +24,6 @@ const sidebarData = {
   ],
 };
 
-//TODO update to get real logged in status and redirect to login if not logged in
 export default function AuthedLayout() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["permissions"],
@@ -33,17 +32,21 @@ export default function AuthedLayout() {
         path: "/permissions",
         debug: true,
       }),
+    retry: false, //Don't retry on failure to avoid infinite loops
   });
 
   if (isLoading) {
-    return <div className="p-6">Loading...</div>;
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-lg animate-pulse">Loading session...</div>
+      </div>
+    );
   }
 
   if (error || !data) {
-    return <div className="p-6 text-red-500">Failed to load permissions</div>;
+    console.error("Authentication check failed:", error);
+    return <Navigate to="/" replace />;
   }
-
-  console.log("Fetched relationships and permissions: ", data);
 
   return (
     <ChatProvider>
