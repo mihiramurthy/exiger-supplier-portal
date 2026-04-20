@@ -14,9 +14,9 @@ import FloatingChatWidget from "@/components/work/chat/FloatingChatWidget";
 const sidebarData = {
   navMain: [
     { title: "Dashboard", url: "/dashboard", icon: <LayoutGrid /> },
+    { title: "Manage", url: "/manage", icon: <PanelsTopLeft /> },
     { title: "Work", url: "/work", icon: <Briefcase /> },
     { title: "Tasks", url: "/tasks", icon: <ListCheck /> },
-    { title: "Manage", url: "/manage", icon: <PanelsTopLeft /> },
     { title: "Orders", url: "/orders", icon: <PackageSearch /> },
     { title: "Risk Analysis", url: "/risk-analysis", icon: <TriangleAlert /> },
     { title: "Product Catalog", url: "/product-catalog", icon: <PackageSearch /> },
