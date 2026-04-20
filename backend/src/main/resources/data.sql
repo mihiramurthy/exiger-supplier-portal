@@ -108,3 +108,21 @@ WHERE ua.user_email LIKE '%@pacnet.com'
 ON CONFLICT (client_supplier_id, user_email) DO NOTHING;
 
 COMMIT;
+
+CREATE TABLE IF NOT EXISTS user_group (
+    id          BIGSERIAL PRIMARY KEY,
+    name        VARCHAR(255) NOT NULL,
+    description TEXT,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS user_group_member (
+    id          BIGSERIAL PRIMARY KEY,
+    group_id    BIGINT       NOT NULL REFERENCES user_group(id) ON DELETE CASCADE,
+    user_email  VARCHAR(255) NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    CONSTRAINT uq_group_member UNIQUE (group_id, user_email)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_group_member_email ON user_group_member (user_email);
