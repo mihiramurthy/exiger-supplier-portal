@@ -88,7 +88,7 @@ function SignOutButton({ className, ...props }: React.ComponentProps<"button">) 
         {/* Settings */}
         <DropdownMenuItem
           className="cursor-pointer gap-2 mx-1 mt-1"
-          onClick={() => navigate("/admin")}
+          onClick={() => navigate("/settings")}
         >
           <Settings className="w-4 h-4" />
           Settings
