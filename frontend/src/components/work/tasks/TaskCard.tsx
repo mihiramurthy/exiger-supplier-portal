@@ -26,7 +26,7 @@ export type WorkTask = {
   completedAt?: string;
 };
 
-export type TaskStatus = "todo" | "in-progress" | "done" | "blocked";
+export type TaskStatus = "pending" | "in-progress" | "done" | "blocked";
 export type TaskPriority = "Critical" | "High" | "Medium" | "Low";
 
 const taskPriorityOptions: TaskPriority[] = ["Critical", "High", "Medium", "Low"];
@@ -84,7 +84,6 @@ export function TaskCard({
         isActive ? "border-primary/50 ring-2 ring-primary/15" : "border-border"
       )}
     >
-      <div className={cn("absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r", getCardAccentClasses(task.priority))} />
       <div className="space-y-4 pt-1">
         <div className="space-y-2">
           <h3 className="truncate text-[1.03rem] font-semibold tracking-[-0.02em] text-foreground">{task.title}</h3>

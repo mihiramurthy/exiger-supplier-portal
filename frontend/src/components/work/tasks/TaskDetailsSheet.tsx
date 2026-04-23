@@ -31,13 +31,13 @@ function getGroupDisplayName(groupId: string, groups: GroupRecord[] = []) {
 }
 
 function getTaskStatusLabel(s: TaskStatus) {
-  const mapping: Record<TaskStatus, string> = { todo: "To Do", "in-progress": "In Progress", done: "Completed", blocked: "Blocked" };
+  const mapping: Record<TaskStatus, string> = { pending: "Pending", "in-progress": "In Progress", done: "Completed", blocked: "Blocked" };
   return mapping[s];
 }
 
 function getTaskStatusClasses(s: TaskStatus) {
   const mapping: Record<TaskStatus, string> = {
-    todo: "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-500/30 dark:bg-slate-500/10 dark:text-slate-200",
+    pending: "border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-500/30 dark:bg-slate-500/10 dark:text-slate-200",
     "in-progress": "border-amber-200 bg-amber-100 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
     done: "border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200",
     blocked: "border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200",

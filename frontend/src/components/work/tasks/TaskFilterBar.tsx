@@ -40,7 +40,7 @@ function getOwnerLabel(o: TaskOwnerFilter) {
 }
 
 function getTaskStatusLabel(s: TaskStatus) {
-  const mapping: Record<TaskStatus, string> = { todo: "To Do", "in-progress": "In Progress", done: "Completed", blocked: "Blocked" };
+  const mapping: Record<TaskStatus, string> = { pending: "Pending", "in-progress": "In Progress", done: "Completed", blocked: "Blocked" };
   return mapping[s];
 }
 
@@ -49,7 +49,7 @@ function getDueFilterLabel(d: TaskDueFilter) {
   return mapping[d];
 }
 
-const taskStatusOptions: TaskStatus[] = ["todo", "in-progress", "done", "blocked"];
+const taskStatusOptions: TaskStatus[] = ["pending", "in-progress", "done", "blocked"];
 const taskPriorityOptions: TaskPriority[] = ["Critical", "High", "Medium", "Low"];
 const taskDueFilterOptions: TypeaheadOption[] = [
   { value: "ALL", label: "All time" },
