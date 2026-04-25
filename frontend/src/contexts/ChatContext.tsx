@@ -5,6 +5,8 @@ import { Conversation, ChatMessage } from "@/components/work/chat/types";
 interface ChatContextType {
   conversations: Conversation[];
   sendMessage: (convId: string, text: string) => void;
+  //creates a new conversation with clientName (or surfaces existing) and returns its id. */
+  startConversation: (clientName: string) => string;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -31,15 +33,36 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               messages: [...c.messages, newMsg],
               preview: text,
               time: "Just now",
-              unread: 0, //clear unread when user replies
+              unread: 0,
             }
           : c
       )
     );
   }
 
+  function startConversation(clientName: string): string {
+    //return existing conversation if one already exists for this client
+    const existing = conversations.find(
+      (c) => c.client.toLowerCase() === clientName.toLowerCase()
+    );
+    if (existing) return existing.id;
+
+    //else: create a new conversation and prepend it to the list
+    const newId = `conv-${Date.now()}`;
+    const newConv: Conversation = {
+      id: newId,
+      client: clientName,
+      preview: "Start a conversation…",
+      time: "Just now",
+      messages: [],
+      unread: 0,
+    };
+    setConversations((prev) => [newConv, ...prev]);
+    return newId;
+  }
+
   return (
-    <ChatContext.Provider value={{ conversations, sendMessage }}>
+    <ChatContext.Provider value={{ conversations, sendMessage, startConversation }}>
       {children}
     </ChatContext.Provider>
   );
