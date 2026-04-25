@@ -71,6 +71,22 @@ public class UserAccountService {
         return response;
     }
 
+    public UserAccountResponse getProfile(String userEmail) {
+        UserAccount user = userAccountRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "User account does not exist for given email: " + userEmail));
+        return convertToResponse(user);
+    }
+
+    public UserAccountResponse updateProfile(String userEmail, String firstName, String lastName, String username) {
+        UserAccount user = userAccountRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "User account does not exist for given email: " + userEmail));
+        if (firstName != null) user.setFirstName(firstName);
+        if (lastName != null) user.setLastName(lastName);
+        return convertToResponse(userAccountRepository.save(user));
+    }
+
     public void updateGlobalRole(String userEmail, GlobalRole globalRole) {
         UserAccount user = userAccountRepository.findByUserEmail(userEmail)
             .orElseThrow(() -> new IllegalArgumentException(

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Settings, Users, Group, BarChart2, UserCircle, Pencil, Plus, Search } from "lucide-react";
+import AddUserDialog from "@/components/auth/AddUserDialog";
 import { cn } from "@/lib/utils";
 import { useUserProfile } from "@/contexts/UserProfileContext";
 import { useCompany } from "@/components/context/CompanyContext";
@@ -40,13 +41,6 @@ const allNavItems: NavItem[] = [
     icon: <Settings className="w-4 h-4" />,
   },
   {
-    id: "members",
-    label: "Members",
-    description: "Manage the people who have access to this workspace.",
-    icon: <Users className="w-4 h-4" />,
-    adminOnly: true,
-  },
-  {
     id: "groups",
     label: "Groups",
     description: "Organize collaborators into groups for ownership and review.",
@@ -57,6 +51,13 @@ const allNavItems: NavItem[] = [
     label: "Reporting",
     description: "Configure recurring summaries, metrics, and stakeholder visibility.",
     icon: <BarChart2 className="w-4 h-4" />,
+  },
+   {
+    id: "members",
+    label: "Members",
+    description: "Manage the people who have access to this workspace.",
+    icon: <Users className="w-4 h-4" />,
+    adminOnly: true,
   },
 ];
 
@@ -117,6 +118,7 @@ function avatarColor(name: string) {
 function MembersSection() {
   const [tab, setTab] = useState<"active" | "deactivated">("active");
   const [search, setSearch] = useState("");
+  const [addUserOpen, setAddUserOpen] = useState(false);
 
   const filtered = MEMBERS.filter(
     (m) =>
@@ -169,7 +171,8 @@ function MembersSection() {
             Deactivated <span className="ml-1 text-muted-foreground">{deactivatedCount}</span>
           </button>
         </div>
-        <Button size="sm" className="mb-1 gap-1.5">
+        {/* Add Member only pulls up the Add User popup - user still gets added to the Admin Panel, must fix.*/}
+        <Button size="sm" className="mb-1 gap-1.5" onClick={() => setAddUserOpen(true)}>
           <Plus className="w-3.5 h-3.5" />
           Add Member
         </Button>
@@ -199,6 +202,7 @@ function MembersSection() {
           )}
         </div>
       )}
+      <AddUserDialog isOpen={addUserOpen} onClose={() => setAddUserOpen(false)} />
     </div>
   );
 }
@@ -324,17 +328,18 @@ function MyAccountSection() {
               {initial}
             </span>
           </div>
+          {/* Hardcoded values for now. Will be replaced with actual profile data */}
           <div className="flex items-center px-6 py-4 gap-6">
             <span className="text-sm font-medium text-muted-foreground w-28 shrink-0">NAME</span>
-            <span className="text-sm">{displayName}</span>
+            <span className="text-sm">Will Graham</span>
           </div>
           <div className="flex items-center px-6 py-4 gap-6">
             <span className="text-sm font-medium text-muted-foreground w-28 shrink-0">USERNAME</span>
-            <span className="text-sm">{username}</span>
+            <span className="text-sm">home-depot+wgraham1</span>
           </div>
           <div className="flex items-center px-6 py-4 gap-6">
             <span className="text-sm font-medium text-muted-foreground w-28 shrink-0">EMAIL</span>
-            <span className="text-sm">{userEmail}</span>
+            <span className="text-sm">home-depot+wgraham1@gmail.com</span>
           </div>
           <div className="flex items-center px-6 py-4 gap-6">
             <span className="text-sm font-medium text-muted-foreground w-28 shrink-0">JOB TITLE</span>
