@@ -41,7 +41,7 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const { relationships, selectedCompanyId } = useCompany();
 
   const isAdmin = relationships.some(
@@ -50,11 +50,14 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
 
   const navigate = useNavigate();
 
+  const companySearch =
+    selectedCompanyId !== "DEFAULT" ? `?supplierClientId=${selectedCompanyId}` : "";
+
   useEffect(() => {
     if (!isAdmin && pathname.startsWith("/admin")) {
-      navigate(`/dashboard${search}`, { replace: true });
+      navigate(`/dashboard${companySearch}`, { replace: true });
     }
-  }, [isAdmin, pathname, search, navigate]);
+  }, [isAdmin, pathname, companySearch, navigate]);
 
   return (
     <Sidebar collapsible="icon" variant="floating" {...props}>
@@ -100,14 +103,15 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                   isActive={pathname === item.url}
                   tooltip={item.title}
                 >
-                  <Link to={item.url} className="font-medium">
+                  <Link to={`${item.url}${companySearch}`} className="font-medium">
                     {item.icon}
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
-            {isAdmin && <AdminButton isActive={pathname === "/admin"} />}
+            {/* Uncomment when needed. Need to later switch to only Members tab in Settings page - no Admin Panel*/}
+            {/* {isAdmin && <AdminButton isActive={pathname === "/admin"} search={companySearch} />} */}
           </SidebarMenu>
         </SidebarGroup>
 
