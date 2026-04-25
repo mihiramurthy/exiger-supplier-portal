@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { LayoutGrid, List, Clock3 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -6,6 +7,7 @@ import { TaskCard } from "./tasks/TaskCard";
 import { TaskDetailsSheet } from "./tasks/TaskDetailsSheet";
 import { TaskFilterBar } from "./tasks/TaskFilterBar";
 import { CompletedTasksSheet } from "./tasks/CompletedTasksSheet";
+import { createQuestionnaireFromTask, questionnaireTemplates } from "./questionnaires";
 import type { WorkTask, TaskStatus, TaskPriority } from "./tasks/TaskCard";
 
 // ---------------------------------------------------------------------------
@@ -122,7 +124,7 @@ function createTask(
 
 function makeBulkTasks(status: TaskStatus, count: number, start: number): WorkTask[] {
   const titles: Record<TaskStatus, string[]> = {
-    todo: ["Vendor Intake", "Document Review", "Communication", "Policy Review"],
+    pending: ["Vendor Intake", "Document Review", "Communication", "Policy Review"],
     "in-progress": ["Approval", "Data Entry", "Follow Up", "Escalation Review"],
     done: ["Comms Review", "Approval", "Data Entry", "Manager Notice"],
     blocked: ["Blocked Review"],
@@ -158,11 +160,11 @@ function reAssignees(tasks: WorkTask[]): WorkTask[] {
 
 const initialTasks: WorkTask[] = addCompletionTimestamps(
   reAssignees([
-    createTask("todo-1", "todo", "Relationship Justification", "BG Testing", { initials: "BG", name: "Brendan Galla" }, "3/27/2026", "mine"),
-    createTask("todo-2", "todo", "Document Review 2", "File Test Tues 2", { initials: "AB", name: "Andrew Brooks" }, "3/27/2026"),
-    createTask("todo-3", "todo", "Communication", "12:42", { initials: "MB", name: "Mike Bostedt" }, "3/27/2026", "mine"),
-    createTask("todo-4", "todo", "Document Review", "File Management Demo", { initials: "AB", name: "Andrew Brooks" }, "3/27/2026"),
-    ...makeBulkTasks("todo", 13, 5),
+    createTask("pending-1", "pending", "Relationship Justification", "BG Testing", { initials: "BG", name: "Brendan Galla" }, "3/27/2026", "mine"),
+    createTask("pending-2", "pending", "Document Review 2", "File Test Tues 2", { initials: "AB", name: "Andrew Brooks" }, "3/27/2026"),
+    createTask("pending-3", "pending", "Communication", "12:42", { initials: "MB", name: "Mike Bostedt" }, "3/27/2026", "mine"),
+    createTask("pending-4", "pending", "Document Review", "File Management Demo", { initials: "AB", name: "Andrew Brooks" }, "3/27/2026"),
+    ...makeBulkTasks("pending", 13, 5),
     createTask("in-progress-1", "in-progress", "Intro", "Evan Test", { initials: "ES", name: "Evan Smiley" }, "3/27/2026", "mine"),
     createTask("in-progress-2", "in-progress", "Data Entry", "CD Test", { initials: "CD", name: "Crystal Davidson" }, "3/27/2026"),
     createTask("in-progress-3", "in-progress", "Data Entry", "MT Task Force", { initials: "MT", name: "Michael Thomas" }, "3/27/2026", "mine"),
@@ -180,7 +182,7 @@ const initialTasks: WorkTask[] = addCompletionTimestamps(
 // Constants
 // ---------------------------------------------------------------------------
 const taskPriorityOptions: TaskPriority[] = ["Critical", "High", "Medium", "Low"];
-const taskStatusOptions: TaskStatus[] = ["todo", "in-progress", "done", "blocked"];
+const taskStatusOptions: TaskStatus[] = ["pending", "in-progress", "done", "blocked"];
 const taskArchiveWindowMs = 14 * 24 * 60 * 60 * 1000;
 const defaultFilters: TaskBoardFilters = {
   owner: "all",
@@ -195,8 +197,8 @@ const defaultFilters: TaskBoardFilters = {
 
 const swimlaneColumns = [
   {
-    status: "todo" as TaskStatus,
-    label: "To Do",
+    status: "pending" as TaskStatus,
+    label: "Pending",
     subtitle: "Ready to start",
     dotClassName: "bg-slate-500",
     accentClassName: "from-slate-500 via-slate-300 to-slate-100",
@@ -271,6 +273,7 @@ function matchesDueFilter(task: WorkTask, filter: TaskDueFilter): boolean {
 // ---------------------------------------------------------------------------
 export default function TasksTab() {
   const archiveRef = useMemo(() => Date.now(), []);
+  const navigate = useNavigate();
   const [tasks, setTasks] = useState<WorkTask[]>(initialTasks);
   const [filters, setFilters] = useState<TaskBoardFilters>(defaultFilters);
   const [searchQuery, setSearchQuery] = useState("");
@@ -321,7 +324,19 @@ export default function TasksTab() {
   const handleGroupChange = (id: string, groupId: string) => setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, groupId, group: getGroupDisplayName(groupId) } : t)));
   const handleLabelsChange = (id: string, labels: string[]) => setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, labels } : t)));
   const handleOpenQuestionnaire = (task: WorkTask) => {
-    console.log("Open questionnaire for task:", task.id);
+    const template = questionnaireTemplates[0] ?? questionnaireTemplates[0];
+    if (!template) return;
+    const questionnaire = createQuestionnaireFromTask(task, template, (id) => {
+      const mapping: Record<string, string> = {
+        DEFAULT: "Default organization",
+        US: "United States",
+        EU: "Europe",
+        APAC: "Asia Pacific",
+      };
+      return mapping[id] ?? id;
+    });
+    setSelectedTaskId(null);
+    navigate("/work?tab=Questionnaires", { state: { questionnaire } });
   };
 
   const renderCanvas = () => {
