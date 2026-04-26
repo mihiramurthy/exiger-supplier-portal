@@ -14,6 +14,7 @@ import RegisterErrorPage from "./pages/register-error";
 import NotFoundPage from "./pages/not-found";
 import ProductCatalogPage from "./pages/product-catalog";
 import ManagePage from "./pages/manage";
+import SettingsPage from "./pages/settings";
 
 export default function App() {
   return (
@@ -32,6 +33,7 @@ export default function App() {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/manage" element={<ManagePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
           </Route>
 
           <Route path="/home" element={<Navigate to="/" replace />} />

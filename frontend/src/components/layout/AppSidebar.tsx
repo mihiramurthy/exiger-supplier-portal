@@ -19,7 +19,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import CustomerDropdown from "../auth/CustomerDropdown";
-import ThemeButton from "./ThemeButton";
 import SignOutButton from "../auth/SignOutButton";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import AdminButton from "./AdminButton";
@@ -42,7 +41,7 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ data, ...props }: AppSidebarProps) {
   const { open } = useSidebar();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const { relationships, selectedCompanyId } = useCompany();
 
   const isAdmin = relationships.some(
@@ -51,11 +50,14 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
 
   const navigate = useNavigate();
 
+  const companySearch =
+    selectedCompanyId !== "DEFAULT" ? `?supplierClientId=${selectedCompanyId}` : "";
+
   useEffect(() => {
     if (!isAdmin && pathname.startsWith("/admin")) {
-      navigate(`/dashboard${search}`, { replace: true });
+      navigate(`/dashboard${companySearch}`, { replace: true });
     }
-  }, [isAdmin, pathname, search, navigate]);
+  }, [isAdmin, pathname, companySearch, navigate]);
 
   return (
     <Sidebar collapsible="icon" variant="floating" {...props}>
@@ -101,24 +103,20 @@ export function AppSidebar({ data, ...props }: AppSidebarProps) {
                   isActive={pathname === item.url}
                   tooltip={item.title}
                 >
-                  <Link to={item.url} className="font-medium">
+                  <Link to={`${item.url}${companySearch}`} className="font-medium">
                     {item.icon}
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
-            {isAdmin && <AdminButton isActive={pathname === "/admin"} />}
+            {/* Uncomment when needed. Need to later switch to only Members tab in Settings page - no Admin Panel*/}
+            {/* {isAdmin && <AdminButton isActive={pathname === "/admin"} search={companySearch} />} */}
           </SidebarMenu>
         </SidebarGroup>
 
         {open && (
           <SidebarGroup className="w-full flex flex-col items-center gap-2 mt-auto mb-4">
-            <div className="flex flex-row items-center justify-center gap-2">
-              <ThemeButton mode="light" />
-              <ThemeButton mode="dark" />
-              <ThemeButton mode="system" />
-            </div>
             <SignOutButton className="w-fit" />
           </SidebarGroup>
         )}

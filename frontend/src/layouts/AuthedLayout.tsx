@@ -10,6 +10,7 @@ import { fetchWithAuth } from "@/lib/utils/fetchWithAuth";
 import { Relationship } from "@/lib/types";
 import { ChatProvider } from "@/contexts/ChatContext";
 import FloatingChatWidget from "@/components/work/chat/FloatingChatWidget";
+import { UserProfileProvider, UserProfile } from "@/contexts/UserProfileContext";
 
 const sidebarData = {
   navMain: [
@@ -34,6 +35,13 @@ export default function AuthedLayout() {
     retry: false, //Don't retry on failure to avoid infinite loops
   });
 
+  const { data: profileData } = useQuery({
+    queryKey: ["profile"],
+    queryFn: () => fetchWithAuth<UserProfile>({ path: "/profile" }),
+    enabled: !!data,
+    retry: false,
+  });
+
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -48,22 +56,24 @@ export default function AuthedLayout() {
   }
 
   return (
-    <ChatProvider>
-      <CompanyProvider initialData={{}} defaultCompanyId="DEFAULT" initialRelationships={data}>
-        <SidebarProvider>
-          <div className="relative flex min-h-screen w-full flex-row overflow-hidden p-2">
-            <AppSidebar className="fixed left-2 top-2 max-h-[calc(100vh-1rem)]" data={sidebarData} />
-            <div className="flex flex-1 flex-col">
-              <Header />
-              <main className="ml-2 flex-1">
-                <Outlet />
-              </main>
+    <UserProfileProvider initialProfile={profileData ?? null}>
+      <ChatProvider>
+        <CompanyProvider initialData={{}} defaultCompanyId="DEFAULT" initialRelationships={data}>
+          <SidebarProvider>
+            <div className="relative flex min-h-screen w-full flex-row overflow-hidden p-2">
+              <AppSidebar className="fixed left-2 top-2 max-h-[calc(100vh-1rem)]" data={sidebarData} />
+              <div className="flex flex-1 flex-col">
+                <Header />
+                <main className="ml-2 flex-1">
+                  <Outlet />
+                </main>
+              </div>
             </div>
-          </div>
-        </SidebarProvider>
-      </CompanyProvider>
-      {/* Floating chat widget — renders on every authenticated page */}
-      <FloatingChatWidget />
-    </ChatProvider>
+          </SidebarProvider>
+        </CompanyProvider>
+        {/* Floating chat widget — renders on every authenticated page */}
+        <FloatingChatWidget />
+      </ChatProvider>
+    </UserProfileProvider>
   );
 }

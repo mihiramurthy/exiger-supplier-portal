@@ -4,9 +4,10 @@ import { UserRoundCog } from "lucide-react";
 
 interface AdminButtonProps {
   isActive?: boolean;
+  search?: string;
 }
 
-export default function AdminButton({ isActive }: AdminButtonProps) {
+export default function AdminButton({ isActive, search = "" }: AdminButtonProps) {
   return (
     <>
       <SidebarSeparator />
@@ -18,7 +19,7 @@ export default function AdminButton({ isActive }: AdminButtonProps) {
             isActive={isActive}
             tooltip="Admin"
           >
-            <Link to="/admin" className="w-full text-center px-2 py-2 rounded font-medium">
+            <Link to={`/admin${search}`} className="w-full text-center px-2 py-2 rounded font-medium">
               <UserRoundCog />
               <span>Admin</span>
             </Link>
