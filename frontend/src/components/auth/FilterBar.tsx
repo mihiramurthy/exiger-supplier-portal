@@ -47,8 +47,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({ onApply, onReset }) => {
     setFilters((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleSubmit = () => {
-    onApply(filters);
+  const handleRoleChange = (newRole: string) => {
+    const updatedFilters = {...filters, userRole: newRole};
+    setFilters(updatedFilters);
+    onFiltersChange(updatedFilters); // trigger backend call when role changes
   };
 
   const handleReset = () => {
@@ -104,12 +106,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({ onApply, onReset }) => {
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectLabel>Roles</SelectLabel>
-                {USER_ROLES.map((role) => (
-                  <SelectItem key={role.value} value={role.value}>
-                    {role.label}
-                  </SelectItem>
-                ))}
+                <SelectLabel>Role</SelectLabel>
+                <SelectItem value="BASE">Base</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>

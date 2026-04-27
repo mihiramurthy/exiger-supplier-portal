@@ -109,4 +109,68 @@ export type ThirdPartyData = {
   region: string;
   country: string;
   dateUpdated: string;
+  requestorFullName: string;
+  requestorEmail: string;
+  submissionType?: string;
+};
+
+// Possible values RelationshipStatus could have based off of Exiger API docs
+export type RelationshipStatus =
+  | "AcceptedWithSanctions"
+  | "Approved"
+  | "ApprovedPreDD"
+  | "ApprovedWithConditions"
+  | "ApprovedWithException"
+  | "ApprovedWithRemediation"
+  | "Denied"
+  | "DeniedPreDD"
+  | "DoNotUse"
+  | "Duplicate"
+  | "EscalatedForReview"
+  | "Expired"
+  | "IDDAmber"
+  | "IDDBlack"
+  | "IDDGreen"
+  | "IDDRed"
+  | "Inactive"
+  | "Incomplete"
+  | "NotApproved"
+  | "OneTimeApproval"
+  | "Pending"
+  | "PendingApproval"
+  | "PendingFollowingEscalation"
+  | "PendingReapproval"
+  | "PendingRefresh"
+  | "PendingTermination"
+  | "PreApproved"
+  | "QuestionnaireOutstanding"
+  | "RefreshPending"
+  | "Rejected"
+  | "Suspended"
+  | "SuspendedUnderInvestigation"
+  | "Terminated"
+  | "UnderReview"
+  | "Withdrawn";
+
+export interface User {
+  userEmail: string;
+  firstName: string;
+  lastName: string;
+  userRole: "ADMIN" | "BASE" | "INACTIVE";
+  dateAccountCreated: string;
+  dateAccessCreated: string;
+  dateAccessUpdated: string;
+  userAccessId?: number;
+  clientSupplierId?: number;
+}
+
+export type PaginatedUsersResponse = {
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  content: User[];
+  number: number; // current page index (0-based)
+  first: boolean;
+  last: boolean;
+  empty: boolean;
 };

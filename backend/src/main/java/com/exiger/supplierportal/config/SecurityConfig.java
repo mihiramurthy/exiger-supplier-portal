@@ -1,6 +1,7 @@
 package com.exiger.supplierportal.config;
 
 import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
+import com.exiger.supplierportal.security.DeactivatedUserFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +16,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
@@ -52,13 +54,15 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             ClientRegistrationRepository repo,
-            ObjectMapper objectMapper) throws Exception {
+            ObjectMapper objectMapper,
+            DeactivatedUserFilter deactivatedUserFilter) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(req -> req
-                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email").permitAll()
+                .requestMatchers("/", "/api/relationship", "/api/relationship/status", "/api/clients", "/api/user/**", "/api/register", "/api/register/verify-token", "/api/invite", "/api/verify-email", "/api/scrape/demo", "/api/scrape/website", "/api/about-page/generate", "/api/about-page/demo").permitAll()
                 .anyRequest().authenticated()
             )
+            .addFilterAfter(deactivatedUserFilter, SecurityContextHolderFilter.class)
             .exceptionHandling(ex -> ex
                 .defaultAuthenticationEntryPointFor(
                     apiAuthenticationEntryPoint(objectMapper),
