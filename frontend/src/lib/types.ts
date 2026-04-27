@@ -148,15 +148,4 @@ export type RelationshipStatus =
   | "UnderReview"
   | "Withdrawn";
 
-export interface User {
-  userEmail: string;
-  firstName: string;
-  lastName: string;
-  userRole: "ADMIN" | "BASE" | "INACTIVE";
-  dateAccountCreated: string;
-  dateAccessCreated: string;
-  dateAccessUpdated: string;
-  userAccessId?: number;
-  clientSupplierId?: number;
-}
 
