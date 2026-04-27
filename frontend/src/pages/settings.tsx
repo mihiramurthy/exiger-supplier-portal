@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Settings, Users, Group, BarChart2, UserCircle, Pencil, Plus, Search } from "lucide-react";
-import AddUserDialog from "@/components/auth/AddUserDialog";
+import { AddUserDialog } from "@/components/auth/AddUserDialog";
 import { cn } from "@/lib/utils";
 import { useUserProfile } from "@/contexts/UserProfileContext";
 import { useCompany } from "@/components/context/CompanyContext";
