@@ -89,10 +89,6 @@ export type Order = {
   approvalStatus: "pending" | "approved";
 };
 
-export type RelationshipStatus =
-  | "AcceptedWithSanctions" | "Approved" | "ApprovedPreDD" | "Denied" 
-  | "Incomplete" | "Pending" | "UnderReview" | "Withdrawn"; 
-
 export type ThirdPartyData = {
   email: string;
   employer: string;
@@ -164,13 +160,3 @@ export interface User {
   clientSupplierId?: number;
 }
 
-export type PaginatedUsersResponse = {
-  totalElements: number;
-  totalPages: number;
-  size: number;
-  content: User[];
-  number: number; // current page index (0-based)
-  first: boolean;
-  last: boolean;
-  empty: boolean;
-};

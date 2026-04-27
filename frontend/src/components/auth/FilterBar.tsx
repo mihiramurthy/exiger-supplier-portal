@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -47,10 +45,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({ onApply, onReset }) => {
     setFilters((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleRoleChange = (newRole: string) => {
-    const updatedFilters = {...filters, userRole: newRole};
-    setFilters(updatedFilters);
-    onFiltersChange(updatedFilters); // trigger backend call when role changes
+ const handleSubmit = () => {
+    onApply(filters);
   };
 
   const handleReset = () => {

@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect, createRef } from "react";
+import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompany } from "@/components/context/CompanyContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -322,7 +323,7 @@ export default function ProductCatalogPage() {
 
   const getButtonRef = (id: string) => {
     if (!buttonRefs.current[id]) {
-      buttonRefs.current[id] = { current: null } as React.RefObject<HTMLButtonElement>;
+      buttonRefs.current[id] = createRef<HTMLButtonElement>();
     }
     return buttonRefs.current[id];
   };
