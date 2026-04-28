@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, createRef } from "react";
+import * as React from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompany } from "@/components/context/CompanyContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -144,21 +145,52 @@ const riskTextStyles: Record<RiskLevel, string> = {
 const riskDotStyles: Record<RiskLevel, string> = {
   Low: "bg-emerald-500", Medium: "bg-amber-500", High: "bg-rose-500", Critical: "bg-red-700",
 };
-const riskScoreBg: Record<RiskLevel, string> = {
-  Low: "bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30",
-  Medium: "bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/30",
-  High: "bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30",
-  Critical: "bg-red-700/15 text-red-400 ring-1 ring-red-700/30",
-};
 const criticalityBadge: Record<Criticality, string> = {
   Low: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
-  Medium: "bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/20",
-  High: "bg-orange-500/15 text-orange-400 ring-1 ring-orange-500/20",
-  Critical: "bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/20",
+  Medium: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
+  High: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
+  Critical: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
 };
 
 const riskLevels: RiskLevel[] = ["Low", "Medium", "High", "Critical"];
 type ViewMode = "product" | "client";
+
+function RiskMeter({ score, risk, criticality }: { score: number; risk: RiskLevel; criticality: Criticality }) {
+  const cx = 32, cy = 32, r = 24;
+  const pct = Math.min(Math.max(score, 0), 100) / 100;
+  const angle = Math.PI - pct * Math.PI;
+  const ix = cx + r * Math.cos(angle);
+  const iy = cy - r * Math.sin(angle);
+
+  const arcColors: Record<Criticality, string> = {
+    Low: "#10b981",
+    Medium: "#f59e0b",
+    High: "#f43f5e",
+    Critical: "#7f1d1d",
+  };
+  const color = arcColors[criticality];
+
+  const bgPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const fillPath = pct >= 1 ? bgPath
+    : pct > 0 ? `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${ix.toFixed(2)} ${iy.toFixed(2)}`
+    : null;
+
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      <svg width="64" height="40" viewBox="0 0 64 40" className="text-foreground">
+        <path d={bgPath} fill="none" stroke="#d1d5db" strokeWidth="6" strokeLinecap="round" />
+        {fillPath && <path d={fillPath} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" />}
+        {pct > 0 && <circle cx={ix.toFixed(2)} cy={iy.toFixed(2)} r="5" fill={color} stroke="white" strokeWidth="1.5" />}
+        <text x={cx} y={cy + 2} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="bold" fill="currentColor">
+          {score}
+        </text>
+      </svg>
+      <span className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold -mt-0.5 ${criticalityBadge[criticality]}`}>
+        {criticality}
+      </span>
+    </div>
+  );
+}
 
 function ClientLogo({ src, name }: { src: string; name: string }) {
   return src ? (
@@ -224,17 +256,8 @@ function ProductPopover({ data, onClose, anchorRef }: {
           <p className="text-base font-bold text-foreground leading-tight">{data.name}</p>
         </div>
       </div>
-      <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border bg-muted/20">
-        <span className={`inline-flex items-center justify-center rounded-md px-2.5 py-0.5 text-sm font-bold ${riskScoreBg[data.risk]}`}>
-          {data.riskScore}
-        </span>
-        <span className={`flex items-center gap-1.5 text-xs font-semibold ${riskTextStyles[data.risk]}`}>
-          <span className={`inline-block h-2 w-2 rounded-full ${riskDotStyles[data.risk]}`} />
-          {data.risk} Risk
-        </span>
-        <span className={`ml-auto inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold ${criticalityBadge[data.criticality]}`}>
-          {data.criticality} Criticality
-        </span>
+      <div className="flex items-center justify-center px-4 py-2.5 border-b border-border bg-muted/20">
+        <RiskMeter score={data.riskScore} risk={data.risk} criticality={data.criticality} />
       </div>
       <div className="px-4 py-3 border-b border-border">
         <p className="text-xs text-muted-foreground leading-relaxed">{data.description}</p>
@@ -300,7 +323,7 @@ export default function ProductCatalogPage() {
 
   const getButtonRef = (id: string) => {
     if (!buttonRefs.current[id]) {
-      buttonRefs.current[id] = React.createRef<HTMLButtonElement>();
+      buttonRefs.current[id] = createRef<HTMLButtonElement>();
     }
     return buttonRefs.current[id];
   };
@@ -361,7 +384,6 @@ export default function ProductCatalogPage() {
       <Card className="overflow-hidden gap-0">
         <CardContent className="p-0 flex flex-col">
 
-          {/* Header inside card */}
           <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-border">
             <h1 className="text-4xl font-bold tracking-tight">Product Catalog</h1>
             <div className="relative">
@@ -379,7 +401,6 @@ export default function ProductCatalogPage() {
             </div>
           </div>
 
-          {/* Filters Bar */}
           <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
             <div className="flex items-center rounded-lg border border-border bg-background p-1 shadow-sm shrink-0">
               <button
@@ -427,7 +448,6 @@ export default function ProductCatalogPage() {
             </div>
           </div>
 
-          {/* Active Filters */}
           {hasActiveFilters && (
             <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2.5 bg-muted/20">
               <span className="text-xs text-muted-foreground">Active filters:</span>
@@ -449,7 +469,6 @@ export default function ProductCatalogPage() {
             </div>
           )}
 
-          {/* Table */}
           <div className="w-full overflow-auto">
             {viewMode === "product" ? (
               <table className="w-full">
@@ -460,7 +479,7 @@ export default function ProductCatalogPage() {
                     <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Part Number</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Type</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Clients</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Risk Score</th>
+                    <th className="px-6 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider">Risk Score</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -497,18 +516,13 @@ export default function ProductCatalogPage() {
                           <td className="px-6 py-4 text-sm font-mono text-muted-foreground">{product.partNumber}</td>
                           <td className="px-6 py-4 text-sm text-foreground">{product.type}</td>
                           <td className="px-6 py-4 text-sm text-muted-foreground">{product.clientCount} Clients</td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2.5">
-                              <span className={`inline-flex items-center justify-center rounded-md px-2.5 py-1 text-sm font-bold tabular-nums min-w-[3rem] ${riskScoreBg[product.risk]}`}>
-                                {product.riskScore}
-                              </span>
-                              <span className={`flex items-center gap-1.5 text-xs font-semibold ${riskTextStyles[product.risk]}`}>
-                                <span className={`inline-block h-2 w-2 rounded-full ${riskDotStyles[product.risk]}`} />
-                                {product.risk}
-                              </span>
+                          <td className="px-6 py-4 text-center">
+                            <div className="flex justify-center">
+                              <RiskMeter score={product.riskScore} risk={product.risk} criticality={product.criticality} />
                             </div>
                           </td>
                         </tr>
+
                         {expandedRows.has(product.id) && product.clients.map((client, idx) => {
                           const clientKey = `${product.id}-${idx}`;
                           return (
@@ -516,7 +530,7 @@ export default function ProductCatalogPage() {
                               <tr className="bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer"
                                 onClick={(e) => { e.stopPropagation(); toggleClient(clientKey); }}>
                                 <td className="px-4 py-3" />
-                                <td className="px-6 py-3 pl-10" colSpan={2}>
+                                <td className="px-6 py-3 pl-10">
                                   <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
                                     <span className="text-muted-foreground">
                                       {expandedClients.has(clientKey) ? <ChevronDown className="h-3.5 w-3.5 inline" /> : <ChevronRight className="h-3.5 w-3.5 inline" />}
@@ -525,17 +539,20 @@ export default function ProductCatalogPage() {
                                     {client.clientName}
                                   </div>
                                 </td>
+                                <td className="px-6 py-3 text-sm font-mono text-muted-foreground">
+                                  {client.partNumber}
+                                </td>
                                 <td colSpan={3} />
                               </tr>
                               {expandedClients.has(clientKey) && (
                                 <tr key={`${clientKey}-detail`} className="bg-muted/10">
                                   <td className="px-4 py-2.5" />
-                                  <td className="px-6 py-2.5 pl-20 text-sm" colSpan={5}>
-                                    <div className="flex items-center gap-3">
-                                      <span className="font-medium text-foreground">{client.madeProduct}</span>
-                                      <span className="font-mono text-xs bg-muted px-2 py-0.5 rounded text-muted-foreground">{client.partNumber}</span>
-                                    </div>
+                                  <td className="px-6 py-2.5 pl-20 text-sm">
+                                    <span className="font-medium text-foreground">{client.madeProduct}</span>
                                   </td>
+                                  <td className="px-6 py-2.5" />
+                                  <td className="px-6 py-2.5 text-sm text-muted-foreground">{product.type}</td>
+                                  <td colSpan={2} />
                                 </tr>
                               )}
                             </React.Fragment>
@@ -546,6 +563,7 @@ export default function ProductCatalogPage() {
                   })}
                 </tbody>
               </table>
+
             ) : (
               <table className="w-full">
                 <thead>
@@ -553,7 +571,7 @@ export default function ProductCatalogPage() {
                     <th className="w-10 px-4 py-3" />
                     <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Client</th>
                     <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Parts Supplied</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Highest Risk</th>
+                    <th className="px-6 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider">Highest Risk</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -561,7 +579,9 @@ export default function ProductCatalogPage() {
                     <tr><td colSpan={4} className="px-6 py-16 text-center text-sm text-muted-foreground">No clients match the current filters.</td></tr>
                   ) : filteredClients.map((client) => {
                     const riskOrder: RiskLevel[] = ["Critical", "High", "Medium", "Low"];
+                    const criticalityOrder: Criticality[] = ["Critical", "High", "Medium", "Low"];
                     const highestRisk = riskOrder.find((r) => client.parts.some((p) => p.risk === r)) as RiskLevel;
+                    const highestCriticality = criticalityOrder.find((c) => client.parts.some((p) => p.criticality === c)) as Criticality;
                     return (
                       <React.Fragment key={client.clientName}>
                         <tr className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => toggleRow(client.clientName)}>
@@ -577,15 +597,13 @@ export default function ProductCatalogPage() {
                           <td className="px-6 py-4 text-sm text-muted-foreground">
                             {client.parts.length} {client.parts.length === 1 ? "Part" : "Parts"}
                           </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2.5">
-                              <span className={`inline-flex items-center justify-center rounded-md px-2.5 py-1 text-sm font-bold tabular-nums min-w-[3rem] ${riskScoreBg[highestRisk]}`}>
-                                {Math.max(...client.parts.map((p) => p.riskScore))}
-                              </span>
-                              <span className={`flex items-center gap-1.5 text-xs font-semibold ${riskTextStyles[highestRisk]}`}>
-                                <span className={`inline-block h-2 w-2 rounded-full ${riskDotStyles[highestRisk]}`} />
-                                {highestRisk}
-                              </span>
+                          <td className="px-6 py-4 text-center">
+                            <div className="flex justify-center">
+                              <RiskMeter
+                                score={Math.max(...client.parts.map((p) => p.riskScore))}
+                                risk={highestRisk}
+                                criticality={highestCriticality}
+                              />
                             </div>
                           </td>
                         </tr>
@@ -598,7 +616,7 @@ export default function ProductCatalogPage() {
                             <td className="px-6 py-2">
                               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Product Details</span>
                             </td>
-                            <td className="px-6 py-2">
+                            <td className="px-6 py-2 text-center">
                               <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Risk Score</span>
                             </td>
                           </tr>
@@ -637,15 +655,9 @@ export default function ProductCatalogPage() {
                                   <span>{part.type}</span>
                                 </div>
                               </td>
-                              <td className="px-6 py-3">
-                                <div className="flex items-center gap-2.5">
-                                  <span className={`inline-flex items-center justify-center rounded-md px-2.5 py-1 text-sm font-bold tabular-nums min-w-[3rem] ${riskScoreBg[part.risk]}`}>
-                                    {part.riskScore}
-                                  </span>
-                                  <span className={`flex items-center gap-1.5 text-xs font-semibold ${riskTextStyles[part.risk]}`}>
-                                    <span className={`inline-block h-2 w-2 rounded-full ${riskDotStyles[part.risk]}`} />
-                                    {part.risk}
-                                  </span>
+                              <td className="px-6 py-3 text-center">
+                                <div className="flex justify-center">
+                                  <RiskMeter score={part.riskScore} risk={part.risk} criticality={part.criticality} />
                                 </div>
                               </td>
                             </tr>

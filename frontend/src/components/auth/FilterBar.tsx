@@ -1,11 +1,7 @@
-"use client";
-
 import React, { useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Field, FieldGroup, FieldLabel } from "../ui/field";
-import AddUserDialog from "./AddUserDialog";
-import { UserRoundPlus } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -16,79 +12,60 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const PAGE_SIZE = 25;
+const USER_ROLES = [
+  { label: "Base", value: "base" },
+  { label: "Admin", value: "admin" },
+  { label: "Inactive", value: "inactive" },
+];
 
-interface FilterState {
+export interface FilterState {
   firstName: string;
   lastName: string;
   email: string;
-  userRole: string | undefined;
-  pageSize: number;
+  status: string | undefined;
 }
 
 interface FilterBarProps {
-  clientSupplierId: number;
-  onFiltersChange: (filters: FilterState) => void;
-  pageSize: number;
+  onApply: (filters: FilterState) => void;
+  onReset: () => void;
 }
 
-export const FilterBar: React.FC<FilterBarProps> = ({
-  clientSupplierId,
-  onFiltersChange,
-  pageSize,
-}) => {
-  const [isAddUserOpen, setIsAddUserOpen] = useState(false);
+export const FilterBar: React.FC<FilterBarProps> = ({ onApply, onReset }) => {
   const initialFilters: FilterState = {
     firstName: "",
     lastName: "",
     email: "",
-    userRole: "",
-    pageSize: PAGE_SIZE,
+    status: undefined,
   };
-
+  
   const [filters, setFilters] = useState<FilterState>(initialFilters);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
-    const updatedFilters = { ...filters, [id]: value };
-    setFilters(updatedFilters);
-    onFiltersChange(updatedFilters); // trigger backend call when input changes
+    setFilters((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleRoleChange = (newRole: string) => {
-    const updatedFilters = { ...filters, userRole: newRole };
-    setFilters(updatedFilters);
-    onFiltersChange(updatedFilters); // trigger backend call when role changes
+ const handleSubmit = () => {
+    onApply(filters);
   };
 
   const handleReset = () => {
-    const resetFilters = { ...initialFilters, pageSize };
-    setFilters(resetFilters);
-    onFiltersChange(resetFilters);
+    setFilters(initialFilters);
+    onReset();
   };
 
   return (
-    <div className="">
-      <div className="flex items-center justify-between mb-2">
-        <FieldLabel className="text-xl font-semibold">Filter Users</FieldLabel>
-        <Button title="Add New User" className="w-17.5" onClick={() => setIsAddUserOpen(true)}>
-          <UserRoundPlus className="size-6" />
-        </Button>
-        <AddUserDialog
-          isOpen={isAddUserOpen}
-          onClose={() => setIsAddUserOpen(false)}
-          onSuccess={() => onFiltersChange(filters)}
-        />
-      </div>
-      <FieldGroup className="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-4">
+    <div className="p-4 border rounded-lg bg-card">
+      <FieldGroup className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <FieldLabel className="text-lg font-semibold col-span-4">Filter Users</FieldLabel>
+        
         <Field>
           <FieldLabel htmlFor="firstName">First Name</FieldLabel>
           <Input
             id="firstName"
-            type="text"
             value={filters.firstName}
             onChange={handleInputChange}
-            placeholder="Enter first name"
+            placeholder="Search first name..."
           />
         </Field>
 
@@ -96,10 +73,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           <FieldLabel htmlFor="lastName">Last Name</FieldLabel>
           <Input
             id="lastName"
-            type="text"
             value={filters.lastName}
             onChange={handleInputChange}
-            placeholder="Enter last name"
+            placeholder="Search last name..."
           />
         </Field>
 
@@ -110,36 +86,40 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             type="email"
             value={filters.email}
             onChange={handleInputChange}
-            placeholder="Enter email address"
+            placeholder="Search email..."
           />
         </Field>
 
         <Field>
           <FieldLabel htmlFor="status">User Role</FieldLabel>
-          <Select value={filters.userRole} onValueChange={handleRoleChange}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Select user role" />
+          <Select
+            key={filters.status}
+            value={filters.status}
+            onValueChange={(value) => setFilters((prev) => ({ ...prev, status: value }))}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="All Roles" />
             </SelectTrigger>
-
             <SelectContent>
               <SelectGroup>
                 <SelectLabel>Role</SelectLabel>
                 <SelectItem value="BASE">Base</SelectItem>
                 <SelectItem value="ADMIN">Admin</SelectItem>
-                <SelectItem value="DEACTIVATED">Deactivated</SelectItem>
+                <SelectItem value="INACTIVE">Inactive</SelectItem>
               </SelectGroup>
             </SelectContent>
           </Select>
         </Field>
-
-        <Field>
-          <div className="mt-auto">
-            <Button variant="outline" onClick={handleReset}>
-              Reset
-            </Button>
-          </div>
-        </Field>
       </FieldGroup>
+
+      <div className="flex justify-end space-x-3 mt-6">
+        <Button variant="outline" onClick={handleReset}>
+          Reset
+        </Button>
+        <Button onClick={handleSubmit} className="bg-green-600 hover:bg-green-700">
+          Apply Filters
+        </Button>
+      </div>
     </div>
   );
 };
