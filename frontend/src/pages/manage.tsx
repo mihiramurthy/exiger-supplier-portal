@@ -91,9 +91,7 @@ export default function ManagePage() {
                             >
                                 Overview
                             </TabsTrigger>
-                            <TabsTrigger value="documents" className="text-lg data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 data-[state=active]:shadow-none bg-transparent">Documents</TabsTrigger>
-                            <TabsTrigger value="hierarchy" className="text-lg data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 data-[state=active]:shadow-none bg-transparent">Corporate Hierarchy</TabsTrigger>
-                            <TabsTrigger value="audit" className="text-lg data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 data-[state=active]:shadow-none bg-transparent">Audit</TabsTrigger>
+                            <TabsTrigger value="documents" className="text-lg data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 data-[state=active]:shadow-none bg-transparent">Documents</TabsTrigger>                            <TabsTrigger value="audit" className="text-lg data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-0 pb-3 data-[state=active]:shadow-none bg-transparent">Audit</TabsTrigger>
                         </TabsList>
 
                         {/* Tab Contents */}
