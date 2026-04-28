@@ -101,9 +101,15 @@ export type ThirdPartyData = {
   website: string;
   exigerId: string;
   thirdPartyId: number;
+  thirdPartyType: string;
+  clientAccountId: number;
+  relationshipStatus: RelationshipStatus;
+  alternateNames: string[];
+  corporateRegistrationNumber: string;
   address: string;
   city: string;
   region: string;
+  postalCode: string;
   country: string;
   dateUpdated: string;
   requestorFullName: string;
