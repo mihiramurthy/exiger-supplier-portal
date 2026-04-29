@@ -1,5 +1,6 @@
 package com.exiger.supplierportal.dto.aboutpage.llm;
 
+import com.exiger.supplierportal.dto.aboutpage.llm.jackson.FlexibleBigDecimalDeserializer;
 import com.exiger.supplierportal.dto.aboutpage.llm.jackson.StringOrStringArrayToStringDeserializer;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
@@ -17,6 +18,7 @@ import java.util.List;
 public class SupplierAboutPageLlmResult {
     private String templateVersion;
     private String overallCriticalityTier;
+    @JsonDeserialize(using = FlexibleBigDecimalDeserializer.class)
     private BigDecimal compositeRiskScore;
     private String overallSupplierRiskTier;
     private String recommendedAction;

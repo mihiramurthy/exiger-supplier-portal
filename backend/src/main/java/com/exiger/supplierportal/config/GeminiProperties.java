@@ -17,4 +17,10 @@ public class GeminiProperties {
     private String model = "gemini-2.5-flash";
     /** Truncate assembled user prompt (scrape + external JSON) to avoid context overflow */
     private int maxUserPromptChars = 120_000;
+    /** Retry count for transient Gemini errors (429/503). */
+    private int retryMaxAttempts = 4;
+    /** Initial backoff for transient Gemini errors. */
+    private long retryInitialDelayMs = 1000L;
+    /** Max backoff between retry attempts. */
+    private long retryMaxDelayMs = 8000L;
 }
