@@ -385,7 +385,7 @@ class AdminControllerTest {
 
     // ========== GET api/admin/users TESTS ==========
         @Test
-        void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
+    void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
         AdminUserResponse user1 = new AdminUserResponse();
         user1.setUserEmail("user1@example.com");
         user1.setFirstName("John");
@@ -401,12 +401,11 @@ class AdminControllerTest {
         Page<AdminUserResponse> page = new PageImpl<>(List.of(user1, user2));
 
         when(accessEvaluator.isAdmin(1L)).thenReturn(true);
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
@@ -425,12 +424,11 @@ class AdminControllerTest {
         Page<AdminUserResponse> page = new PageImpl<>(List.of(user));
 
         when(accessEvaluator.isAdmin(1L)).thenReturn(true);
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "1")
                 .param("firstName", "John")
                 .param("lastName", "Doe")
@@ -462,26 +460,24 @@ class AdminControllerTest {
                 .andExpect(status().isUnauthorized());
         }
 
-        @Test
-        void getAdminUsers_NotAdmin_ShouldReturnForbidden() throws Exception {
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+    @Test
+    void getAdminUsers_NotAdmin_ShouldReturnForbidden() throws Exception {
         when(accessEvaluator.isAdmin(1L)).thenReturn(false);
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "1"))
                 .andExpect(status().isForbidden());
         }
 
         @Test
         void getAdminUsers_ClientSupplierNotFound_ShouldReturnNotFound() throws Exception {
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(accessEvaluator.isAdmin(999L)).thenReturn(true);
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
                 .thenThrow(new RelationshipNotFoundException(999L));
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "999"))
                 .andExpect(status().isNotFound());
         }

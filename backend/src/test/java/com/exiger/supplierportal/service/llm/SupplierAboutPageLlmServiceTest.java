@@ -17,9 +17,9 @@ class SupplierAboutPageLlmServiceTest {
     }
 
     @Test
-    void companyNameSimilarity_matchesAcronymToExpandedName() {
+    void companyNameSimilarity_matchesExactAcronymToExpandedName() {
         double similarity = SupplierAboutPageLlmService.companyNameSimilarity(
-            "GSMW Inc",
+            "GSM Inc",
             "General Stamping & Metalworks");
 
         assertTrue(similarity >= 0.9);

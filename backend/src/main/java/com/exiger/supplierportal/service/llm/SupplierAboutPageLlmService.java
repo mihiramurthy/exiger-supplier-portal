@@ -201,6 +201,9 @@ public class SupplierAboutPageLlmService {
         if (!aAcronym.isEmpty() && aAcronym.equals(bAcronym)) {
             dice = Math.max(dice, 0.9);
         }
+        if (matchesAcronymToken(aTokens, bAcronym) || matchesAcronymToken(bTokens, aAcronym)) {
+            dice = Math.max(dice, 0.9);
+        }
         return dice;
     }
 
@@ -238,6 +241,10 @@ public class SupplierAboutPageLlmService {
             }
         }
         return sb.toString();
+    }
+
+    private static boolean matchesAcronymToken(Set<String> tokens, String acronym) {
+        return tokens.size() == 1 && !acronym.isEmpty() && tokens.contains(acronym);
     }
 
     private static List<String> candidateAttemptUrls(String candidateUrl) {

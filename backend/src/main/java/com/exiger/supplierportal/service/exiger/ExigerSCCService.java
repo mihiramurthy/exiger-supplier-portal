@@ -307,7 +307,7 @@ public class ExigerSCCService {
 
         try {
             ResponseEntity<JsonNode> response = restTemplate.exchange(endpoint, HttpMethod.GET, request, JsonNode.class);
-            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
                 return Optional.empty();
             }
             return Optional.of(response.getBody());
@@ -495,7 +495,7 @@ public class ExigerSCCService {
 
         try {
             ResponseEntity<T> response = restTemplate.exchange(endpoint, HttpMethod.GET, request, responseType);
-            if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
                 throw new ExigerServiceUnavailableException("Exiger " + dataType + " request failed");
             }
             return response.getBody();

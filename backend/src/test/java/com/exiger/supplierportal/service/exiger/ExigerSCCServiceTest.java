@@ -275,7 +275,12 @@ class ExigerSCCServiceTest {
         String referenceId = "sdx_cmpnt_001";
         String json = """
                 {
-                  "sdx_cmpnt_001": { "partNumber": "PN-123", "criticality": "HIGH" }
+                  "sdx_cmpnt_001": {
+                    "attributes": {
+                      "partNumber": "PN-123",
+                      "criticality": "HIGH"
+                    }
+                  }
                 }
                 """;
         JsonNode body = objectMapper.readTree(json);
@@ -294,7 +299,12 @@ class ExigerSCCServiceTest {
         String referenceId = "sdx_cmpnt_001";
         String json = """
                 {
-                  "sdx_cmpnt_001": { "partNumber": "PN-123", "criticality": "HIGH" }
+                  "sdx_cmpnt_001": {
+                    "attributes": {
+                      "partNumber": "PN-123",
+                      "criticality": "HIGH"
+                    }
+                  }
                 }
                 """;
         JsonNode body = objectMapper.readTree(json);
@@ -345,7 +355,12 @@ class ExigerSCCServiceTest {
         String referenceId = "sdx_loc_001";
         String json = """
                 {
-                  "sdx_loc_001": { "country": "US", "postCode": "10001" }
+                  "sdx_loc_001": {
+                    "unvalidatedLocationData": {
+                      "country": "US",
+                      "postCode": "10001"
+                    }
+                  }
                 }
                 """;
         JsonNode body = objectMapper.readTree(json);
@@ -364,7 +379,12 @@ class ExigerSCCServiceTest {
         String referenceId = "sdx_loc_001";
         String json = """
                 {
-                  "sdx_loc_001": { "country": "US", "postCode": "10001" }
+                  "sdx_loc_001": {
+                    "unvalidatedLocationData": {
+                      "country": "US",
+                      "postCode": "10001"
+                    }
+                  }
                 }
                 """;
         JsonNode body = objectMapper.readTree(json);
@@ -405,7 +425,12 @@ class ExigerSCCServiceTest {
         String referenceId = "sdx_cmpny_001";
         String json = """
                 {
-                  "sdx_cmpny_001": { "name": "Acme Corp", "country": "US" }
+                  "sdx_cmpny_001": {
+                    "unvalidatedCompanyData": {
+                      "name": "Acme Corp",
+                      "country": "US"
+                    }
+                  }
                 }
                 """;
         JsonNode body = objectMapper.readTree(json);
@@ -424,7 +449,12 @@ class ExigerSCCServiceTest {
         String referenceId = "sdx_cmpny_001";
         String json = """
                 {
-                  "sdx_cmpny_001": { "name": "Acme Corp", "country": "US" }
+                  "sdx_cmpny_001": {
+                    "unvalidatedCompanyData": {
+                      "name": "Acme Corp",
+                      "country": "US"
+                    }
+                  }
                 }
                 """;
         JsonNode body = objectMapper.readTree(json);
@@ -465,6 +495,7 @@ class ExigerSCCServiceTest {
         ExigerAuthToken blankToken = new ExigerAuthToken();
         blankToken.setAccessToken("  ");
         Mockito.doReturn(blankToken).when(authService).getExigerAuthToken();
+        Mockito.doReturn(blankToken).when(exigerAuthService).getExigerAuthToken();
 
         assertThatThrownBy(() -> service.getComponentByReferenceId(CLIENT_ID, "sdx_cmpnt_001"))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -476,6 +507,7 @@ class ExigerSCCServiceTest {
         ExigerAuthToken nullToken = new ExigerAuthToken();
         nullToken.setAccessToken(null);
         Mockito.doReturn(nullToken).when(authService).getExigerAuthToken();
+        Mockito.doReturn(nullToken).when(exigerAuthService).getExigerAuthToken();
 
         assertThatThrownBy(() -> service.getComponentByReferenceId(CLIENT_ID, "sdx_cmpnt_001"))
                 .isInstanceOf(IllegalArgumentException.class)

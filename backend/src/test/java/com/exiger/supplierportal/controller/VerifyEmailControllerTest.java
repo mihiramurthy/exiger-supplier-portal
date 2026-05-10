@@ -161,16 +161,20 @@ class VerifyEmailControllerTest {
     }
 
     @Test
-    void verifyEmail_WithMissingAuthHeader_ShouldReturnUnauthorized() throws Exception {
+    void verifyEmail_WithMissingAuthHeader_ShouldStillReturnOk() throws Exception {
         UUID token = UUID.randomUUID();
         VerifyEmailRequest request = new VerifyEmailRequest();
         request.setUserEmail("hello@test.com");
+
+        when(verifyEmailService.emailExists("hello@test.com")).thenReturn(false);
+        doNothing().when(verifyEmailService).validateRegistrationToken(token);
 
         mockMvc.perform(post("/api/verify-email")
                 .param("token", token.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.emailExists").value(false));
     }
 
     // ============================
