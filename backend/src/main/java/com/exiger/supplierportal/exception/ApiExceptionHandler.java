@@ -4,11 +4,13 @@ import com.exiger.supplierportal.dto.clientsupplier.response.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import jakarta.validation.ConstraintViolationException;
 import java.util.HashMap;
@@ -62,6 +64,14 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(RelationshipNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleRelationshipNotFoundException(RelationshipNotFoundException ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.NOT_FOUND.value());
+        response.setMessage(ex.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    @ExceptionHandler(TaskNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleTaskNotFoundException(TaskNotFoundException ex) {
         ApiErrorResponse response = new ApiErrorResponse();
         response.setStatus(HttpStatus.NOT_FOUND.value());
         response.setMessage(ex.getMessage());
@@ -144,6 +154,14 @@ public class ApiExceptionHandler {
         response.setStatus(HttpStatus.BAD_REQUEST.value());
         response.setMessage("Validation failed");
         response.setErrors(errors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    @ExceptionHandler({BindException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ApiErrorResponse> handleBindingErrors(Exception ex) {
+        ApiErrorResponse response = new ApiErrorResponse();
+        response.setStatus(HttpStatus.BAD_REQUEST.value());
+        response.setMessage("Invalid request parameter value");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 

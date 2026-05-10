@@ -123,11 +123,10 @@ class SupplierAboutPageControllerTest {
     // ── Security tests ────────────────────────────────────────────────────────
 
     @Test
-    void getAboutPageData_WhenUnauthenticated_ShouldRedirectToLogin() throws Exception {
-        // OAuth2 login redirects unauthenticated requests to the login page (302)
+    void getAboutPageData_WhenUnauthenticated_ShouldReturnUnauthorized() throws Exception {
         mockMvc.perform(get("/api/suppliers/Pacnet/about")
                         .param("clientId", "CLIENT-001"))
-                .andExpect(status().is3xxRedirection());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
