@@ -1,6 +1,7 @@
 package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.group.GroupDto.*;
+import com.exiger.supplierportal.exception.AccessDeniedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -153,8 +154,7 @@ public class GroupService {
                 "SELECT global_role FROM user_account WHERE user_email = ?",
                 String.class, userEmail);
         if (!"GLOBAL_ADMIN".equals(role)) {
-            throw new org.springframework.security.access.AccessDeniedException(
-                    "Only admins can perform this action");
+            throw new AccessDeniedException("Only admins can perform this action");
         }
     }
 
