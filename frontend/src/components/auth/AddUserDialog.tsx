@@ -31,36 +31,37 @@ interface AddUserDialogProps {
   onSuccess?: () => void;
 }
 
-export const AddUserDialog: React.FC<AddUserDialogProps> = ({
-  isOpen,
-  onClose,
-  onSuccess,
+export const AddUserDialog: React.FC<AddUserDialogProps> = ({ 
+  isOpen, 
+  onClose, 
+  onSuccess 
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleAddUserSubmit = async (data: NewUserFormData) => {
-    setIsSubmitting(true);
-    try {
-      await fetchWithAuth({
-        path: "/admin/invite",
-        options: {
-          method: "POST",
-          body: JSON.stringify(data),
-          headers: {
-            "Content-Type": "application/json",
-          },
+  setIsSubmitting(true);
+  try {
+    await fetchWithAuth({
+      path: "/admin/invite", 
+      options: {
+        method: "POST",
+        body: JSON.stringify(data), 
+        headers: {
+          "Content-Type": "application/json",
         },
-      });
-      toast.success("User created successfully");
-      if (onSuccess) onSuccess();
-      onClose();
-    } catch (error) {
-      console.error("Failed to create user:", error);
-      toast.error(error instanceof Error ? error.message : 'Failed to create user');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+      },
+    });
+
+    toast.success("User created successfully");
+    if (onSuccess) onSuccess();
+    onClose(); 
+  } catch (error) {
+    console.error("Failed to create user:", error);
+    toast.error("Failed to create user");
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>

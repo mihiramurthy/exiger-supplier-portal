@@ -2,6 +2,7 @@ package com.exiger.supplierportal.service;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.UserAccountRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.UserAccountResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.model.UserAccount;
 import com.exiger.supplierportal.repository.UserAccountRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +50,7 @@ public class UserAccountService {
         user.setUserEmail(request.getUserEmail());
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
+        user.setGlobalRole(GlobalRole.normalize(request.getGlobalRole()));
 
         // Save to database using JPA/Hibernate ORM
         UserAccount savedUser = userAccountRepository.save(user);
@@ -65,6 +67,32 @@ public class UserAccountService {
         response.setUserEmail(user.getUserEmail());
         response.setFirstName(user.getFirstName());
         response.setLastName(user.getLastName());
+        response.setGlobalRole(user.getGlobalRole());
         return response;
+    }
+
+    public UserAccountResponse getProfile(String userEmail) {
+        UserAccount user = userAccountRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "User account does not exist for given email: " + userEmail));
+        return convertToResponse(user);
+    }
+
+    public UserAccountResponse updateProfile(String userEmail, String firstName, String lastName, String username) {
+        UserAccount user = userAccountRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "User account does not exist for given email: " + userEmail));
+        if (firstName != null) user.setFirstName(firstName);
+        if (lastName != null) user.setLastName(lastName);
+        return convertToResponse(userAccountRepository.save(user));
+    }
+
+    public void updateGlobalRole(String userEmail, GlobalRole globalRole) {
+        UserAccount user = userAccountRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "User account does not exist for given email" + userEmail));
+
+        user.setGlobalRole(GlobalRole.normalize(globalRole));
+        userAccountRepository.save(user);
     }
 }

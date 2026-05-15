@@ -2,6 +2,7 @@ package com.exiger.supplierportal.controller;
 
 import com.exiger.supplierportal.dto.clientsupplier.request.VerifyEmailRequest;
 import com.exiger.supplierportal.dto.clientsupplier.response.ClientSupplierResponse;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.exception.ApiExceptionHandler;
@@ -10,6 +11,7 @@ import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.Registration;
 import com.exiger.supplierportal.service.VerifyEmailService;
 import com.exiger.supplierportal.service.UserAccessService;
+import com.exiger.supplierportal.service.UserAccountService;
 import com.exiger.supplierportal.service.RegistrationService;
 import com.exiger.supplierportal.service.ClientSupplierService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,6 +39,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -64,6 +67,9 @@ class VerifyEmailControllerTest {
 
     @MockitoBean
     private UserAccessService userAccessService;
+
+    @MockitoBean
+    private UserAccountService userAccountService;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -155,16 +161,20 @@ class VerifyEmailControllerTest {
     }
 
     @Test
-    void verifyEmail_WithMissingAuthHeader_ShouldReturnUnauthorized() throws Exception {
+    void verifyEmail_WithMissingAuthHeader_ShouldStillReturnOk() throws Exception {
         UUID token = UUID.randomUUID();
         VerifyEmailRequest request = new VerifyEmailRequest();
         request.setUserEmail("hello@test.com");
+
+        when(verifyEmailService.emailExists("hello@test.com")).thenReturn(false);
+        doNothing().when(verifyEmailService).validateRegistrationToken(token);
 
         mockMvc.perform(post("/api/verify-email")
                 .param("token", token.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
-            .andExpect(status().isUnauthorized());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.emailExists").value(false));
     }
 
     // ============================
@@ -210,6 +220,7 @@ class VerifyEmailControllerTest {
         registration.setToken(token);
         registration.setInviteEmail("invite@test.com");
         registration.setUserRole(UserRole.ADMIN);
+        registration.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
         registration.setSupplierId("S1");
         registration.setExpiration(Instant.now());
 
@@ -233,6 +244,13 @@ class VerifyEmailControllerTest {
                 .param("token", token.toString()))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl(dashboardUrl));
+
+        verify(userAccountService).updateGlobalRole("test@example.com", GlobalRole.GLOBAL_ADMIN);
+        verify(userAccessService).createUserAccess(argThat(request ->
+            request.getClientSupplierId().equals(2L)
+                && request.getUserEmail().equals("test@example.com")
+                && request.getUserRole() == UserRole.ADMIN
+        ));
     }
 
     @Test
@@ -250,6 +268,7 @@ class VerifyEmailControllerTest {
         registration.setToken(token);
         registration.setInviteEmail("invite@test.com");
         registration.setUserRole(UserRole.ADMIN);
+        registration.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
         registration.setSupplierId("S1");
         registration.setExpiration(Instant.now());
 
@@ -273,6 +292,13 @@ class VerifyEmailControllerTest {
                 .param("token", token.toString()))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrlPattern(registrationErrorUrl + "/**"));
+
+        verify(userAccountService).updateGlobalRole("test@example.com", GlobalRole.GLOBAL_ADMIN);
+        verify(userAccessService).createUserAccess(argThat(request ->
+            request.getClientSupplierId().equals(2L)
+                && request.getUserEmail().equals("test@example.com")
+                && request.getUserRole() == UserRole.ADMIN
+        ));
     }
 
     @Test
@@ -290,6 +316,7 @@ class VerifyEmailControllerTest {
         registration.setToken(token);
         registration.setInviteEmail("invite@test.com");
         registration.setUserRole(UserRole.ADMIN);
+        registration.setGlobalRole(null);
         registration.setSupplierId("S1");
         registration.setExpiration(Instant.now());
 
@@ -309,6 +336,13 @@ class VerifyEmailControllerTest {
                 .param("token", token.toString()))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl(dashboardUrl));
+
+        verify(userAccountService).updateGlobalRole("test@example.com", GlobalRole.DEFAULT);
+        verify(userAccessService).createUserAccess(argThat(request ->
+            request.getClientSupplierId().equals(2L)
+                && request.getUserEmail().equals("test@example.com")
+                && request.getUserRole() == UserRole.ADMIN
+        ));
     }
 
 }

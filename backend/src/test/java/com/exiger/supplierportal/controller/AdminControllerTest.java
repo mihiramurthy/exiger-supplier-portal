@@ -16,6 +16,7 @@ import com.exiger.supplierportal.repository.UserAccessRepository;
 import com.exiger.supplierportal.security.AccessEvaluator;
 import com.exiger.supplierportal.service.AdminService;
 import com.exiger.supplierportal.service.InviteService;
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.service.UserAccessService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -328,9 +329,63 @@ class AdminControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void createInvite_WithGlobalRole_ShouldReturnOk() throws Exception {
+        // Given
+        AdminInviteRequest request = new AdminInviteRequest();
+        request.setClientId("CLIENT-001");
+        request.setSupplierId("SUP-123");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+        request.setGlobalRole(GlobalRole.GLOBAL_ADMIN);
+
+        InviteResponse response = new InviteResponse();
+        response.setRegistrationUrl("https://portal.example.com/register?token=abc-123");
+        response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
+        when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
+
+        // When & Then
+        mockMvc.perform(post("/api/admin/invite")
+                .with(mockAuthentication("test@example.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=abc-123"));
+    }
+
+    @Test
+    void createInvite_WithoutGlobalRole_ShouldReturnOk() throws Exception {
+        // Given
+        AdminInviteRequest request = new AdminInviteRequest();
+        request.setClientId("CLIENT-001");
+        request.setSupplierId("SUP-123");
+        request.setInviterEmail("admin@supplier.com");
+        request.setInviteeEmail("test@supplier.com");
+        request.setUserRole(UserRole.ADMIN);
+        // globalRole intentionally not set
+
+        InviteResponse response = new InviteResponse();
+        response.setRegistrationUrl("https://portal.example.com/register?token=def-456");
+        response.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
+
+        when(accessEvaluator.isAdmin("CLIENT-001", "SUP-123")).thenReturn(true);
+        when(inviteService.createInvite(any(InviteRequest.class))).thenReturn(response);
+
+        // When & Then
+        mockMvc.perform(post("/api/admin/invite")
+                .with(mockAuthentication("test@example.com"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.registrationUrl").value("https://portal.example.com/register?token=def-456"));
+    }
+
     // ========== GET api/admin/users TESTS ==========
         @Test
-        void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
+    void getAdminUsers_WithValidRequest_ShouldReturnOk() throws Exception {
         AdminUserResponse user1 = new AdminUserResponse();
         user1.setUserEmail("user1@example.com");
         user1.setFirstName("John");
@@ -346,12 +401,11 @@ class AdminControllerTest {
         Page<AdminUserResponse> page = new PageImpl<>(List.of(user1, user2));
 
         when(accessEvaluator.isAdmin(1L)).thenReturn(true);
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(2)))
@@ -370,12 +424,11 @@ class AdminControllerTest {
         Page<AdminUserResponse> page = new PageImpl<>(List.of(user));
 
         when(accessEvaluator.isAdmin(1L)).thenReturn(true);
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
                 .thenReturn(page);
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "1")
                 .param("firstName", "John")
                 .param("lastName", "Doe")
@@ -407,26 +460,24 @@ class AdminControllerTest {
                 .andExpect(status().isUnauthorized());
         }
 
-        @Test
-        void getAdminUsers_NotAdmin_ShouldReturnForbidden() throws Exception {
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
+    @Test
+    void getAdminUsers_NotAdmin_ShouldReturnForbidden() throws Exception {
         when(accessEvaluator.isAdmin(1L)).thenReturn(false);
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "1"))
                 .andExpect(status().isForbidden());
         }
 
         @Test
         void getAdminUsers_ClientSupplierNotFound_ShouldReturnNotFound() throws Exception {
-        doNothing().when(apiTokenValidator).validateApiToken("Bearer test-token-123");
         when(accessEvaluator.isAdmin(999L)).thenReturn(true);
         when(adminService.getAdminUsers(any(AdminUserRequest.class), any(Pageable.class)))
                 .thenThrow(new RelationshipNotFoundException(999L));
 
         mockMvc.perform(get("/api/admin/users")
-                .header("Authorization", "Bearer test-token-123")
+                .with(mockAuthentication("test@example.com"))
                 .param("clientSupplierId", "999"))
                 .andExpect(status().isNotFound());
         }

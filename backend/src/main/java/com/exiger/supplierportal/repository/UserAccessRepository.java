@@ -62,6 +62,25 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
     boolean existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(String userEmail, Long clientSupplierId, UserRole userRole);
 
     /**
+     * Check if a user has any access row with a specific role.
+     *
+     * @param userEmail email of user account
+     * @param userRole specific role to check
+     * @return true if any relationship row has the exact role
+     */
+    boolean existsByUserAccount_UserEmailAndUserRole(String userEmail, UserRole userRole);
+
+    /**
+     * Returns true when the user has a relationship access row whose role is not the provided role.
+     *
+     * @param userEmail email of user account
+     * @param clientSupplierId ID of ClientSupplier object
+     * @param userRole role to exclude
+     * @return true if the user has access and it is not the excluded role
+     */
+    boolean existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(String userEmail, Long clientSupplierId, UserRole userRole);
+
+    /**
      * Get UserAccess object between userEmail and clientSupplierId, if it exists
      * @param userEmail email of user account
      * @param clientSupplierId ID of ClientSupplier object
@@ -105,7 +124,7 @@ public interface UserAccessRepository extends JpaRepository<UserAccess, Long> {
      * @param userEmail email of user account
      * @return List of ClientSupplier objects
      */
-    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.userRole != 'INACTIVE'")
+    @Query("SELECT access.clientSupplier FROM UserAccess access WHERE access.userAccount.userEmail = :userEmail AND access.userRole != 'DEACTIVATED'")
     List<ClientSupplier> findAllActiveClientSuppliersByUserEmail(@Param("userEmail") String userEmail);
 
     /**

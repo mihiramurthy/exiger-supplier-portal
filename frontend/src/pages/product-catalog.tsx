@@ -1,10 +1,2 @@
-import ProductTable from "@/components/product-catalog/ProductTable";
-
-export default function ProductCatalogPage() {
-    return (
-        <div className="p-4">
-            <ProductTable />
-        </div>
-    );
-}
-
+import ProductCatalogPage from "@/components/product-catalog/ProductTable";
+export default ProductCatalogPage;

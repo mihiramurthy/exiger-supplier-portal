@@ -41,6 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -386,7 +387,7 @@ class AdminServiceTest {
     @Test
     void getAdminUsers_ShouldReturnPagedResponses() {
         Page<UserAccess> page = new PageImpl<>(List.of(userAccess1, userAccess2));
-        when(userAccessService.getUserAccessPageByClientSupplierId(eq(1L), any(Pageable.class)))
+        when(userAccessService.getFilteredUserAccess(eq(1L), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
             .thenReturn(page);
 
         Pageable pageable = PageRequest.of(0, 10);
@@ -418,7 +419,7 @@ class AdminServiceTest {
     @Test
     void getAdminUsers_WhenNoAccess_ShouldReturnEmptyPage() {
         Page<UserAccess> page = new PageImpl<>(Collections.emptyList());
-        when(userAccessService.getUserAccessPageByClientSupplierId(eq(1L), any(Pageable.class)))
+        when(userAccessService.getFilteredUserAccess(eq(1L), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
             .thenReturn(page);
 
         Pageable pageable = PageRequest.of(0, 10);
@@ -438,7 +439,7 @@ class AdminServiceTest {
         Pageable pageable = PageRequest.of(0, 10);
 
         // Mock the service to throw the exception
-        when(userAccessService.getUserAccessPageByClientSupplierId(nonExistentId, pageable))
+        when(userAccessService.getFilteredUserAccess(nonExistentId, null, null, null, null, pageable))
             .thenThrow(new RelationshipNotFoundException(nonExistentId));
 
         // Verify that AdminService propagates the exception

@@ -1,10 +1,12 @@
 package com.exiger.supplierportal.security;
 
+import com.exiger.supplierportal.enums.GlobalRole;
 import com.exiger.supplierportal.enums.SupplierStatus;
 import com.exiger.supplierportal.enums.UserRole;
 import com.exiger.supplierportal.model.Client;
 import com.exiger.supplierportal.model.ClientSupplier;
 import com.exiger.supplierportal.repository.ClientSupplierRepository;
+import com.exiger.supplierportal.repository.UserAccountRepository;
 import com.exiger.supplierportal.repository.UserAccessRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,9 @@ public class AccessEvaluatorTest {
 
     @Mock
     private ClientSupplierRepository clientSupplierRepository;
+
+    @Mock
+    private UserAccountRepository userAccountRepository;
 
     private ClientSupplier relationship;
     private Client client1;
@@ -71,6 +76,9 @@ public class AccessEvaluatorTest {
         lenient().when(clientSupplierRepository
             .findByClient_ClientIdAndSupplierId("C1", "S1"))
             .thenReturn(Optional.of(relationship));
+
+        lenient().when(userAccountRepository.findGlobalRoleByUserEmail(anyString()))
+            .thenReturn(Optional.empty());
     }
 
     // *** isAdmin() tests ***
@@ -115,6 +123,48 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         boolean result = accessEvaluator.isAdmin(null);
+        assertFalse(result);
+    }
+
+    @Test
+    void isAdmin1_WhenGlobalAdminWithActiveRelationship_ReturnsTrue() {
+        authenticate("globaladmin@test.com");
+
+        when(userAccountRepository.findGlobalRoleByUserEmail("globaladmin@test.com"))
+            .thenReturn(Optional.of(GlobalRole.GLOBAL_ADMIN));
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "globaladmin@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(true);
+
+        boolean result = accessEvaluator.isAdmin(1L);
+
+        assertTrue(result);
+    }
+
+    @Test
+    void isAdmin1_WhenGlobalDeactivated_ReturnsFalse() {
+        authenticate("deactivated@test.com");
+
+        when(userAccountRepository.findGlobalRoleByUserEmail("deactivated@test.com"))
+            .thenReturn(Optional.of(GlobalRole.DEACTIVATED));
+
+        boolean result = accessEvaluator.isAdmin(1L);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void isAdmin1_WhenGlobalAdminButRelationshipInactive_ReturnsFalse() {
+        authenticate("globaladmin@test.com");
+
+        when(userAccountRepository.findGlobalRoleByUserEmail("globaladmin@test.com"))
+            .thenReturn(Optional.of(GlobalRole.GLOBAL_ADMIN));
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "globaladmin@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(false);
+
+        boolean result = accessEvaluator.isAdmin(1L);
+
         assertFalse(result);
     }
 
@@ -185,22 +235,22 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         when(userAccessRepository
-            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
-                "a@test.com", 1L, UserRole.INACTIVE))
-            .thenReturn(false);
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+                "a@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(true);
 
         boolean result = accessEvaluator.isActive(1L);
         assertTrue(result);
     }
 
     @Test
-    void isActive1_WhenIsInactive_ReturnsFrue() {
+    void isActive1_WhenIsInactive_ReturnsFalse() {
         authenticate("a@test.com");
 
         when(userAccessRepository
-            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
-                "a@test.com", 1L, UserRole.INACTIVE))
-            .thenReturn(true);
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+                "a@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(false);
 
         boolean result = accessEvaluator.isActive(1L);
         assertFalse(result);
@@ -219,6 +269,31 @@ public class AccessEvaluatorTest {
         assertFalse(result);
     }
 
+    @Test
+    void isActive1_WhenGlobalDeactivated_ReturnsFalse() {
+        authenticate("deactivated@test.com");
+
+        when(userAccountRepository.findGlobalRoleByUserEmail("deactivated@test.com"))
+            .thenReturn(Optional.of(GlobalRole.DEACTIVATED));
+
+        boolean result = accessEvaluator.isActive(1L);
+
+        assertFalse(result);
+    }
+
+    @Test
+    void isActive1_WhenNoRelationshipAccess_ReturnsFalse() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "a@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(false);
+
+        boolean result = accessEvaluator.isActive(1L);
+
+        assertFalse(result);
+    }
+
     // isActive(clientId, supplierId)
 
     @Test
@@ -226,12 +301,27 @@ public class AccessEvaluatorTest {
         authenticate("a@test.com");
 
         when(userAccessRepository
-            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRole(
-                "a@test.com", 1L, UserRole.INACTIVE))
-            .thenReturn(false);
+            .existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+                "a@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(true);
 
         boolean result = accessEvaluator.isActive(client1.getClientId(), relationship.getSupplierId());
         assertTrue(result);
+    }
+
+    @Test
+    void isActive1_WhenDeactivatedForOneRelationship_OtherRelationshipStillWorks() {
+        authenticate("a@test.com");
+
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "a@test.com", 1L, UserRole.DEACTIVATED))
+            .thenReturn(false);
+        when(userAccessRepository.existsByUserAccount_UserEmailAndClientSupplier_IdAndUserRoleNot(
+            "a@test.com", 2L, UserRole.DEACTIVATED))
+            .thenReturn(true);
+
+        assertFalse(accessEvaluator.isActive(1L));
+        assertTrue(accessEvaluator.isActive(2L));
     }
 
     @Test

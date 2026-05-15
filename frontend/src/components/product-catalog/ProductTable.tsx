@@ -1,659 +1,677 @@
-import React, { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
-import { RiskBadge } from "@/components/ui/risk-badge";
-import { AlphabetFilter } from "./AlphabetFilter";
-import { CatalogSearchBar } from "./CatalogSearchBar";
-import {
-  type RiskLevel,
-  type ClientUsage,
-  type ProductRow,
-  type SortField,
-  type SortOrder,
-  type ClientSortField,
-  RISK_ORDER,
-} from "./types";
+import { useState, useMemo, useRef, useEffect, createRef } from "react";
+import * as React from "react";
+import { useNavigate } from "react-router-dom";
+import { useCompany } from "@/components/context/CompanyContext";
+import { Card, CardContent } from "@/components/ui/card";
+import { ChevronDown, ChevronRight, Filter, Search, LayoutList, Users, X, Factory, Globe, Layers, Building2 } from "lucide-react";
 
-export type { RiskLevel, ClientUsage, ProductRow, SortField, SortOrder, ClientSortField };
+type RiskLevel = "Low" | "Medium" | "High" | "Critical";
+type Criticality = "Low" | "Medium" | "High" | "Critical";
 
-
-//implement clickable column header that cycles none -> ascending -> descending
-//similar to the filters in other pages
-function SortableHead({
-  field,
-  label,
-  sortField,
-  sortOrder,
-  onSort,
-}: {
-  field: SortField;
-  label: string;
-  sortField: SortField | null;
-  sortOrder: SortOrder;
-  onSort: (field: SortField) => void;
-}) {
-  const isActive = sortField === field;
-
-  const Icon = isActive
-    ? sortOrder === "ascending"
-      ? ArrowUp
-      : ArrowDown
-    : ArrowUpDown;
-
-  return (
-    <TableHead>
-      <button
-        onClick={() => onSort(field)}
-        className="flex items-center gap-1 font-semibold text-muted-foreground hover:text-foreground transition-colors select-none"
-      >
-        {label}
-        <Icon className={`w-4 h-4 ${isActive ? "opacity-100" : "opacity-40"}`} />
-      </button>
-    </TableHead>
-  );
+interface ClientProduct {
+  clientName: string;
+  clientLogo: string;
+  madeProduct: string;
+  partNumber: string;
 }
 
-//clickable cell for the expanded sub-header row
-function ClientSortableCell({
-  field,
-  label,
-  sortField,
-  sortOrder,
-  onSort,
-  className,
-}: {
-  field: ClientSortField;
-  label: string;
-  sortField: ClientSortField | null;
-  sortOrder: SortOrder;
-  onSort: (field: ClientSortField) => void;
-  className?: string;
-}) {
-  const isActive = sortField === field;
-  const Icon = isActive
-    ? sortOrder === "ascending"
-      ? ArrowUp
-      : ArrowDown
-    : ArrowUpDown;
-
-  return (
-    <TableCell className={`py-2 ${className ?? ""}`}>
-      <button
-        onClick={() => onSort(field)}
-        className="flex items-center gap-1 text-xs font-semibold text-muted-foreground uppercase tracking-wide hover:text-foreground transition-colors select-none"
-      >
-        {label}
-        <Icon className={`w-3 h-3 ${isActive ? "opacity-100" : "opacity-40"}`} />
-      </button>
-    </TableCell>
-  );
+interface Product {
+  id: string;
+  name: string;
+  description: string;
+  partNumber: string;
+  type: string;
+  clientCount: number;
+  productCount: number;
+  risk: RiskLevel;
+  riskScore: number;
+  criticality: Criticality;
+  category: string;
+  manufacturerName: string;
+  manufacturerCountry: string;
+  componentCount: number;
+  companyCount: number;
+  imageUrl: string;
+  clients: ClientProduct[];
 }
 
-//upon expansion, this sub-header appears with sortable columns
-function ExpansionSubHeader({
-  sortField,
-  sortOrder,
-  onSort,
-}: {
-  sortField: ClientSortField | null;
-  sortOrder: SortOrder;
-  onSort: (field: ClientSortField) => void;
-}) {
-  return (
-    <TableRow className="bg-muted/50 hover:bg-muted/50 border-b border-border/60">
-      {/* empty cells */}
-      <TableCell className="py-2" />
-      {/* client name column */}
-      <ClientSortableCell
-        field="clientName"
-        label="Client"
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={onSort}
-        className="pl-0"
-      />
-      {/* empty cells 3-4 */}
-      <TableCell className="py-2" />
-      <TableCell className="py-2" />
-      {/* products column */}
-      <ClientSortableCell
-        field="products"
-        label="Products"
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={onSort}
-      />
-      {/* risk column */}
-      <ClientSortableCell
-        field="risk"
-        label="Risk"
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={onSort}
-      />
-      {/* supplier risk column */}
-      <ClientSortableCell
-        field="supplierRisk"
-        label="Supplier Risk"
-        sortField={sortField}
-        sortOrder={sortOrder}
-        onSort={onSort}
-      />
-    </TableRow>
-  );
-}
+const clientLogos: Record<string, string> = {
+  Hilton: "https://logo.clearbit.com/hilton.com",
+  Tesco: "https://logo.clearbit.com/tesco.com",
+  "McDonald's": "https://logo.clearbit.com/mcdonalds.com",
+};
 
-//single client row inside an expanded part section
-function ClientExpansionRow({ client }: { client: ClientUsage }) {
-  return (
-    <TableRow className="bg-background hover:bg-muted/20 border-b border-border/40">
-      <TableCell />
-
-      {/* client logo and name */}
-      <TableCell>
-        <div className="flex items-center gap-3 pl-6">
-          <div className="h-9 w-9 rounded border bg-muted flex items-center justify-center overflow-hidden shrink-0">
-            {client.clientLogoUrl ? (
-              <img
-                src={client.clientLogoUrl}
-                alt={`${client.clientName} logo`}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <span className="text-xs font-bold text-muted-foreground">
-                {client.clientName.slice(0, 2).toUpperCase()}
-              </span>
-            )}
-          </div>
-          <span className="font-medium text-sm">{client.clientName}</span>
-        </div>
-      </TableCell>
-
-      {/* empty column "Type" */}
-      <TableCell />
-
-      {/* empty column "Client" */}
-      <TableCell />
-
-      {/* products list */}
-      <TableCell>
-        <div className="flex flex-col gap-1">
-          {client.products.map((product) => (
-            <span key={product} className="text-sm text-foreground/80">
-              {product}
-            </span>
-          ))}
-        </div>
-      </TableCell>
-
-      {/* risk */}
-      <TableCell>
-        <RiskBadge level={client.risk} />
-      </TableCell>
-
-      {/* supplier risk */}
-      <TableCell>
-        <RiskBadge level={client.supplierRisk} />
-      </TableCell>
-    </TableRow>
-  );
-}
-
-//Mock data
-const DEFAULT_ROWS: ProductRow[] = [
+const mockProducts: Product[] = [
   {
-    id: "1",
-    partId: "PKT-001",
-    partComponent: "Front Pocket",
-    type: "Metal",
-    risk: "High",
-    supplierRisk: "Medium",
+    id: "1", name: "Front Pocket", description: "Heavy-duty metal front pocket assembly designed for high-durability luggage and carrying cases. Constructed from aircraft-grade aluminum with anti-corrosion coating.",
+    partNumber: "FP-001", type: "Metal", clientCount: 3, productCount: 5,
+    risk: "High", riskScore: 74, criticality: "High",
+    category: "Hardware", manufacturerName: "SteelCraft Co.", manufacturerCountry: "Germany",
+    componentCount: 8, companyCount: 5,
+    imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=120&h=120&fit=crop",
     clients: [
-      {
-        clientId: "c1",
-        clientName: "Hilton Hotels",
-        products: ["Amenity Kit A", "Travel Pouch XL", "Minibar Caddy"],
-        risk: "High",
-        supplierRisk: "Medium",
-      },
-      {
-        clientId: "c2",
-        clientName: "Marriott",
-        products: ["Executive Kit", "Welcome Bag"],
-        risk: "Medium",
-        supplierRisk: "Low",
-      },
-      {
-        clientId: "c3",
-        clientName: "Hyatt",
-        products: ["Spa Kit"],
-        risk: "Low",
-        supplierRisk: "Medium",
-      },
+      { clientName: "Hilton", clientLogo: clientLogos["Hilton"], madeProduct: "Luggage", partNumber: "FP-001-H" },
+      { clientName: "Tesco", clientLogo: clientLogos["Tesco"], madeProduct: "Backpack", partNumber: "FP-001-T" },
+      { clientName: "McDonald's", clientLogo: clientLogos["McDonald's"], madeProduct: "Carrying Case", partNumber: "FP-001-M" },
     ],
   },
   {
-    id: "2",
-    partId: "PKT-002",
-    partComponent: "Side Pocket",
-    type: "Nylon",
-    risk: "High",
-    supplierRisk: "Medium",
+    id: "2", name: "Zipper", description: "Industrial-grade nylon zipper with self-locking mechanism and reinforced pull tab. Rated for 10,000+ open/close cycles and tested for saltwater resistance.",
+    partNumber: "ZP-002", type: "Nylon", clientCount: 3, productCount: 5,
+    risk: "High", riskScore: 81, criticality: "Critical",
+    category: "Fasteners", manufacturerName: "YKK Group", manufacturerCountry: "Japan",
+    componentCount: 4, companyCount: 3,
+    imageUrl: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=120&h=120&fit=crop",
     clients: [
-      {
-        clientId: "c1",
-        clientName: "Hilton Hotels",
-        products: ["Minibar Caddy", "Pool Bag", "Key Card Holder"],
-        risk: "High",
-        supplierRisk: "Medium",
-      },
-      {
-        clientId: "c4",
-        clientName: "IHG",
-        products: ["Compact Kit", "Overnight Bag"],
-        risk: "Medium",
-        supplierRisk: "Medium",
-      },
-      {
-        clientId: "c5",
-        clientName: "Accor",
-        products: ["Standard Kit"],
-        risk: "Low",
-        supplierRisk: "Low",
-      },
+      { clientName: "Hilton", clientLogo: clientLogos["Hilton"], madeProduct: "Purse", partNumber: "ZP-002-H" },
+      { clientName: "Tesco", clientLogo: clientLogos["Tesco"], madeProduct: "Backpack", partNumber: "ZP-002-T" },
+      { clientName: "McDonald's", clientLogo: clientLogos["McDonald's"], madeProduct: "Jacket", partNumber: "ZP-002-M" },
     ],
   },
   {
-    id: "3",
-    partId: "ZIP-001",
-    partComponent: "Zipper",
-    type: "Metal",
-    risk: "High",
-    supplierRisk: "Medium",
+    id: "3", name: "Sheet", description: "Premium 400-thread-count cotton sheet material, OEKO-TEX certified. Hypoallergenic weave suitable for hospitality and retail applications requiring high wash durability.",
+    partNumber: "SH-003", type: "Cotton", clientCount: 2, productCount: 3,
+    risk: "Low", riskScore: 22, criticality: "Low",
+    category: "Textiles", manufacturerName: "CottonWorks Ltd.", manufacturerCountry: "India",
+    componentCount: 2, companyCount: 2,
+    imageUrl: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=120&h=120&fit=crop",
     clients: [
-      {
-        clientId: "c1",
-        clientName: "Hilton Hotels",
-        products: ["Amenity Kit A", "Travel Pouch XL"],
-        risk: "High",
-        supplierRisk: "Medium",
-      },
-      {
-        clientId: "c2",
-        clientName: "Marriott",
-        products: ["Executive Kit", "Welcome Bag", "Suite Bag"],
-        risk: "High",
-        supplierRisk: "High",
-      },
-      {
-        clientId: "c3",
-        clientName: "Hyatt",
-        products: ["Spa Kit", "Pool Bag", "Golf Kit", "Business Kit"],
-        risk: "Medium",
-        supplierRisk: "Medium",
-      },
+      { clientName: "Hilton", clientLogo: clientLogos["Hilton"], madeProduct: "Bed sheet", partNumber: "SH-003-H" },
+      { clientName: "Tesco", clientLogo: clientLogos["Tesco"], madeProduct: "Pillowcase", partNumber: "SH-003-T" },
     ],
   },
   {
-    id: "4",
-    partId: "ZIP-002",
-    partComponent: "Zipper",
-    type: "Metal",
-    risk: "Low",
-    supplierRisk: "Medium",
+    id: "4", name: "Pillow", description: "Visco-elastic memory foam pillow core with CertiPUR-US certified foam. Features hypoallergenic cover and temperature-regulating gel infusion for extended comfort.",
+    partNumber: "PL-004", type: "Foam", clientCount: 2, productCount: 4,
+    risk: "High", riskScore: 68, criticality: "Medium",
+    category: "Bedding", manufacturerName: "FoamTech Industries", manufacturerCountry: "China",
+    componentCount: 6, companyCount: 4,
+    imageUrl: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=120&h=120&fit=crop",
     clients: [
-      {
-        clientId: "c6",
-        clientName: "Best Western",
-        products: ["Budget Kit", "Overnight Bag"],
-        risk: "Low",
-        supplierRisk: "Medium",
-      },
-      {
-        clientId: "c7",
-        clientName: "Radisson",
-        products: ["Comfort Kit", "Travel Set"],
-        risk: "Low",
-        supplierRisk: "Low",
-      },
-      {
-        clientId: "c8",
-        clientName: "Wyndham",
-        products: ["Standard Kit"],
-        risk: "Low",
-        supplierRisk: "Medium",
-      },
+      { clientName: "Hilton", clientLogo: clientLogos["Hilton"], madeProduct: "Pillowcase", partNumber: "PL-004-H" },
+      { clientName: "McDonald's", clientLogo: clientLogos["McDonald's"], madeProduct: "Cushion", partNumber: "PL-004-M" },
+    ],
+  },
+  {
+    id: "5", name: "Button", description: "18mm 4-hole flat plastic button manufactured from recycled polypropylene. UV-resistant coating ensures color stability through 50+ wash cycles.",
+    partNumber: "BT-005", type: "Plastic", clientCount: 1, productCount: 2,
+    risk: "Low", riskScore: 18, criticality: "Low",
+    category: "Fasteners", manufacturerName: "PlastiParts Corp.", manufacturerCountry: "Taiwan",
+    componentCount: 1, companyCount: 1,
+    imageUrl: "https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?w=120&h=120&fit=crop",
+    clients: [
+      { clientName: "Tesco", clientLogo: clientLogos["Tesco"], madeProduct: "Shirt", partNumber: "BT-005-T" },
+    ],
+  },
+  {
+    id: "6", name: "Strap", description: "Full-grain vegetable-tanned leather strap with solid brass hardware. Hand-finished edges and double-stitched seams rated for loads up to 15kg.",
+    partNumber: "ST-006", type: "Leather", clientCount: 3, productCount: 6,
+    risk: "Medium", riskScore: 45, criticality: "Medium",
+    category: "Accessories", manufacturerName: "LeatherPro GmbH", manufacturerCountry: "Italy",
+    componentCount: 5, companyCount: 4,
+    imageUrl: "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=120&h=120&fit=crop",
+    clients: [
+      { clientName: "Hilton", clientLogo: clientLogos["Hilton"], madeProduct: "Bag", partNumber: "ST-006-H" },
+      { clientName: "Tesco", clientLogo: clientLogos["Tesco"], madeProduct: "Watch Band", partNumber: "ST-006-T" },
+      { clientName: "McDonald's", clientLogo: clientLogos["McDonald's"], madeProduct: "Belt", partNumber: "ST-006-M" },
     ],
   },
 ];
 
+const allClients = Array.from(
+  new Set(mockProducts.flatMap((p) => p.clients.map((c) => c.clientName)))
+).map((clientName) => ({
+  clientName,
+  clientLogo: clientLogos[clientName] ?? "",
+  parts: mockProducts
+    .filter((p) => p.clients.some((c) => c.clientName === clientName))
+    .map((p) => {
+      const c = p.clients.find((c) => c.clientName === clientName)!;
+      return {
+        productId: p.id, productName: p.name, partNumber: p.partNumber,
+        clientPartNumber: c.partNumber, type: p.type, risk: p.risk,
+        riskScore: p.riskScore, criticality: p.criticality,
+        madeProduct: c.madeProduct, imageUrl: p.imageUrl,
+        description: p.description, category: p.category,
+        manufacturerName: p.manufacturerName, manufacturerCountry: p.manufacturerCountry,
+        componentCount: p.componentCount, companyCount: p.companyCount,
+      };
+    }),
+}));
 
-//main table
-interface ProductTableProps {
-  rows?: ProductRow[];
-}
+const riskTextStyles: Record<RiskLevel, string> = {
+  Low: "text-emerald-500", Medium: "text-amber-500", High: "text-rose-500", Critical: "text-red-700",
+};
+const riskDotStyles: Record<RiskLevel, string> = {
+  Low: "bg-emerald-500", Medium: "bg-amber-500", High: "bg-rose-500", Critical: "bg-red-700",
+};
+const criticalityBadge: Record<Criticality, string> = {
+  Low: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
+  Medium: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
+  High: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
+  Critical: "bg-slate-500/15 text-slate-400 ring-1 ring-slate-500/20",
+};
 
-export default function ProductTable({ rows = DEFAULT_ROWS }: ProductTableProps) {
-  const [keyword, setKeyword] = useState("");
-  const [idSearch, setIdSearch] = useState("");
-  const [activeLetter, setActiveLetter] = useState<string | null>(null);
-  const [sortAlpha, setSortAlpha] = useState(false);
-  const [sortField, setSortField] = useState<SortField | null>(null);
-  const [sortOrder, setSortOrder] = useState<SortOrder>(null);
-  const [clientSortMap, setClientSortMap] = useState<
-    Map<string, { field: ClientSortField; order: SortOrder }>
-  >(new Map());
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+const riskLevels: RiskLevel[] = ["Low", "Medium", "High", "Critical"];
+type ViewMode = "product" | "client";
 
-  function handleSort(field: SortField) {
-    if (sortField !== field) {
-      setSortField(field);
-      setSortOrder("ascending");
-    } else if (sortOrder === "ascending") {
-      setSortOrder("descending");
-    } else if (sortOrder === "descending") {
-      setSortField(null);
-      setSortOrder(null);
-    } else {
-      setSortOrder("ascending");
-    }
-  }
+function RiskMeter({ score, risk, criticality }: { score: number; risk: RiskLevel; criticality: Criticality }) {
+  const cx = 32, cy = 32, r = 24;
+  const pct = Math.min(Math.max(score, 0), 100) / 100;
+  const angle = Math.PI - pct * Math.PI;
+  const ix = cx + r * Math.cos(angle);
+  const iy = cy - r * Math.sin(angle);
 
-  function handleClientSort(rowId: string, field: ClientSortField) {
-    setClientSortMap((prev) => {
-      const next = new Map(prev);
-      const current = next.get(rowId);
-      if (!current || current.field !== field) {
-        next.set(rowId, { field, order: "ascending" });
-      } else if (current.order === "ascending") {
-        next.set(rowId, { field, order: "descending" });
-      } else {
-        next.delete(rowId);
-      }
-      return next;
-    });
-  }
+  const arcColors: Record<Criticality, string> = {
+    Low: "#10b981",
+    Medium: "#f59e0b",
+    High: "#f43f5e",
+    Critical: "#7f1d1d",
+  };
+  const color = arcColors[criticality];
 
-  function sortClients(rowId: string, clients: ClientUsage[]): ClientUsage[] {
-    const sort = clientSortMap.get(rowId);
-    if (!sort || !sort.order) return clients;
-    const { field, order } = sort;
-    return [...clients].sort((a, b) => {
-      let cmp = 0;
-      switch (field) {
-        case "clientName":
-          cmp = a.clientName.localeCompare(b.clientName);
-          break;
-        case "products":
-          cmp = a.products.length - b.products.length;
-          break;
-        case "risk":
-          cmp = RISK_ORDER[a.risk] - RISK_ORDER[b.risk];
-          break;
-        case "supplierRisk":
-          cmp = RISK_ORDER[a.supplierRisk] - RISK_ORDER[b.supplierRisk];
-          break;
-      }
-      return order === "ascending" ? cmp : -cmp;
-    });
-  }
-
-  const visibleRows = useMemo(() => {
-    let result = rows;
-
-    if (keyword.trim()) {
-      const kw = keyword.trim().toLowerCase();
-      result = result.filter(
-        (r) =>
-          r.partComponent.toLowerCase().includes(kw) ||
-          r.type.toLowerCase().includes(kw) ||
-          r.clients.some(
-            (c) =>
-              c.clientName.toLowerCase().includes(kw) ||
-              c.products.some((p) => p.toLowerCase().includes(kw))
-          )
-      );
-    }
-
-    if (idSearch.trim()) {
-      const q = idSearch.trim().toLowerCase();
-      result = result.filter((r) => r.partId.toLowerCase().includes(q));
-    }
-
-    if (activeLetter) {
-      result = result.filter((r) =>
-        r.partComponent.toUpperCase().startsWith(activeLetter)
-      );
-    }
-
-    //column sort: applied after filters, overrides the A-Z toggle
-    if (sortField && sortOrder) {
-      result = [...result].sort((a, b) => {
-        let cmp = 0;
-        switch (sortField) {
-          case "partComponent":
-            cmp = a.partComponent.localeCompare(b.partComponent);
-            break;
-          case "type":
-            cmp = a.type.localeCompare(b.type);
-            break;
-          case "clients":
-            cmp = a.clients.length - b.clients.length;
-            break;
-          case "products":
-            cmp =
-              a.clients.reduce((s, c) => s + c.products.length, 0) -
-              b.clients.reduce((s, c) => s + c.products.length, 0);
-            break;
-          case "risk":
-            cmp = RISK_ORDER[a.risk] - RISK_ORDER[b.risk];
-            break;
-          case "supplierRisk":
-            cmp = RISK_ORDER[a.supplierRisk] - RISK_ORDER[b.supplierRisk];
-            break;
-        }
-        return sortOrder === "ascending" ? cmp : -cmp;
-      });
-    } else if (sortAlpha) {
-      result = [...result].sort((a, b) =>
-        a.partComponent.localeCompare(b.partComponent)
-      );
-    }
-
-    return result;
-  }, [rows, keyword, idSearch, activeLetter, sortAlpha, sortField, sortOrder]);
-
-  function toggleExpand(id: string) {
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  }
-
-  function toggleSelect(id: string) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (!selectedIds.has(id)) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    if (selectedIds.size === visibleRows.length) {
-      setSelectedIds(new Set());
-      setExpandedIds(new Set());
-    } else {
-      setSelectedIds(new Set(visibleRows.map((r) => r.id)));
-      setExpandedIds(new Set(visibleRows.map((r) => r.id)));
-    }
-  }
-
-  const allSelected =
-    visibleRows.length > 0 && selectedIds.size === visibleRows.length;
-
-  const filtersActive = !!(keyword || idSearch || activeLetter);
+  const bgPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const fillPath = pct >= 1 ? bgPath
+    : pct > 0 ? `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${ix.toFixed(2)} ${iy.toFixed(2)}`
+    : null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2 className="text-2xl font-semibold">Product Catalog</h2>
-        </CardTitle>
+    <div className="flex flex-col items-center gap-0.5">
+      <svg width="64" height="40" viewBox="0 0 64 40" className="text-foreground">
+        <path d={bgPath} fill="none" stroke="#d1d5db" strokeWidth="6" strokeLinecap="round" />
+        {fillPath && <path d={fillPath} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" />}
+        {pct > 0 && <circle cx={ix.toFixed(2)} cy={iy.toFixed(2)} r="5" fill={color} stroke="white" strokeWidth="1.5" />}
+        <text x={cx} y={cy + 2} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="bold" fill="currentColor">
+          {score}
+        </text>
+      </svg>
+      <span className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold -mt-0.5 ${criticalityBadge[criticality]}`}>
+        {criticality}
+      </span>
+    </div>
+  );
+}
 
-        <AlphabetFilter
-          sortAlpha={sortAlpha}
-          onToggleSort={() => setSortAlpha((v) => !v)}
-          activeLetter={activeLetter}
-          onLetterClick={(letter) =>
-            setActiveLetter((prev) => (prev === letter ? null : letter))
-          }
-        />
+function ClientLogo({ src, name }: { src: string; name: string }) {
+  return src ? (
+    <img src={src} alt={name}
+      className="h-6 w-6 rounded-full object-contain bg-white border border-border shrink-0"
+      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+  ) : (
+    <div className="h-6 w-6 rounded-full bg-muted border border-border flex items-center justify-center text-xs font-bold text-muted-foreground shrink-0">
+      {name[0]}
+    </div>
+  );
+}
 
-        <CatalogSearchBar
-          keyword={keyword}
-          onKeywordChange={setKeyword}
-          idSearch={idSearch}
-          onIdSearchChange={setIdSearch}
-          resultCount={visibleRows.length}
-          filtersActive={filtersActive}
-          onClearFilters={() => {
-            setKeyword("");
-            setIdSearch("");
-            setActiveLetter(null);
-          }}
-        />
-      </CardHeader>
+interface PopoverData {
+  name: string;
+  partNumber: string;
+  description: string;
+  category: string;
+  manufacturerName: string;
+  manufacturerCountry: string;
+  componentCount: number;
+  companyCount: number;
+  imageUrl: string;
+  risk: RiskLevel;
+  riskScore: number;
+  criticality: Criticality;
+}
 
-      <CardContent className="px-0 pb-0">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/30 hover:bg-muted/30">
-              <TableHead className="w-10 px-4">
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  onChange={toggleSelectAll}
-                  className="h-4 w-4 rounded border-gray-300 accent-primary cursor-pointer"
-                  aria-label="Select all rows"
-                />
-              </TableHead>
-              <SortableHead field="partComponent" label="Part/Component" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-              <SortableHead field="type" label="Type" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-              <SortableHead field="clients" label="Client" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-              <SortableHead field="products" label="Products" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-              <SortableHead field="risk" label="Risk" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-              <SortableHead field="supplierRisk" label="Supplier Risk" sortField={sortField} sortOrder={sortOrder} onSort={handleSort} />
-            </TableRow>
-          </TableHeader>
+function ProductPopover({ data, onClose, anchorRef }: {
+  data: PopoverData;
+  onClose: () => void;
+  anchorRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
 
-          <TableBody>
-            {visibleRows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={7}
-                  className="py-12 text-center text-muted-foreground text-sm"
-                >
-                  No parts match your search.
-                </TableCell>
-              </TableRow>
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (
+        ref.current && !ref.current.contains(e.target as Node) &&
+        anchorRef.current && !anchorRef.current.contains(e.target as Node)
+      ) onClose();
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [onClose]);
+
+  return (
+    <div ref={ref}
+      className="absolute left-0 top-full z-50 mt-2 w-80 rounded-2xl border border-border bg-background shadow-2xl overflow-hidden"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="relative h-32 w-full overflow-hidden bg-muted">
+        <img src={data.imageUrl} alt={data.name}
+          className="h-full w-full object-cover opacity-60"
+          onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+        <div className="absolute inset-0 bg-gradient-to-t from-background/90 to-transparent" />
+        <button onClick={onClose}
+          className="absolute right-3 top-3 rounded-full bg-background/60 p-1 text-muted-foreground hover:text-foreground backdrop-blur-sm transition-colors">
+          <X className="h-3.5 w-3.5" />
+        </button>
+        <div className="absolute bottom-3 left-4 right-4">
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{data.partNumber}</p>
+          <p className="text-base font-bold text-foreground leading-tight">{data.name}</p>
+        </div>
+      </div>
+      <div className="flex items-center justify-center px-4 py-2.5 border-b border-border bg-muted/20">
+        <RiskMeter score={data.riskScore} risk={data.risk} criticality={data.criticality} />
+      </div>
+      <div className="px-4 py-3 border-b border-border">
+        <p className="text-xs text-muted-foreground leading-relaxed">{data.description}</p>
+      </div>
+      <div className="px-4 py-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted shrink-0">
+            <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Category</p>
+            <p className="text-sm font-medium text-foreground">{data.category}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted shrink-0">
+            <Factory className="h-3.5 w-3.5 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Manufacturer</p>
+            <p className="text-sm font-medium text-foreground">{data.manufacturerName}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted shrink-0">
+            <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+          </div>
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Country of Origin</p>
+            <p className="text-sm font-medium text-foreground">{data.manufacturerCountry}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border mt-1">
+          <div className="rounded-xl bg-muted/50 px-3 py-2.5 text-center">
+            <p className="text-2xl font-bold text-foreground">{data.componentCount}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mt-0.5">Components</p>
+          </div>
+          <div className="rounded-xl bg-muted/50 px-3 py-2.5 text-center">
+            <p className="text-2xl font-bold text-foreground">{data.companyCount}</p>
+            <div className="flex items-center justify-center gap-1 mt-0.5">
+              <Building2 className="h-3 w-3 text-muted-foreground" />
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Companies</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function ProductCatalogPage() {
+  const { selectedCompanyId, setSelectedCompany, relationships } = useCompany();
+  const navigate = useNavigate();
+
+  const [viewMode, setViewMode] = useState<ViewMode>("product");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [selectedRisk, setSelectedRisk] = useState<RiskLevel | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const [expandedClients, setExpandedClients] = useState<Set<string>>(new Set());
+  const [openPopover, setOpenPopover] = useState<string | null>(null);
+  const buttonRefs = useRef<Record<string, React.RefObject<HTMLButtonElement | null>>>({});
+
+  const getButtonRef = (id: string) => {
+    if (!buttonRefs.current[id]) {
+      buttonRefs.current[id] = createRef<HTMLButtonElement>();
+    }
+    return buttonRefs.current[id];
+  };
+
+  const handleClientChange = async (companyId: string) => {
+    await setSelectedCompany(companyId);
+    navigate("/dashboard");
+  };
+
+  const toggleRow = (id: string) => {
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+        const nextClients = new Set(expandedClients);
+        mockProducts.find((p) => p.id === id)?.clients.forEach((_, i) => nextClients.delete(`${id}-${i}`));
+        setExpandedClients(nextClients);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleClient = (key: string) => {
+    setExpandedClients((prev) => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  };
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return mockProducts.filter((p) => {
+      const matchesRisk = !selectedRisk || p.risk === selectedRisk;
+      const matchesSearch = !q || p.name.toLowerCase().includes(q) || p.partNumber.toLowerCase().includes(q);
+      return matchesRisk && matchesSearch;
+    });
+  }, [searchQuery, selectedRisk]);
+
+  const filteredClients = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    return allClients.map((client) => ({
+      ...client,
+      parts: client.parts.filter((part) => {
+        const matchesRisk = !selectedRisk || part.risk === selectedRisk;
+        const matchesSearch = !q || part.productName.toLowerCase().includes(q) || part.partNumber.toLowerCase().includes(q) || part.clientPartNumber.toLowerCase().includes(q);
+        return matchesRisk && matchesSearch;
+      }),
+    })).filter((c) => c.parts.length > 0);
+  }, [searchQuery, selectedRisk]);
+
+  const hasActiveFilters = !!searchQuery || !!selectedRisk;
+
+  return (
+    <div className="flex w-full flex-col p-6">
+      <Card className="overflow-hidden gap-0">
+        <CardContent className="p-0 flex flex-col">
+
+          <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-border">
+            <h1 className="text-4xl font-bold tracking-tight">Product Catalog</h1>
+            <div className="relative">
+              <select
+                className="appearance-none rounded-lg border border-border bg-background px-5 py-3 pr-10 text-base font-medium text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                value={selectedCompanyId}
+                onChange={(e) => handleClientChange(e.target.value)}
+              >
+                <option value="DEFAULT">All Customers</option>
+                {relationships.map((r) => (
+                  <option key={r.clientId} value={r.clientId}>{r.supplierName}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
+            <div className="flex items-center rounded-lg border border-border bg-background p-1 shadow-sm shrink-0">
+              <button
+                onClick={() => { setViewMode("product"); setExpandedRows(new Set()); setExpandedClients(new Set()); setOpenPopover(null); }}
+                className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${viewMode === "product" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <LayoutList className="h-4 w-4" />Product View
+              </button>
+              <button
+                onClick={() => { setViewMode("client"); setExpandedRows(new Set()); setExpandedClients(new Set()); setOpenPopover(null); }}
+                className={`flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors ${viewMode === "client" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Users className="h-4 w-4" />Client View
+              </button>
+            </div>
+            <div className="h-8 w-px bg-border shrink-0" />
+            <div className="relative flex-1 min-w-[220px] max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input type="text" placeholder="Search by product name or part number…" value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-lg border border-border bg-background py-2.5 pl-9 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary" />
+            </div>
+            <div className="relative ml-auto shrink-0">
+              <button onClick={() => setFilterOpen((p) => !p)}
+                className="flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground shadow-sm hover:bg-muted transition-colors">
+                <Filter className="h-4 w-4" />
+                {selectedRisk ? `Risk: ${selectedRisk}` : "Filter by Risk"}
+                <ChevronDown className={`h-4 w-4 transition-transform ${filterOpen ? "rotate-180" : ""}`} />
+              </button>
+              {filterOpen && (
+                <div className="absolute right-0 z-50 mt-2 w-48 rounded-lg border border-border bg-background shadow-lg overflow-hidden">
+                  <button onClick={() => { setSelectedRisk(null); setFilterOpen(false); }}
+                    className={`w-full px-4 py-3 text-left text-sm hover:bg-muted transition-colors ${!selectedRisk ? "font-semibold text-primary" : ""}`}>
+                    All Risk Levels
+                  </button>
+                  {riskLevels.map((level) => (
+                    <button key={level} onClick={() => { setSelectedRisk(level); setFilterOpen(false); }}
+                      className={`w-full px-4 py-3 text-left text-sm hover:bg-muted transition-colors flex items-center gap-2 ${selectedRisk === level ? "font-semibold text-primary" : ""}`}>
+                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${riskDotStyles[level]}`} />
+                      <span className={riskTextStyles[level]}>{level}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-5 py-2.5 bg-muted/20">
+              <span className="text-xs text-muted-foreground">Active filters:</span>
+              {searchQuery && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                  "{searchQuery}"
+                  <button onClick={() => setSearchQuery("")} className="hover:opacity-70">×</button>
+                </span>
+              )}
+              {selectedRisk && (
+                <span className={`inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium ${riskTextStyles[selectedRisk]}`}>
+                  <span className={`inline-block h-2 w-2 rounded-full ${riskDotStyles[selectedRisk]}`} />
+                  {selectedRisk}
+                  <button onClick={() => setSelectedRisk(null)} className="hover:opacity-70">×</button>
+                </span>
+              )}
+              <button onClick={() => { setSearchQuery(""); setSelectedRisk(null); }}
+                className="ml-auto text-xs text-muted-foreground hover:text-foreground hover:underline">Clear all</button>
+            </div>
+          )}
+
+          <div className="w-full overflow-auto">
+            {viewMode === "product" ? (
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40">
+                    <th className="w-10 px-4 py-3" />
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Part / Component</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Part Number</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Type</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Clients</th>
+                    <th className="px-6 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider">Risk Score</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredProducts.length === 0 ? (
+                    <tr><td colSpan={6} className="px-6 py-16 text-center text-sm text-muted-foreground">No products match the current filters.</td></tr>
+                  ) : filteredProducts.map((product) => {
+                    const btnRef = getButtonRef(product.id);
+                    return (
+                      <React.Fragment key={product.id}>
+                        <tr className="hover:bg-muted/30 transition-colors cursor-pointer"
+                          onClick={() => { toggleRow(product.id); setOpenPopover(null); }}>
+                          <td className="px-4 py-4 text-muted-foreground">
+                            {expandedRows.has(product.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="relative flex items-center gap-3">
+                              <div className="h-9 w-9 rounded-lg overflow-hidden bg-muted border border-border shrink-0">
+                                <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover"
+                                  onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                              </div>
+                              <div>
+                                <button ref={btnRef}
+                                  onClick={(e) => { e.stopPropagation(); setOpenPopover(openPopover === product.id ? null : product.id); }}
+                                  className="text-sm font-semibold text-foreground hover:text-primary transition-colors text-left">
+                                  {product.name}
+                                </button>
+                                <p className="text-xs text-muted-foreground mt-0.5 max-w-[200px] truncate">{product.description}</p>
+                              </div>
+                              {openPopover === product.id && (
+                                <ProductPopover data={product} onClose={() => setOpenPopover(null)} anchorRef={btnRef} />
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm font-mono text-muted-foreground">{product.partNumber}</td>
+                          <td className="px-6 py-4 text-sm text-foreground">{product.type}</td>
+                          <td className="px-6 py-4 text-sm text-muted-foreground">{product.clientCount} Clients</td>
+                          <td className="px-6 py-4 text-center">
+                            <div className="flex justify-center">
+                              <RiskMeter score={product.riskScore} risk={product.risk} criticality={product.criticality} />
+                            </div>
+                          </td>
+                        </tr>
+
+                        {expandedRows.has(product.id) && product.clients.map((client, idx) => {
+                          const clientKey = `${product.id}-${idx}`;
+                          return (
+                            <React.Fragment key={clientKey}>
+                              <tr className="bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer"
+                                onClick={(e) => { e.stopPropagation(); toggleClient(clientKey); }}>
+                                <td className="px-4 py-3" />
+                                <td className="px-6 py-3 pl-10">
+                                  <div className="flex items-center gap-2.5 text-sm font-medium text-foreground">
+                                    <span className="text-muted-foreground">
+                                      {expandedClients.has(clientKey) ? <ChevronDown className="h-3.5 w-3.5 inline" /> : <ChevronRight className="h-3.5 w-3.5 inline" />}
+                                    </span>
+                                    <ClientLogo src={client.clientLogo} name={client.clientName} />
+                                    {client.clientName}
+                                  </div>
+                                </td>
+                                <td className="px-6 py-3 text-sm font-mono text-muted-foreground">
+                                  {client.partNumber}
+                                </td>
+                                <td colSpan={3} />
+                              </tr>
+                              {expandedClients.has(clientKey) && (
+                                <tr key={`${clientKey}-detail`} className="bg-muted/10">
+                                  <td className="px-4 py-2.5" />
+                                  <td className="px-6 py-2.5 pl-20 text-sm">
+                                    <span className="font-medium text-foreground">{client.madeProduct}</span>
+                                  </td>
+                                  <td className="px-6 py-2.5" />
+                                  <td className="px-6 py-2.5 text-sm text-muted-foreground">{product.type}</td>
+                                  <td colSpan={2} />
+                                </tr>
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+
             ) : (
-              visibleRows.map((row) => {
-                const isExpanded = expandedIds.has(row.id);
-                const isSelected = selectedIds.has(row.id);
-                const clientCount = row.clients.length;
-                const productCount = row.clients.reduce(
-                  (sum, c) => sum + c.products.length,
-                  0
-                );
-
-                return (
-                  <React.Fragment key={row.id}>
-                    <TableRow
-                      className={`cursor-pointer transition-colors ${isExpanded ? "bg-muted/20" : ""
-                        }`}
-                      onClick={() => toggleExpand(row.id)}
-                    >
-                      <TableCell
-                        className="px-4"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => toggleSelect(row.id)}
-                          className="h-4 w-4 rounded border-gray-300 accent-primary cursor-pointer"
-                          aria-label={`Select ${row.partComponent}`}
-                        />
-                      </TableCell>
-
-                      <TableCell>
-                        <div className="flex items-center gap-2 font-medium">
-                          {isExpanded ? (
-                            <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                          ) : (
-                            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                          )}
-                          {row.partComponent}
-                        </div>
-                      </TableCell>
-
-                      <TableCell className="text-muted-foreground">
-                        {row.type}
-                      </TableCell>
-
-                      <TableCell className="text-muted-foreground">
-                        {clientCount} {clientCount === 1 ? "Client" : "Clients"}
-                      </TableCell>
-
-                      <TableCell className="text-muted-foreground">
-                        {productCount}{" "}
-                        {productCount === 1 ? "Product" : "Products"}
-                      </TableCell>
-
-                      <TableCell>
-                        <RiskBadge level={row.risk} />
-                      </TableCell>
-
-                      <TableCell>
-                        <RiskBadge level={row.supplierRisk} />
-                      </TableCell>
-                    </TableRow>
-
-                    {/* expanded section */}
-                    {isExpanded && (() => {
-                      const rowSort = clientSortMap.get(row.id);
-                      return (
-                        <>
-                          <ExpansionSubHeader
-                            sortField={rowSort?.field ?? null}
-                            sortOrder={rowSort?.order ?? null}
-                            onSort={(field) => handleClientSort(row.id, field)}
-                          />
-                          {sortClients(row.id, row.clients).map((client) => (
-                            <ClientExpansionRow
-                              key={client.clientId}
-                              client={client}
-                            />
-                          ))}
-                        </>
-                      );
-                    })()}
-                  </React.Fragment>
-                );
-              })
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40">
+                    <th className="w-10 px-4 py-3" />
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Client</th>
+                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Parts Supplied</th>
+                    <th className="px-6 py-3 text-center text-xs font-semibold text-muted-foreground uppercase tracking-wider">Highest Risk</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredClients.length === 0 ? (
+                    <tr><td colSpan={4} className="px-6 py-16 text-center text-sm text-muted-foreground">No clients match the current filters.</td></tr>
+                  ) : filteredClients.map((client) => {
+                    const riskOrder: RiskLevel[] = ["Critical", "High", "Medium", "Low"];
+                    const criticalityOrder: Criticality[] = ["Critical", "High", "Medium", "Low"];
+                    const highestRisk = riskOrder.find((r) => client.parts.some((p) => p.risk === r)) as RiskLevel;
+                    const highestCriticality = criticalityOrder.find((c) => client.parts.some((p) => p.criticality === c)) as Criticality;
+                    return (
+                      <React.Fragment key={client.clientName}>
+                        <tr className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={() => toggleRow(client.clientName)}>
+                          <td className="px-4 py-4 text-muted-foreground">
+                            {expandedRows.has(client.clientName) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex items-center gap-2.5">
+                              <ClientLogo src={client.clientLogo} name={client.clientName} />
+                              <span className="text-sm font-semibold text-foreground">{client.clientName}</span>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-sm text-muted-foreground">
+                            {client.parts.length} {client.parts.length === 1 ? "Part" : "Parts"}
+                          </td>
+                          <td className="px-6 py-4 text-center">
+                            <div className="flex justify-center">
+                              <RiskMeter
+                                score={Math.max(...client.parts.map((p) => p.riskScore))}
+                                risk={highestRisk}
+                                criticality={highestCriticality}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                        {expandedRows.has(client.clientName) && (
+                          <tr className="bg-muted/30 border-b border-border">
+                            <td className="px-4 py-2" />
+                            <td className="px-6 py-2 pl-14">
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Product</span>
+                            </td>
+                            <td className="px-6 py-2">
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Product Details</span>
+                            </td>
+                            <td className="px-6 py-2 text-center">
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Risk Score</span>
+                            </td>
+                          </tr>
+                        )}
+                        {expandedRows.has(client.clientName) && client.parts.map((part) => {
+                          const partPopoverKey = `client-${client.clientName}-${part.productId}`;
+                          const partBtnRef = getButtonRef(partPopoverKey);
+                          return (
+                            <tr key={`${client.clientName}-${part.productId}`} className="bg-muted/10 hover:bg-muted/20 transition-colors">
+                              <td className="px-4 py-3" />
+                              <td className="px-6 py-3 pl-14">
+                                <div className="relative flex items-center gap-3">
+                                  <div className="h-8 w-8 rounded-lg overflow-hidden bg-muted border border-border shrink-0">
+                                    <img src={part.imageUrl} alt={part.productName} className="h-full w-full object-cover"
+                                      onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                                  </div>
+                                  <div>
+                                    <button ref={partBtnRef}
+                                      onClick={(e) => { e.stopPropagation(); setOpenPopover(openPopover === partPopoverKey ? null : partPopoverKey); }}
+                                      className="text-sm font-medium text-foreground hover:text-primary transition-colors text-left">
+                                      {part.productName}
+                                    </button>
+                                    <p className="text-xs text-muted-foreground font-mono mt-0.5">{part.partNumber}</p>
+                                  </div>
+                                  {openPopover === partPopoverKey && (
+                                    <ProductPopover data={part as unknown as PopoverData} onClose={() => setOpenPopover(null)} anchorRef={partBtnRef} />
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-6 py-3">
+                                <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
+                                  <span className="text-foreground font-medium">{part.madeProduct}</span>
+                                  <span className="text-muted-foreground/40">·</span>
+                                  <span className="font-mono text-xs bg-muted px-2 py-0.5 rounded">{part.clientPartNumber}</span>
+                                  <span className="text-muted-foreground/40">·</span>
+                                  <span>{part.type}</span>
+                                </div>
+                              </td>
+                              <td className="px-6 py-3 text-center">
+                                <div className="flex justify-center">
+                                  <RiskMeter score={part.riskScore} risk={part.risk} criticality={part.criticality} />
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
